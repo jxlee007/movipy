@@ -151,6 +151,7 @@ namespace GTAIndia.Streaming
                     {
                         sector.isLoaded = true;
                         activeLoadedScenes.Add(sector.sceneName);
+                        OnSectorLoaded?.Invoke(sector.sceneName);
                     }
                 }
             }
