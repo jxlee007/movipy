@@ -56,9 +56,39 @@ public class RickshawController : MonoBehaviour
 
     private void GatherInput()
     {
-        throttleInput = Input.GetAxis("Vertical");
-        steerInput = Input.GetAxis("Horizontal");
-        isBraking = Input.GetKey(KeyCode.Space);
+#if ENABLE_INPUT_SYSTEM
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb != null)
+        {
+            float v = 0f;
+            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) v += 1f;
+            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) v -= 1f;
+
+            float h = 0f;
+            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) h += 1f;
+            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) h -= 1f;
+
+            bool brake = kb.spaceKey.isPressed;
+
+            if (v != 0f || h != 0f || brake)
+            {
+                throttleInput = v;
+                steerInput = h;
+                isBraking = brake;
+                return;
+            }
+        }
+#endif
+        try
+        {
+            throttleInput = Input.GetAxis("Vertical");
+            steerInput = Input.GetAxis("Horizontal");
+            isBraking = Input.GetKey(KeyCode.Space);
+        }
+        catch
+        {
+            // Handled when legacy input axes are not mapped or disabled
+        }
     }
 
     public void SetInputs(float throttle, float steer, bool brake)
