@@ -254,7 +254,21 @@ namespace GTAIndia.Traffic
         /// </summary>
         private void CheckWaypointDistance()
         {
-            if (currentWaypoint == null || !navAgent.isOnNavMesh) return;
+            if (!navAgent.isActiveAndEnabled || !navAgent.isOnNavMesh) return;
+
+            // Handle direct TrafficManager waypoint routing
+            if (currentWaypoint == null)
+            {
+                if (!navAgent.pathPending && (navAgent.remainingDistance <= navAgent.stoppingDistance + 0.8f || !navAgent.hasPath))
+                {
+                    if (TrafficManager.Instance != null)
+                    {
+                        Vector3 nextPos = TrafficManager.Instance.GetNextWaypoint(transform.position);
+                        navAgent.SetDestination(nextPos);
+                    }
+                }
+                return;
+            }
 
             if (!navAgent.pathPending && navAgent.remainingDistance <= navAgent.stoppingDistance + 0.5f)
             {
@@ -279,6 +293,52 @@ namespace GTAIndia.Traffic
                         }
                     }
                 }
+            }
+        }
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            if (collision.gameObject.name.Contains("Rickshaw") || collision.gameObject.CompareTag("Player"))
+            {
+                TriggerPlayerCollision(collision);
+            }
+        }
+
+        private void TriggerPlayerCollision(Collision collision)
+        {
+            currentState = TrafficState.HardBraking;
+            currentDesiredSpeed = 0f;
+
+            if (navAgent != null && navAgent.isActiveAndEnabled && navAgent.isOnNavMesh)
+            {
+                navAgent.isStopped = true;
+                if (collision.contactCount > 0)
+                {
+                    Vector3 recoilDir = -collision.contacts[0].normal;
+                    recoilDir.y = 0f;
+                    if (recoilDir.sqrMagnitude > 0.01f)
+                    {
+                        Vector3 targetPos = transform.position + recoilDir.normalized * 1.0f;
+                        if (NavMesh.SamplePosition(targetPos, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+                        {
+                            transform.position = hit.position;
+                        }
+                    }
+                }
+            }
+
+            CancelInvoke(nameof(ResumeDrivingAfterCollision));
+            Invoke(nameof(ResumeDrivingAfterCollision), 1.2f);
+        }
+
+        private void ResumeDrivingAfterCollision()
+        {
+            if (currentState == TrafficState.Despawned) return;
+            currentState = TrafficState.Driving;
+            if (navAgent != null && navAgent.isActiveAndEnabled && navAgent.isOnNavMesh)
+            {
+                navAgent.isStopped = false;
+                currentDesiredSpeed = targetSpeed;
             }
         }
 

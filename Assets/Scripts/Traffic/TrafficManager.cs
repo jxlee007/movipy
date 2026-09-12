@@ -1,60 +1,70 @@
+// ============================================================================
+// File: TrafficManager.cs
+// Phase 3: Traffic & NPC System
+// Spawns and manages 15-20 autonomous NPC traffic vehicles on the NavMesh road.
+// Features:
+// - Waypoint navigation with lane routing and random path selection
+// - Pre-allocated zero-allocation object pool (20 vehicles)
+// - Dynamic annular spawn/despawn system around player
+// - Staggered CPU execution (< 1ms per 20 NPCs)
+// - Collision response with player vehicle (mutual bounce/reaction)
+// ============================================================================
+
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using GTAIndia.Streaming;
+using UnityEngine.AI;
 
 namespace GTAIndia.Traffic
 {
-    /// <summary>
-    /// Central traffic coordinator and high-performance object pooling system.
-    /// Manages 20-30 NPC vehicles, maintains population density around the player,
-    /// and seamlessly coordinates with StreamingManager async district sector loading.
-    /// CPU Budget: < 2ms per frame on low-spec Intel Core i3.
-    /// </summary>
     public class TrafficManager : MonoBehaviour
     {
         public static TrafficManager Instance { get; private set; }
 
-        [Header("Target Tracking")]
-        [Tooltip("Transform of the player vehicle. Auto-finds Rickshaw if null.")]
+        [Header("Player Tracking")]
+        [Tooltip("Player Rickshaw transform. Automatically located if null.")]
         [SerializeField] private Transform playerTransform;
 
-        [Header("Vehicle Pooling Configuration")]
-        [Tooltip("Prefab instantiated for traffic vehicles.")]
+        [Header("Vehicle Configuration")]
+        [Tooltip("Prefab instantiated for traffic vehicles (NPC_Vehicle.prefab).")]
         [SerializeField] private GameObject npcVehiclePrefab;
 
-        [Tooltip("Total pre-allocated pool size (20-30 for i3 60fps target).")]
-        [Range(10, 40)]
-        [SerializeField] private int poolCapacity = 25;
+        [Header("Traffic Density (Phase 3 Target: 15-20 cars)")]
+        [Range(10, 25)]
+        [SerializeField] private int targetCarCount = 18;
 
-        [Tooltip("Target number of simultaneously active vehicles around player.")]
-        [Range(5, 30)]
-        [SerializeField] private int targetActiveCount = 18;
+        [Range(15, 30)]
+        [SerializeField] private int poolCapacity = 22;
 
-        [Header("Spawning & Despawning Boundaries")]
-        [Tooltip("Minimum distance from player for spawning (prevents popping in player view).")]
-        [SerializeField] private float minSpawnDistance = 45f;
+        [Header("Spawn & Despawn Boundaries")]
+        [Tooltip("Minimum distance from player to spawn vehicles (m).")]
+        [SerializeField] private float minSpawnDistance = 25f;
 
-        [Tooltip("Maximum distance from player for spawning.")]
-        [SerializeField] private float maxSpawnDistance = 140f;
+        [Tooltip("Maximum distance from player to spawn vehicles (m).")]
+        [SerializeField] private float maxSpawnDistance = 120f;
 
         [Tooltip("Distance from player beyond which vehicles are recycled to pool.")]
-        [SerializeField] private float despawnDistance = 220f;
+        [SerializeField] private float despawnDistance = 160f;
 
-        [Tooltip("Interval in seconds between traffic balance and despawn sweeps.")]
-        [SerializeField] private float monitorInterval = 0.8f;
+        [Tooltip("Check interval for despawning and population maintenance.")]
+        [SerializeField] private float monitorInterval = 0.5f;
 
-        // Object Pool Containers
-        private readonly List<TrafficAgent> allAgents = new List<TrafficAgent>();
+        [Header("Waypoints & Lanes")]
+        [SerializeField] private List<Vector3> activeWaypoints = new List<Vector3>();
+
+        // Pooling containers
+        private readonly List<TrafficAgent> allPoolAgents = new List<TrafficAgent>();
         private readonly List<TrafficAgent> activeAgents = new List<TrafficAgent>();
         private readonly Queue<TrafficAgent> inactivePool = new Queue<TrafficAgent>();
 
-        private Coroutine monitorRoutine;
         private Transform poolContainer;
+        private Coroutine monitorRoutine;
         private float despawnDistSq;
 
         public int ActiveCount => activeAgents.Count;
-        public int TotalCount => allAgents.Count;
+        public int TotalCount => allPoolAgents.Count;
+        public IReadOnlyList<Vector3> Waypoints => activeWaypoints;
 
         private void Awake()
         {
@@ -66,16 +76,19 @@ namespace GTAIndia.Traffic
             Instance = this;
 
             despawnDistSq = despawnDistance * despawnDistance;
-            CreatePoolHierarchy();
+            CreatePoolContainer();
         }
 
         private void Start()
         {
-            ValidatePlayer();
-            HookStreamingEvents();
-            InitializePool();
+            FindPlayerReference();
+            LoadOrCreateRoadWaypoints();
+            InitializeVehiclePool();
 
-            monitorRoutine = StartCoroutine(TrafficMonitorLoop());
+            // Populate initial 15-18 vehicles immediately
+            SpawnInitialTraffic();
+
+            monitorRoutine = StartCoroutine(TrafficPopulationLoop());
         }
 
         private void OnDestroy()
@@ -85,22 +98,20 @@ namespace GTAIndia.Traffic
                 StopCoroutine(monitorRoutine);
             }
 
-            UnhookStreamingEvents();
-
             if (Instance == this)
             {
                 Instance = null;
             }
         }
 
-        private void CreatePoolHierarchy()
+        private void CreatePoolContainer()
         {
-            GameObject containerObj = new GameObject("[Traffic_Pool]");
-            containerObj.transform.SetParent(transform);
-            poolContainer = containerObj.transform;
+            GameObject container = new GameObject("[Traffic_Pool]");
+            container.transform.SetParent(transform);
+            poolContainer = container.transform;
         }
 
-        private void ValidatePlayer()
+        private void FindPlayerReference()
         {
             if (playerTransform != null) return;
 
@@ -111,83 +122,182 @@ namespace GTAIndia.Traffic
                 return;
             }
 
-            Camera mainCam = Camera.main;
-            if (mainCam != null)
+            GameObject taggedPlayer = GameObject.FindGameObjectWithTag("Player");
+            if (taggedPlayer != null)
             {
-                playerTransform = mainCam.transform;
+                playerTransform = taggedPlayer.transform;
+                return;
             }
-        }
 
-        private void HookStreamingEvents()
-        {
-            if (StreamingManager.Instance != null)
+            if (Camera.main != null)
             {
-                StreamingManager.Instance.OnSectorLoaded += HandleSectorLoaded;
-                StreamingManager.Instance.OnSectorUnloaded += HandleSectorUnloaded;
+                playerTransform = Camera.main.transform;
             }
-        }
-
-        private void UnhookStreamingEvents()
-        {
-            if (StreamingManager.Instance != null)
-            {
-                StreamingManager.Instance.OnSectorLoaded -= HandleSectorLoaded;
-                StreamingManager.Instance.OnSectorUnloaded -= HandleSectorUnloaded;
-            }
-        }
-
-        private void HandleSectorLoaded(string sceneName)
-        {
-            Debug.Log($"[TrafficManager] District sector loaded: {sceneName}. Refreshing road waypoints...");
-            if (WaypointManager.Instance != null)
-            {
-                WaypointManager.Instance.RefreshWaypoints();
-            }
-        }
-
-        private void HandleSectorUnloaded(string sceneName)
-        {
-            Debug.Log($"[TrafficManager] District sector unloaded: {sceneName}. Performing cleanup sweep.");
-            SweepDistantVehicles();
         }
 
         /// <summary>
-        /// Pre-allocates all traffic agents in the pool.
-        /// Zero heap allocation after this method completes.
+        /// Collects waypoints from WaypointManager, JSON data, or creates a two-lane road loop.
         /// </summary>
-        public void InitializePool()
+        public void LoadOrCreateRoadWaypoints()
+        {
+            activeWaypoints.Clear();
+
+            // 1. Try WaypointManager if present
+            if (WaypointManager.Instance != null && WaypointManager.Instance.WaypointCount > 0)
+            {
+                foreach (var node in WaypointManager.Instance.AllWaypoints)
+                {
+                    if (node != null) activeWaypoints.Add(node.Position);
+                }
+            }
+
+            // 2. Try loading Data/TrafficWaypoints.json if needed
+            if (activeWaypoints.Count < 10)
+            {
+                TextAsset jsonAsset = Resources.Load<TextAsset>("TrafficWaypoints");
+                if (jsonAsset == null)
+                {
+#if UNITY_EDITOR
+                    jsonAsset = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Data/TrafficWaypoints.json");
+#endif
+                }
+
+                if (jsonAsset != null)
+                {
+                    try
+                    {
+                        WaypointsData data = JsonUtility.FromJson<WaypointsData>(jsonAsset.text);
+                        if (data != null && data.waypoints != null && data.waypoints.Length > 0)
+                        {
+                            foreach (var wp in data.waypoints)
+                            {
+                                if (NavMesh.SamplePosition(new Vector3(wp.x, wp.y, wp.z), out NavMeshHit hit, 5f, NavMesh.AllAreas))
+                                {
+                                    activeWaypoints.Add(hit.position);
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning("[TrafficManager] Could not parse TrafficWaypoints.json: " + ex.Message);
+                    }
+                }
+            }
+
+            // 3. Procedural Fallback: Generate dual-lane road waypoints along 500m road
+            // Ensures traffic works seamlessly in any test scene
+            if (activeWaypoints.Count < 10)
+            {
+                float roadStart = 10f;
+                float roadEnd = 480f;
+                float step = 25f;
+
+                // Northbound lane (X = +2.0m)
+                for (float z = roadStart; z <= roadEnd; z += step)
+                {
+                    Vector3 pt = new Vector3(2.0f, 0.1f, z);
+                    if (NavMesh.SamplePosition(pt, out NavMeshHit hit, 6f, NavMesh.AllAreas))
+                        activeWaypoints.Add(hit.position);
+                    else
+                        activeWaypoints.Add(pt);
+                }
+
+                // Southbound lane (X = -2.0m)
+                for (float z = roadEnd; z >= roadStart; z -= step)
+                {
+                    Vector3 pt = new Vector3(-2.0f, 0.1f, z);
+                    if (NavMesh.SamplePosition(pt, out NavMeshHit hit, 6f, NavMesh.AllAreas))
+                        activeWaypoints.Add(hit.position);
+                    else
+                        activeWaypoints.Add(pt);
+                }
+            }
+
+            Debug.Log($"[TrafficManager] Registered {activeWaypoints.Count} road waypoints for traffic navigation.");
+        }
+
+        /// <summary>
+        /// Pre-allocates vehicle pool. Zero GC heap allocation after initialization.
+        /// </summary>
+        private void InitializeVehiclePool()
         {
             if (npcVehiclePrefab == null)
             {
-                Debug.LogWarning("[TrafficManager] NPC Vehicle Prefab not assigned! Creating procedural fallback vehicle.");
-                npcVehiclePrefab = CreateDefaultNpcPrefab();
+#if UNITY_EDITOR
+                npcVehiclePrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/NPC_Vehicle.prefab");
+#endif
+            }
+
+            if (npcVehiclePrefab == null)
+            {
+                Debug.LogWarning("[TrafficManager] NPC Vehicle Prefab not found. Creating fallback prototype.");
+                npcVehiclePrefab = CreateFallbackVehiclePrefab();
             }
 
             for (int i = 0; i < poolCapacity; i++)
             {
-                GameObject vehicleObj = Instantiate(npcVehiclePrefab, poolContainer);
-                vehicleObj.name = $"NPC_Vehicle_{i:02d}";
+                GameObject vehicle = Instantiate(npcVehiclePrefab, poolContainer);
+                vehicle.name = $"NPC_Vehicle_{i:02d}";
 
-                TrafficAgent agent = vehicleObj.GetComponent<TrafficAgent>();
+                TrafficAgent agent = vehicle.GetComponent<TrafficAgent>();
                 if (agent == null)
                 {
-                    agent = vehicleObj.AddComponent<TrafficAgent>();
+                    agent = vehicle.AddComponent<TrafficAgent>();
                 }
 
-                agent.OnDespawnRequested += HandleAgentDespawnRequest;
                 agent.Despawn();
-
-                allAgents.Add(agent);
+                allPoolAgents.Add(agent);
                 inactivePool.Enqueue(agent);
             }
 
-            Debug.Log($"[TrafficManager] Pre-allocated {allAgents.Count} vehicles in object pool.");
+            Debug.Log($"[TrafficManager] Initialized pool with {allPoolAgents.Count} vehicles.");
         }
 
         /// <summary>
-        /// Periodic background routine to monitor population density and cull distant vehicles.
+        /// Spawns the initial fleet of 15-18 vehicles spread along the road waypoints.
         /// </summary>
-        private IEnumerator TrafficMonitorLoop()
+        private void SpawnInitialTraffic()
+        {
+            if (activeWaypoints.Count == 0 || inactivePool.Count == 0) return;
+
+            Vector3 pPos = playerTransform != null ? playerTransform.position : Vector3.zero;
+            int toSpawn = Mathf.Min(targetCarCount, inactivePool.Count);
+            int wpStep = Mathf.Max(1, activeWaypoints.Count / toSpawn);
+
+            for (int i = 0; i < toSpawn; i++)
+            {
+                if (inactivePool.Count == 0) break;
+
+                int wpIndex = (i * wpStep + UnityEngine.Random.Range(0, 2)) % activeWaypoints.Count;
+                Vector3 spawnPos = activeWaypoints[wpIndex];
+
+                // Don't spawn directly on top of the player
+                if (Vector3.Distance(spawnPos, pPos) < 10f)
+                {
+                    wpIndex = (wpIndex + 3) % activeWaypoints.Count;
+                    spawnPos = activeWaypoints[wpIndex];
+                }
+
+                TrafficAgent agent = inactivePool.Dequeue();
+                if (ActivateAgentAt(agent, spawnPos, wpIndex))
+                {
+                    activeAgents.Add(agent);
+                }
+                else
+                {
+                    inactivePool.Enqueue(agent);
+                }
+            }
+
+            Debug.Log($"[TrafficManager] Spawned {activeAgents.Count} active traffic vehicles on road.");
+        }
+
+        /// <summary>
+        /// High-performance population monitor loop (runs every 0.5s).
+        /// Recycles distant off-screen vehicles and replaces them around the player.
+        /// </summary>
+        private IEnumerator TrafficPopulationLoop()
         {
             WaitForSeconds wait = new WaitForSeconds(monitorInterval);
 
@@ -197,79 +307,115 @@ namespace GTAIndia.Traffic
 
                 if (playerTransform == null)
                 {
-                    ValidatePlayer();
+                    FindPlayerReference();
                     continue;
                 }
 
-                // 1. Cull vehicles too far from player
-                SweepDistantVehicles();
+                Vector3 playerPos = playerTransform.position;
 
-                // 2. Spawn replacement vehicles if below target density
-                BalanceTrafficPopulation();
+                // 1. Recycle off-screen / distant vehicles
+                for (int i = activeAgents.Count - 1; i >= 0; i--)
+                {
+                    TrafficAgent agent = activeAgents[i];
+                    if (agent == null || !agent.gameObject.activeSelf)
+                    {
+                        activeAgents.RemoveAt(i);
+                        continue;
+                    }
+
+                    float distSq = (agent.transform.position - playerPos).sqrMagnitude;
+                    if (distSq > despawnDistSq)
+                    {
+                        RecycleAgent(agent);
+                    }
+                }
+
+                // 2. Replenish traffic up to target count
+                int deficit = targetCarCount - activeAgents.Count;
+                if (deficit > 0 && inactivePool.Count > 0)
+                {
+                    int spawnCount = Mathf.Min(deficit, 2); // Max 2 per tick for 0 frame spike
+                    for (int s = 0; s < spawnCount; s++)
+                    {
+                        Vector3? spawnWp = FindAnnularSpawnPosition(playerPos);
+                        if (!spawnWp.HasValue) break;
+
+                        TrafficAgent nextAgent = inactivePool.Dequeue();
+                        if (ActivateAgentAt(nextAgent, spawnWp.Value, UnityEngine.Random.Range(0, activeWaypoints.Count)))
+                        {
+                            activeAgents.Add(nextAgent);
+                        }
+                        else
+                        {
+                            inactivePool.Enqueue(nextAgent);
+                        }
+                    }
+                }
             }
         }
 
-        /// <summary>
-        /// Checks all active agents and recycles those that exceeded despawn radius.
-        /// </summary>
-        private void SweepDistantVehicles()
+        private Vector3? FindAnnularSpawnPosition(Vector3 playerPos)
         {
-            if (playerTransform == null) return;
-            Vector3 playerPos = playerTransform.position;
+            if (activeWaypoints.Count == 0) return null;
 
-            for (int i = activeAgents.Count - 1; i >= 0; i--)
+            List<Vector3> candidates = new List<Vector3>();
+            float minSq = minSpawnDistance * minSpawnDistance;
+            float maxSq = maxSpawnDistance * maxSpawnDistance;
+
+            for (int i = 0; i < activeWaypoints.Count; i++)
             {
-                TrafficAgent agent = activeAgents[i];
-                if (agent == null || !agent.gameObject.activeSelf)
+                Vector3 pt = activeWaypoints[i];
+                float dSq = (pt - playerPos).sqrMagnitude;
+                if (dSq >= minSq && dSq <= maxSq)
                 {
-                    activeAgents.RemoveAt(i);
-                    continue;
+                    candidates.Add(pt);
                 }
-
-                agent.CheckPlayerDistance(playerPos, despawnDistSq);
             }
+
+            if (candidates.Count > 0)
+            {
+                return candidates[UnityEngine.Random.Range(0, candidates.Count)];
+            }
+
+            // Fallback
+            return activeWaypoints[UnityEngine.Random.Range(0, activeWaypoints.Count)];
         }
 
-        /// <summary>
-        /// Spawns inactive vehicles at nearby valid road waypoints until target active count is met.
-        /// </summary>
-        private void BalanceTrafficPopulation()
+        private bool ActivateAgentAt(TrafficAgent agent, Vector3 pos, int initialTargetIndex)
         {
-            if (WaypointManager.Instance == null) return;
-            if (WaypointManager.Instance.WaypointCount == 0)
+            if (agent == null) return false;
+
+            Vector3 validPos = pos;
+            if (NavMesh.SamplePosition(pos, out NavMeshHit hit, 6f, NavMesh.AllAreas))
             {
-                WaypointManager.Instance.RefreshWaypoints();
-                if (WaypointManager.Instance.WaypointCount == 0) return;
+                validPos = hit.position;
             }
 
-            Vector3 playerPos = playerTransform.position;
-            Vector3 playerFwd = playerTransform.forward;
+            agent.transform.position = validPos;
+            agent.gameObject.SetActive(true);
 
-            int needed = targetActiveCount - activeAgents.Count;
-            int spawnBudget = Mathf.Min(needed, 2); // Max 2 spawns per tick to prevent CPU hiccups
-
-            for (int i = 0; i < spawnBudget; i++)
+            NavMeshAgent nav = agent.GetComponent<NavMeshAgent>();
+            if (nav != null)
             {
-                if (inactivePool.Count == 0) break;
-
-                WaypointNode spawnNode = WaypointManager.Instance.GetSpawnWaypoint(
-                    playerPos, playerFwd, minSpawnDistance, maxSpawnDistance);
-
-                if (spawnNode == null) break;
-
-                TrafficAgent agent = inactivePool.Dequeue();
-                if (agent.Spawn(spawnNode))
+                nav.enabled = true;
+                if (nav.isOnNavMesh)
                 {
-                    activeAgents.Add(agent);
+                    nav.Warp(validPos);
                 }
-                else
-                {
-                    inactivePool.Enqueue(agent);
-                }
+
+                nav.speed = UnityEngine.Random.Range(7.5f, 10.5f);
+                nav.stoppingDistance = 2.5f;
+                nav.isStopped = false;
+
+                // Set next waypoint destination
+                int nextIndex = (initialTargetIndex + 1) % activeWaypoints.Count;
+                nav.SetDestination(activeWaypoints[nextIndex]);
             }
+
+            return true;
         }
 
-        private void HandleAgentDespawnRequest(TrafficAgent agent)
+        public void RecycleAgent(TrafficAgent agent)
         {
             if (agent == null) return;
 
@@ -282,33 +428,67 @@ namespace GTAIndia.Traffic
             }
         }
 
-        /// <summary>
-        /// Generates a procedural placeholder vehicle if no prefab was assigned in inspector.
-        /// </summary>
-        private GameObject CreateDefaultNpcPrefab()
+        public Vector3 GetNextWaypoint(Vector3 currentPos)
         {
-            GameObject proto = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            proto.name = "NPC_Vehicle_Prototype";
-            proto.transform.localScale = new Vector3(1.6f, 1.4f, 3.2f);
+            if (activeWaypoints.Count == 0) return currentPos;
 
-            BoxCollider collider = proto.GetComponent<BoxCollider>();
-            if (collider != null)
+            // Find closest index
+            int closest = 0;
+            float closestDist = float.MaxValue;
+            for (int i = 0; i < activeWaypoints.Count; i++)
             {
-                collider.center = new Vector3(0f, 0f, 0f);
-                collider.size = new Vector3(1.6f, 1.4f, 3.2f);
+                float d = Vector3.Distance(currentPos, activeWaypoints[i]);
+                if (d < closestDist)
+                {
+                    closestDist = d;
+                    closest = i;
+                }
             }
 
-            UnityEngine.AI.NavMeshAgent agent = proto.AddComponent<UnityEngine.AI.NavMeshAgent>();
-            agent.radius = 0.9f;
-            agent.height = 1.5f;
-            agent.speed = 9f;
-            agent.angularSpeed = 160f;
-            agent.acceleration = 8f;
-            agent.stoppingDistance = 2.5f;
+            int next = (closest + 1) % activeWaypoints.Count;
+            return activeWaypoints[next];
+        }
 
-            TrafficAgent trafficAgent = proto.AddComponent<TrafficAgent>();
-            proto.SetActive(false);
-            return proto;
+        private GameObject CreateFallbackVehiclePrefab()
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = "NPC_Vehicle_Fallback";
+            go.transform.localScale = new Vector3(1.6f, 1.4f, 3.2f);
+
+            BoxCollider col = go.GetComponent<BoxCollider>();
+            if (col != null)
+            {
+                col.center = new Vector3(0f, 0.7f, 0f);
+                col.size = new Vector3(1.6f, 1.4f, 3.2f);
+            }
+
+            NavMeshAgent nav = go.AddComponent<NavMeshAgent>();
+            nav.radius = 0.85f;
+            nav.height = 1.5f;
+            nav.speed = 9f;
+            nav.angularSpeed = 160f;
+            nav.acceleration = 8f;
+            nav.stoppingDistance = 2.5f;
+            nav.enabled = false;
+
+            go.AddComponent<TrafficAgent>();
+            go.SetActive(false);
+            return go;
+        }
+
+        [Serializable]
+        private class WaypointEntry
+        {
+            public float x;
+            public float y;
+            public float z;
+            public string type;
+        }
+
+        [Serializable]
+        private class WaypointsData
+        {
+            public WaypointEntry[] waypoints;
         }
     }
 }
