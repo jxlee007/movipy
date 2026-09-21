@@ -77,11 +77,25 @@ namespace GTAIndia.Traffic
 
             despawnDistSq = despawnDistance * despawnDistance;
             CreatePoolContainer();
+            FindPlayerReference();
         }
 
-        private void Start()
+        private IEnumerator Start()
         {
             FindPlayerReference();
+
+            // Wait until NavMesh surface is built and ready
+            float timeout = 4.0f;
+            while (timeout > 0f)
+            {
+                if (NavMesh.SamplePosition(new Vector3(0f, 0.1f, 20f), out _, 15f, NavMesh.AllAreas))
+                {
+                    break;
+                }
+                timeout -= 0.1f;
+                yield return new WaitForSeconds(0.1f);
+            }
+
             LoadOrCreateRoadWaypoints();
             InitializeVehiclePool();
 
@@ -113,19 +127,27 @@ namespace GTAIndia.Traffic
 
         private void FindPlayerReference()
         {
-            if (playerTransform != null) return;
+            if (playerTransform != null && playerTransform.gameObject.activeInHierarchy && playerTransform.name != "Rickshaw") return;
 
-            GameObject rickshaw = GameObject.Find("Rickshaw");
-            if (rickshaw != null)
+            // Prioritize Car, then tag Player, then fallback to Rickshaw
+            GameObject car = GameObject.Find("Car");
+            if (car != null && car.activeInHierarchy)
             {
-                playerTransform = rickshaw.transform;
+                playerTransform = car.transform;
                 return;
             }
 
             GameObject taggedPlayer = GameObject.FindGameObjectWithTag("Player");
-            if (taggedPlayer != null)
+            if (taggedPlayer != null && taggedPlayer.activeInHierarchy)
             {
                 playerTransform = taggedPlayer.transform;
+                return;
+            }
+
+            GameObject rickshaw = GameObject.Find("Rickshaw");
+            if (rickshaw != null && rickshaw.activeInHierarchy)
+            {
+                playerTransform = rickshaw.transform;
                 return;
             }
 
@@ -386,7 +408,7 @@ namespace GTAIndia.Traffic
             if (agent == null) return false;
 
             Vector3 validPos = pos;
-            if (NavMesh.SamplePosition(pos, out NavMeshHit hit, 6f, NavMesh.AllAreas))
+            if (NavMesh.SamplePosition(pos, out NavMeshHit hit, 8f, NavMesh.AllAreas))
             {
                 validPos = hit.position;
             }
@@ -401,15 +423,20 @@ namespace GTAIndia.Traffic
                 if (nav.isOnNavMesh)
                 {
                     nav.Warp(validPos);
+                    nav.speed = UnityEngine.Random.Range(7.5f, 10.5f);
+                    nav.stoppingDistance = 2.5f;
+                    nav.isStopped = false;
+
+                    // Set next waypoint destination
+                    int nextIndex = (initialTargetIndex + 1) % activeWaypoints.Count;
+                    nav.SetDestination(activeWaypoints[nextIndex]);
                 }
-
-                nav.speed = UnityEngine.Random.Range(7.5f, 10.5f);
-                nav.stoppingDistance = 2.5f;
-                nav.isStopped = false;
-
-                // Set next waypoint destination
-                int nextIndex = (initialTargetIndex + 1) % activeWaypoints.Count;
-                nav.SetDestination(activeWaypoints[nextIndex]);
+                else
+                {
+                    nav.enabled = false;
+                    agent.gameObject.SetActive(false);
+                    return false;
+                }
             }
 
             return true;

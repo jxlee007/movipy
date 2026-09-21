@@ -64,13 +64,17 @@ public class CameraFollow : MonoBehaviour
 
     private void FindTargetIfMissing()
     {
-        if (target != null) return;
+        if (target != null && target.gameObject.activeInHierarchy) return;
 
-        // Try finding player vehicle by name or tag
-        GameObject playerObj = GameObject.Find("Rickshaw");
-        if (playerObj == null)
+        // Try finding player vehicle: Car, then tag Player, then fallback to Rickshaw
+        GameObject playerObj = GameObject.Find("Car");
+        if (playerObj == null || !playerObj.activeInHierarchy)
         {
             playerObj = GameObject.FindWithTag("Player");
+        }
+        if (playerObj == null || !playerObj.activeInHierarchy)
+        {
+            playerObj = GameObject.Find("Rickshaw");
         }
 
         if (playerObj != null)

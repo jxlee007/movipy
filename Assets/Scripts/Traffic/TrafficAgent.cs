@@ -124,26 +124,32 @@ namespace GTAIndia.Traffic
             if (navAgent.isOnNavMesh)
             {
                 navAgent.Warp(spawnPos);
-            }
 
-            // Speed tuning with variation
-            targetSpeed = baseSpeed * UnityEngine.Random.Range(0.85f, 1.15f) * speedVariation;
-            currentDesiredSpeed = targetSpeed;
-            navAgent.speed = targetSpeed;
-            navAgent.isStopped = false;
-            navAgent.avoidancePriority = UnityEngine.Random.Range(30, 80);
+                // Speed tuning with variation
+                targetSpeed = baseSpeed * UnityEngine.Random.Range(0.85f, 1.15f) * speedVariation;
+                currentDesiredSpeed = targetSpeed;
+                navAgent.speed = targetSpeed;
+                navAgent.isStopped = false;
+                navAgent.avoidancePriority = UnityEngine.Random.Range(30, 80);
 
-            // Set initial destination
-            WaypointNode nextNode = currentWaypoint.GetNextWaypoint(null);
-            if (nextNode != null)
-            {
-                previousWaypoint = currentWaypoint;
-                currentWaypoint = nextNode;
-                navAgent.SetDestination(currentWaypoint.Position);
+                // Set initial destination
+                WaypointNode nextNode = currentWaypoint.GetNextWaypoint(null);
+                if (nextNode != null)
+                {
+                    previousWaypoint = currentWaypoint;
+                    currentWaypoint = nextNode;
+                    navAgent.SetDestination(currentWaypoint.Position);
+                }
+                else
+                {
+                    navAgent.SetDestination(currentWaypoint.Position);
+                }
             }
             else
             {
-                navAgent.SetDestination(currentWaypoint.Position);
+                navAgent.enabled = false;
+                gameObject.SetActive(false);
+                return false;
             }
 
             // Apply random visual color variant (Mumbai cab yellow/black, white, red, blue, green rickshaw)

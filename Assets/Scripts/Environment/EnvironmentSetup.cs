@@ -25,17 +25,25 @@ public class EnvironmentSetup : MonoBehaviour
     /// </summary>
     public void InitializeEnvironment()
     {
-        // 1. Ensure BuildingManager loads OSM buildings
-        if (FindFirstObjectByType<GTAIndia.Environment.BuildingManager>() == null)
+        // 1. Ensure BuildingManager loads OSM buildings first so they can be carved into NavMesh
+        var bm = Object.FindFirstObjectByType<GTAIndia.Environment.BuildingManager>();
+        if (bm == null)
         {
             GameObject bmObj = new GameObject("BuildingManager");
-            bmObj.AddComponent<GTAIndia.Environment.BuildingManager>();
+            bm = bmObj.AddComponent<GTAIndia.Environment.BuildingManager>();
+        }
+        if (!bm.IsLoaded)
+        {
+            bm.LoadAndSpawnBuildings();
         }
 
-        // 2. Attach CameraFollow to Main Camera
+        // 2. Generate Road and bake runtime NavMeshSurface
+        RoadGenerator.Generate();
+
+        // 3. Attach CameraFollow to Main Camera
         SetupCameraFollow();
 
-        // 3. Configure Blue Skybox / Gradient
+        // 4. Configure Blue Skybox / Gradient
         SetupSkybox();
     }
 
@@ -55,7 +63,16 @@ public class EnvironmentSetup : MonoBehaviour
                 follow = mainCam.gameObject.AddComponent<CameraFollow>();
             }
 
-            GameObject player = GameObject.Find("Rickshaw");
+            GameObject player = GameObject.Find("Car");
+            if (player == null || !player.activeInHierarchy)
+            {
+                player = GameObject.FindWithTag("Player");
+            }
+            if (player == null || !player.activeInHierarchy)
+            {
+                player = GameObject.Find("Rickshaw");
+            }
+
             if (player != null)
             {
                 follow.Target = player.transform;
