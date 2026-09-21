@@ -25,16 +25,17 @@ public class EnvironmentSetup : MonoBehaviour
     /// </summary>
     public void InitializeEnvironment()
     {
-        // 1. Generate Straight Road (500m x 8m with yellow line and NavMesh)
-        RoadGenerator.Generate();
+        // 1. Ensure BuildingManager loads OSM buildings
+        if (FindFirstObjectByType<GTAIndia.Environment.BuildingManager>() == null)
+        {
+            GameObject bmObj = new GameObject("BuildingManager");
+            bmObj.AddComponent<GTAIndia.Environment.BuildingManager>();
+        }
 
-        // 2. Generate 20 Buildings on both sides of the road
-        BuildingGenerator.Generate();
-
-        // 3. Attach CameraFollow to Main Camera
+        // 2. Attach CameraFollow to Main Camera
         SetupCameraFollow();
 
-        // 4. Configure Blue Skybox / Gradient
+        // 3. Configure Blue Skybox / Gradient
         SetupSkybox();
     }
 
