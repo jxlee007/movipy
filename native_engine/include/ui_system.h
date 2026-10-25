@@ -18,6 +18,10 @@ public:
 
 private:
     static void DrawTitleScreen(GameEngineState& state);
+    static void DrawPauseMenu(GameEngineState& state,
+                             const std::array<CommodityRecord, COMMODITY_COUNT>& commodities,
+                             const std::array<WeaponRecord, WEAPON_COUNT>& weapons,
+                             const std::array<MissionRecord, MAX_MISSIONS>& missions);
     static void DrawSettingsScreen(GameEngineState& state);
     static void DrawControlRemapScreen(GameEngineState& state);
     static void DrawGameOverScreen(GameEngineState& state);

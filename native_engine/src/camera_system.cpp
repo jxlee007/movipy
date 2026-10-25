@@ -119,20 +119,21 @@ void CameraSystem::Update(float dt,
                           const std::array<BuildingInstance, MAX_BUILDINGS>& buildings,
                           size_t buildingCount,
                           bool isGameplay) {
-    // 1. Mouse Capture & Orbit (Option A - Pointer locked during gameplay, freed in menus)
+    // 1. Mouse Capture & Mode Toggle
     if (isGameplay) {
         if (!IsCursorHidden()) {
             DisableCursor();
         }
 
-        Vector2 mouseDelta = GetMouseDelta();
-        rig.targetYaw   -= mouseDelta.x * MOUSE_SENSITIVITY;
-        rig.targetPitch += mouseDelta.y * MOUSE_SENSITIVITY;
-        rig.targetPitch  = std::clamp(rig.targetPitch, PITCH_MIN, PITCH_MAX);
-
-        // 'V' Key cycles camera distance presets (Close 6m / Medium 14m / Far 24m)
-        if (IsKeyPressed(KEY_V)) {
-            CycleDistance(rig);
+        // 'C' Key toggles between ThirdPersonLocked (auto-follow) and ThirdPersonOrbit (free look)
+        if (IsKeyPressed(KEY_C)) {
+            if (rig.mode == CameraMode::ThirdPersonLocked) {
+                rig.mode = CameraMode::ThirdPersonOrbit;
+                rig.targetYaw = 0.0f;
+                rig.targetPitch = 0.45f;
+            } else {
+                rig.mode = CameraMode::ThirdPersonLocked;
+            }
         }
     } else {
         if (IsCursorHidden()) {
@@ -140,67 +141,120 @@ void CameraSystem::Update(float dt,
         }
     }
 
-    // 2. Smooth Angular & Distance Interpolation
-    rig.yaw   += (rig.targetYaw - rig.yaw) * std::min(1.0f, rig.rotLerpRate * dt);
-    rig.pitch += (rig.targetPitch - rig.pitch) * std::min(1.0f, rig.rotLerpRate * dt);
-    rig.actualDistance += (rig.targetDistance - rig.actualDistance) * std::min(1.0f, rig.distLerpRate * dt);
+    // 2. Camera Execution by Mode
+    if (rig.mode == CameraMode::ThirdPersonLocked) {
+        // --- MODE A: LOCKED AUTO-FOLLOW (6m behind player head, chest target) ---
+        float heading = playerVehicle.rotationY;
+        float targetCamX = playerVehicle.posX - std::sin(heading) * rig.lockDistance;
+        float targetCamY = playerVehicle.posY + rig.lockHeight;
+        float targetCamZ = playerVehicle.posZ - std::cos(heading) * rig.lockDistance;
 
-    // 3. Velocity Look-Ahead (Lead camera target in direction of travel)
-    float speed = std::abs(playerVehicle.forwardSpeed);
-    float lookAheadDist = 2.5f + speed * 0.18f;
-    float leadRot = playerVehicle.rotationY;
+        // Chest target point (Y + 1.1m)
+        float chestX = playerVehicle.posX;
+        float chestY = playerVehicle.posY + 1.1f;
+        float chestZ = playerVehicle.posZ;
 
-    float desiredTargetX = playerVehicle.posX + std::sin(leadRot) * lookAheadDist;
-    float desiredTargetY = playerVehicle.posY + 1.3f;
-    float desiredTargetZ = playerVehicle.posZ + std::cos(leadRot) * lookAheadDist;
+        // Anti-clip raycast to ensure camera doesn't penetrate walls
+        float hitDist = RaycastOcclusionDistance(
+            chestX, chestY, chestZ,
+            targetCamX, targetCamY, targetCamZ,
+            rig.lockDistance,
+            buildings, buildingCount);
 
-    // Center focal point for camera raycasting
-    float pivotX = playerVehicle.posX;
-    float pivotY = playerVehicle.posY + 1.4f;
-    float pivotZ = playerVehicle.posZ;
+        if (hitDist < rig.lockDistance) {
+            float occludedDist = std::max(1.8f, hitDist - 0.45f);
+            float scale = occludedDist / rig.lockDistance;
+            targetCamX = chestX + (targetCamX - chestX) * scale;
+            targetCamY = chestY + (targetCamY - chestY) * scale;
+            targetCamZ = chestZ + (targetCamZ - chestZ) * scale;
+        }
 
-    // 4. Compute Ideal Orbit Position on Spherical Dome
-    float totalYaw = playerVehicle.rotationY + rig.yaw;
-    float cosPitch = std::cos(rig.pitch);
-    float sinPitch = std::sin(rig.pitch);
+        // Framerate-independent exponential smoothing
+        float lerpFactor = 1.0f - std::exp(-dt / rig.lockSmoothing);
 
-    float idealOffX = -std::sin(totalYaw) * cosPitch * rig.actualDistance;
-    float idealOffY =  sinPitch * rig.actualDistance;
-    float idealOffZ = -std::cos(totalYaw) * cosPitch * rig.actualDistance;
+        rig.smoothPosX += (targetCamX - rig.smoothPosX) * lerpFactor;
+        rig.smoothPosY += (targetCamY - rig.smoothPosY) * lerpFactor;
+        rig.smoothPosZ += (targetCamZ - rig.smoothPosZ) * lerpFactor;
 
-    float idealCamX = pivotX + idealOffX;
-    float idealCamY = pivotY + idealOffY;
-    float idealCamZ = pivotZ + idealOffZ;
+        rig.smoothTargetX += (chestX - rig.smoothTargetX) * lerpFactor;
+        rig.smoothTargetY += (chestY - rig.smoothTargetY) * lerpFactor;
+        rig.smoothTargetZ += (chestZ - rig.smoothTargetZ) * lerpFactor;
 
-    // 5. Anti-Clip Raycast Collision vs Buildings
-    float hitDist = RaycastOcclusionDistance(
-        pivotX, pivotY, pivotZ,
-        idealCamX, idealCamY, idealCamZ,
-        rig.actualDistance,
-        buildings, buildingCount);
+        camera.position = Vector3{rig.smoothPosX, rig.smoothPosY, rig.smoothPosZ};
+        camera.target   = Vector3{rig.smoothTargetX, rig.smoothTargetY, rig.smoothTargetZ};
+    } else {
+        // --- MODE B: FREE MOUSE ORBIT ---
+        if (isGameplay) {
+            Vector2 mouseDelta = GetMouseDelta();
+            rig.targetYaw   -= mouseDelta.x * MOUSE_SENSITIVITY;
+            rig.targetPitch += mouseDelta.y * MOUSE_SENSITIVITY;
+            rig.targetPitch  = std::clamp(rig.targetPitch, PITCH_MIN, PITCH_MAX);
 
-    if (hitDist < rig.actualDistance) {
-        // Shorten camera distance with safety margin to stay outside wall
-        float occludedDist = std::max(2.0f, hitDist - 0.55f);
-        float scale = occludedDist / rig.actualDistance;
-        idealCamX = pivotX + idealOffX * scale;
-        idealCamY = pivotY + idealOffY * scale;
-        idealCamZ = pivotZ + idealOffZ * scale;
+            // 'V' Key cycles camera distance presets (Close 6m / Medium 14m / Far 24m)
+            if (IsKeyPressed(KEY_V)) {
+                CycleDistance(rig);
+            }
+        }
+
+        // Smooth Angular & Distance Interpolation
+        rig.yaw   += (rig.targetYaw - rig.yaw) * std::min(1.0f, rig.rotLerpRate * dt);
+        rig.pitch += (rig.targetPitch - rig.pitch) * std::min(1.0f, rig.rotLerpRate * dt);
+        rig.actualDistance += (rig.targetDistance - rig.actualDistance) * std::min(1.0f, rig.distLerpRate * dt);
+
+        // Velocity Look-Ahead
+        float speed = std::abs(playerVehicle.forwardSpeed);
+        float lookAheadDist = 2.5f + speed * 0.18f;
+        float leadRot = playerVehicle.rotationY;
+
+        float desiredTargetX = playerVehicle.posX + std::sin(leadRot) * lookAheadDist;
+        float desiredTargetY = playerVehicle.posY + 1.3f;
+        float desiredTargetZ = playerVehicle.posZ + std::cos(leadRot) * lookAheadDist;
+
+        float pivotX = playerVehicle.posX;
+        float pivotY = playerVehicle.posY + 1.4f;
+        float pivotZ = playerVehicle.posZ;
+
+        // Compute Ideal Orbit Position on Spherical Dome
+        float totalYaw = playerVehicle.rotationY + rig.yaw;
+        float cosPitch = std::cos(rig.pitch);
+        float sinPitch = std::sin(rig.pitch);
+
+        float idealOffX = -std::sin(totalYaw) * cosPitch * rig.actualDistance;
+        float idealOffY =  sinPitch * rig.actualDistance;
+        float idealOffZ = -std::cos(totalYaw) * cosPitch * rig.actualDistance;
+
+        float idealCamX = pivotX + idealOffX;
+        float idealCamY = pivotY + idealOffY;
+        float idealCamZ = pivotZ + idealOffZ;
+
+        // Anti-Clip Raycast Collision vs Buildings
+        float hitDist = RaycastOcclusionDistance(
+            pivotX, pivotY, pivotZ,
+            idealCamX, idealCamY, idealCamZ,
+            rig.actualDistance,
+            buildings, buildingCount);
+
+        if (hitDist < rig.actualDistance) {
+            float occludedDist = std::max(2.0f, hitDist - 0.55f);
+            float scale = occludedDist / rig.actualDistance;
+            idealCamX = pivotX + idealOffX * scale;
+            idealCamY = pivotY + idealOffY * scale;
+            idealCamZ = pivotZ + idealOffZ * scale;
+        }
+
+        // Smooth Lerp Camera Position and Target
+        float posLerp = std::min(1.0f, rig.posLerpRate * dt);
+        rig.smoothPosX += (idealCamX - rig.smoothPosX) * posLerp;
+        rig.smoothPosY += (idealCamY - rig.smoothPosY) * posLerp;
+        rig.smoothPosZ += (idealCamZ - rig.smoothPosZ) * posLerp;
+
+        rig.smoothTargetX += (desiredTargetX - rig.smoothTargetX) * posLerp;
+        rig.smoothTargetY += (desiredTargetY - rig.smoothTargetY) * posLerp;
+        rig.smoothTargetZ += (desiredTargetZ - rig.smoothTargetZ) * posLerp;
+
+        camera.position = Vector3{rig.smoothPosX, rig.smoothPosY, rig.smoothPosZ};
+        camera.target   = Vector3{rig.smoothTargetX, rig.smoothTargetY, rig.smoothTargetZ};
     }
-
-    // 6. Smooth Lerp Camera Position and Target
-    float posLerp = std::min(1.0f, rig.posLerpRate * dt);
-    rig.smoothPosX += (idealCamX - rig.smoothPosX) * posLerp;
-    rig.smoothPosY += (idealCamY - rig.smoothPosY) * posLerp;
-    rig.smoothPosZ += (idealCamZ - rig.smoothPosZ) * posLerp;
-
-    rig.smoothTargetX += (desiredTargetX - rig.smoothTargetX) * posLerp;
-    rig.smoothTargetY += (desiredTargetY - rig.smoothTargetY) * posLerp;
-    rig.smoothTargetZ += (desiredTargetZ - rig.smoothTargetZ) * posLerp;
-
-    // Output to Raylib Camera3D
-    camera.position = Vector3{rig.smoothPosX, rig.smoothPosY, rig.smoothPosZ};
-    camera.target   = Vector3{rig.smoothTargetX, rig.smoothTargetY, rig.smoothTargetZ};
 }
 
 } // namespace RetroEngine

@@ -5,6 +5,8 @@
 
 namespace RetroEngine {
 
+static GameUIState s_lastSettingsCaller = GameUIState::TitleScreen;
+
 void UISystem::Init() {
     // Zero dynamic allocations
 }
@@ -20,6 +22,12 @@ void UISystem::DrawUI(GameEngineState& state,
         case GameUIState::TitleScreen:
             DrawTitleScreen(state);
             break;
+        case GameUIState::Gameplay:
+            DrawGameplayHUD(state, vehicles, buildings, buildingCount);
+            break;
+        case GameUIState::PauseMenu:
+            DrawPauseMenu(state, commodities, weapons, missions);
+            break;
         case GameUIState::AudioVideoSettings:
             DrawSettingsScreen(state);
             break;
@@ -32,9 +40,8 @@ void UISystem::DrawUI(GameEngineState& state,
         case GameUIState::Victory:
             DrawVictoryScreen(state);
             break;
-        case GameUIState::Gameplay:
         default:
-            DrawGameplayHUD(state, vehicles, buildings, buildingCount);
+            // Strict branching: never draw gameplay HUD or title on unspecified states
             break;
     }
 }
@@ -93,11 +100,79 @@ void UISystem::DrawTitleScreen(GameEngineState& state) {
     DrawRectangleLinesEx(rectSet, 2, hoverSet ? Color{255, 255, 255, 255} : Color{0, 229, 255, 200});
     DrawText("SETTINGS", btnX + 85, startY + 132, 22, Color{255, 255, 255, 255});
     if (hoverSet && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        s_lastSettingsCaller = GameUIState::TitleScreen;
         state.uiState = GameUIState::AudioVideoSettings;
     }
 
     // Footer info
     DrawText("C++20 Native Engine | Raylib 5.0 | WebAssembly 64MB Arena", screenW / 2 - 240, screenH - 40, 16, Color{150, 150, 170, 200});
+}
+
+void UISystem::DrawPauseMenu(GameEngineState& state,
+                             const std::array<CommodityRecord, COMMODITY_COUNT>& commodities,
+                             const std::array<WeaponRecord, WEAPON_COUNT>& weapons,
+                             const std::array<MissionRecord, MAX_MISSIONS>& missions) {
+    int screenW = GetScreenWidth();
+    int screenH = GetScreenHeight();
+
+    // Dark translucent backdrop over the frozen 3D scene
+    DrawRectangle(0, 0, screenW, screenH, Color{10, 10, 20, 215});
+
+    const char* title = "GAME PAUSED";
+    int titleW = MeasureText(title, 42);
+    DrawText(title, screenW / 2 - titleW / 2 + 2, screenH / 4 + 2, 42, Color{255, 42, 133, 200});
+    DrawText(title, screenW / 2 - titleW / 2, screenH / 4, 42, Color{0, 229, 255, 255});
+
+    int btnW = 260;
+    int btnH = 44;
+    int btnX = screenW / 2 - btnW / 2;
+    int startY = screenH / 2 - 40;
+    Vector2 mouse = GetMousePosition();
+
+    // 1. RESUME
+    Rectangle rectResume{static_cast<float>(btnX), static_cast<float>(startY), static_cast<float>(btnW), static_cast<float>(btnH)};
+    bool hoverResume = CheckCollisionPointRec(mouse, rectResume);
+    DrawRectangleRec(rectResume, hoverResume ? Color{255, 42, 133, 220} : Color{40, 25, 60, 200});
+    DrawRectangleLinesEx(rectResume, 2, hoverResume ? Color{255, 255, 255, 255} : Color{0, 229, 255, 200});
+    DrawText("RESUME", btnX + 85, startY + 12, 20, Color{255, 255, 255, 255});
+    if (hoverResume && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        state.uiState = GameUIState::Gameplay;
+    }
+
+    // 2. SETTINGS
+    Rectangle rectSet{static_cast<float>(btnX), static_cast<float>(startY + 55), static_cast<float>(btnW), static_cast<float>(btnH)};
+    bool hoverSet = CheckCollisionPointRec(mouse, rectSet);
+    DrawRectangleRec(rectSet, hoverSet ? Color{255, 42, 133, 220} : Color{40, 25, 60, 200});
+    DrawRectangleLinesEx(rectSet, 2, hoverSet ? Color{255, 255, 255, 255} : Color{0, 229, 255, 200});
+    DrawText("SETTINGS", btnX + 80, startY + 67, 20, Color{255, 255, 255, 255});
+    if (hoverSet && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        s_lastSettingsCaller = GameUIState::PauseMenu;
+        state.uiState = GameUIState::AudioVideoSettings;
+    }
+
+    // 3. SAVE GAME
+    Rectangle rectSave{static_cast<float>(btnX), static_cast<float>(startY + 110), static_cast<float>(btnW), static_cast<float>(btnH)};
+    bool hoverSave = CheckCollisionPointRec(mouse, rectSave);
+    DrawRectangleRec(rectSave, hoverSave ? Color{255, 42, 133, 220} : Color{40, 25, 60, 200});
+    DrawRectangleLinesEx(rectSave, 2, hoverSave ? Color{255, 255, 255, 255} : Color{0, 229, 255, 200});
+    DrawText("SAVE GAME", btnX + 72, startY + 122, 20, Color{255, 255, 255, 255});
+    if (hoverSave && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        SaveSystem::SaveGame(state, commodities, weapons, missions);
+        std::snprintf(state.calloutHeader, sizeof(state.calloutHeader), "GAME SAVED");
+        std::snprintf(state.calloutSub, sizeof(state.calloutSub), "SYNCED TO STORAGE");
+        state.calloutTimer = 2.5f;
+        state.calloutColorR = 0; state.calloutColorG = 255; state.calloutColorB = 150;
+    }
+
+    // 4. QUIT TO TITLE
+    Rectangle rectQuit{static_cast<float>(btnX), static_cast<float>(startY + 165), static_cast<float>(btnW), static_cast<float>(btnH)};
+    bool hoverQuit = CheckCollisionPointRec(mouse, rectQuit);
+    DrawRectangleRec(rectQuit, hoverQuit ? Color{255, 42, 133, 220} : Color{40, 25, 60, 200});
+    DrawRectangleLinesEx(rectQuit, 2, hoverQuit ? Color{255, 255, 255, 255} : Color{0, 229, 255, 200});
+    DrawText("QUIT TO TITLE", btnX + 60, startY + 177, 20, Color{255, 255, 255, 255});
+    if (hoverQuit && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        state.uiState = GameUIState::TitleScreen;
+    }
 }
 
 void UISystem::DrawSettingsScreen(GameEngineState& state) {
@@ -134,14 +209,14 @@ void UISystem::DrawSettingsScreen(GameEngineState& state) {
         state.celShadingEnabled = !state.celShadingEnabled;
     }
 
-    // Back Button
+    // Back Button (returns to whichever screen opened settings)
     Rectangle rectBack{static_cast<float>(screenW / 2 - 100), static_cast<float>(screenH - 120), 200.0f, 45.0f};
     bool hoverBack = CheckCollisionPointRec(mouse, rectBack);
     DrawRectangleRec(rectBack, hoverBack ? Color{255, 42, 133, 220} : Color{40, 30, 60, 200});
     DrawRectangleLinesEx(rectBack, 2, Color{0, 229, 255, 255});
     DrawText("BACK", screenW / 2 - 30, screenH - 108, 22, Color{255, 255, 255, 255});
     if (hoverBack && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-        state.uiState = GameUIState::TitleScreen;
+        state.uiState = s_lastSettingsCaller;
     }
 }
 
@@ -152,11 +227,14 @@ void UISystem::DrawControlRemapScreen(GameEngineState& state) {
     DrawRectangle(0, 0, screenW, screenH, Color{15, 12, 25, 245});
     DrawText("CONTROLS", screenW / 2 - 80, 80, 36, Color{0, 229, 255, 255});
 
-    DrawText("W / UP ARROW: Accelerate", screenW / 2 - 180, 180, 20, Color{255, 255, 255, 255});
-    DrawText("S / DOWN ARROW: Brake / Reverse", screenW / 2 - 180, 220, 20, Color{255, 255, 255, 255});
-    DrawText("A / D: Steer Left / Right", screenW / 2 - 180, 260, 20, Color{255, 255, 255, 255});
-    DrawText("SPACEBAR: Handbrake Power-Slide", screenW / 2 - 180, 300, 20, Color{255, 255, 255, 255});
-    DrawText("E: Accept Mission", screenW / 2 - 180, 340, 20, Color{255, 255, 255, 255});
+    DrawText("W / UP ARROW: Accelerate", screenW / 2 - 180, 160, 20, Color{255, 255, 255, 255});
+    DrawText("S / DOWN ARROW: Brake / Reverse", screenW / 2 - 180, 195, 20, Color{255, 255, 255, 255});
+    DrawText("A / D: Steer Left / Right", screenW / 2 - 180, 230, 20, Color{255, 255, 255, 255});
+    DrawText("SPACEBAR: Handbrake Power-Slide", screenW / 2 - 180, 265, 20, Color{255, 255, 255, 255});
+    DrawText("C: Toggle Camera (Locked Follow <-> Free Orbit)", screenW / 2 - 180, 300, 20, Color{0, 229, 255, 255});
+    DrawText("V: Cycle Orbit Distance (6m / 14m / 24m)", screenW / 2 - 180, 335, 20, Color{0, 229, 255, 255});
+    DrawText("E: Accept Mission", screenW / 2 - 180, 370, 20, Color{255, 255, 255, 255});
+    DrawText("ESC: Pause Game / Menu", screenW / 2 - 180, 405, 20, Color{255, 204, 0, 255});
 }
 
 void UISystem::DrawGameOverScreen(GameEngineState& state) {

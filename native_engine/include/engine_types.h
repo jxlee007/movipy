@@ -41,7 +41,8 @@ enum class GameUIState : uint8_t {
     PdaEconomy,
     MissionBriefing,
     GameOver,
-    Victory
+    Victory,
+    PauseMenu
 };
 
 enum class VehicleType : uint8_t {
@@ -255,12 +256,20 @@ struct KeyBindings {
 // THIRD-PERSON CAMERA RIG (STACK / FLAT DATA LAYOUT)
 // ============================================================================
 enum class CameraMode : uint8_t {
-    ThirdPerson = 0,
+    ThirdPersonLocked = 0,  // Auto-follow 6m behind head, chest target (DEFAULT)
+    ThirdPersonOrbit,       // Free mouse look orbit
     TopDown
 };
 
 struct CameraRig {
-    // Orbit angles in radians
+    CameraMode mode{CameraMode::ThirdPersonLocked}; // DEFAULT
+
+    // Locked follow parameters
+    float lockDistance{6.0f};      // 6m behind player head
+    float lockHeight{1.8f};        // Eye level offset
+    float lockSmoothing{0.15f};    // Exponential smoothing time constant
+
+    // Orbit mode parameters
     float yaw{0.0f};          // Horizontal orbit around player
     float pitch{0.45f};       // Vertical angle (≈25°, clamped 0.15..1.2 rad)
     float targetYaw{0.0f};
@@ -280,12 +289,10 @@ struct CameraRig {
     float smoothTargetY{1.2f};
     float smoothTargetZ{0.0f};
 
-    // Lerp smoothing coefficients
-    float posLerpRate{8.0f};
+    // Lerp smoothing coefficients for orbit
+    float posLerpRate{10.0f};
     float rotLerpRate{12.0f};
     float distLerpRate{6.0f};
-
-    CameraMode mode{CameraMode::ThirdPerson};
 };
 
 // ============================================================================

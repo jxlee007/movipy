@@ -87,7 +87,7 @@ static void UpdateDrawFrame() {
     if (g_state.uiState == GameUIState::Gameplay) {
         // Toggle pause menu via ESC (automatically unlocks pointer)
         if (IsKeyPressed(KEY_ESCAPE)) {
-            g_state.uiState = GameUIState::TitleScreen;
+            g_state.uiState = GameUIState::PauseMenu;
         }
 
         // Vehicle and Traffic Simulation
@@ -119,6 +119,11 @@ static void UpdateDrawFrame() {
                 g_state.calloutColorR = 0; g_state.calloutColorG = 229; g_state.calloutColorB = 255;
             }
         }
+    } else if (g_state.uiState == GameUIState::PauseMenu) {
+        // ESC resumes gameplay from Pause menu
+        if (IsKeyPressed(KEY_ESCAPE)) {
+            g_state.uiState = GameUIState::Gameplay;
+        }
     }
 
     // Third-person camera update (handles Option A pointer lock & building raycasts)
@@ -130,7 +135,8 @@ static void UpdateDrawFrame() {
     BeginDrawing();
     ClearBackground(Color{25, 12, 40, 255}); // 1980s Deep Vice Violet
 
-    if (g_state.uiState == GameUIState::Gameplay) {
+    bool renderWorld3D = (g_state.uiState == GameUIState::Gameplay || g_state.uiState == GameUIState::PauseMenu);
+    if (renderWorld3D) {
         BeginMode3D(g_camera);
 
         // World District Geometry (Asphalt, Water, Cube Buildings & Cel Outlines)
