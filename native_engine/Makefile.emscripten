@@ -1,0 +1,51 @@
+# ==============================================================================
+# Grand Theft Argon - Emscripten WebAssembly Build Makefile
+# Strict 64MB Static Execution Arena (Zero Runtime Heap Allocation)
+# ==============================================================================
+
+CC = emcc
+CXX = em++
+
+OUTPUT_DIR = web
+TARGET = $(OUTPUT_DIR)/index.js
+
+SOURCES = \
+    src/main.cpp \
+    src/save_system.cpp \
+    src/world_proc_gen.cpp \
+    src/world_system.cpp \
+    src/vehicle_system.cpp \
+    src/mission_system.cpp \
+    src/combat_system.cpp \
+    src/economy_system.cpp \
+    src/audio_vfx_system.cpp \
+    src/ui_system.cpp \
+    src/camera_system.cpp
+
+INCLUDES = -Iinclude
+
+# Toolchain arguments matching exact specifications
+EMFLAGS = \
+    -std=c++20 \
+    -O3 \
+    -s WASM=1 \
+    -s ALLOW_MEMORY_GROWTH=0 \
+    -s INITIAL_MEMORY=67108864 \
+    -s FORCE_FILESYSTEM=1 \
+    -s USE_GLFW=3 \
+    -s FULL_ES3=1 \
+    -s USE_RAYLIB=1 \
+    -s EXPORTED_RUNTIME_METHODS=['FS'] \
+    -s IDBFS=1 \
+    --shell-file shell_minimal.html
+
+all: $(TARGET)
+
+$(TARGET): $(SOURCES)
+	mkdir -p $(OUTPUT_DIR)
+	$(CXX) $(SOURCES) $(INCLUDES) $(EMFLAGS) -o $(TARGET)
+
+clean:
+	rm -rf $(OUTPUT_DIR)
+
+.PHONY: all clean

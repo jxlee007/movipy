@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Grand Theft Argon (Native WebAssembly C++20)</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      background-color: #120b1d;
+      overflow: hidden;
+    }
+    #canvas {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      outline: none;
+    }
+    #loading {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Courier New', monospace;
+      color: #00e5ff;
+      font-size: 20px;
+      letter-spacing: 2px;
+      text-shadow: 0 0 10px #ff2a85;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">INITIALIZING 64MB WASM ARENA...</div>
+  <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+
+  <script>
+    var Module = {
+      canvas: (function() {
+        var canvas = document.getElementById('canvas');
+        return canvas;
+      })(),
+      onRuntimeInitialized: function() {
+        var loader = document.getElementById('loading');
+        if (loader) loader.style.display = 'none';
+        console.log('Grand Theft Argon Native Engine running in 64MB Wasm sandbox.');
+      }
+    };
+  </script>
+  {{{ SCRIPT }}}
+</body>
+</html>
