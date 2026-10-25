@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GTA INDIA: BHARAT STORIES — Official Game Asset Dossier</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Pricedown & Google Fonts -->
+  <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/pricedown">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,700;0,900;1,900&family=Roboto+Mono:wght@500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'compton-black': '#0A0A0A',
+            'crimson-red': '#BC1818',
+            'vest-blue': '#2B78AD',
+            'vinewood-green': '#2E8B57',
+            'smog-gold': '#F5C242',
+            'lowrider-cream': '#FDFBF7',
+          },
+          fontFamily: {
+            pricedown: ['"Pricedown Bl"', 'Pricedown', 'Impact', 'sans-serif'],
+            display: ['"Montserrat"', 'Impact', 'sans-serif'],
+            mono: ['"Roboto Mono"', 'monospace'],
+            sans: ['"Roboto"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* ==========================================================================
+       GTA BHARAT / 2015 FRONT-END STYLESHEET
+       ========================================================================== */
+
+    * {
+      box-sizing: border-box;
+      border-radius: 0 !important; /* Strict hard angular boxy aesthetic */
+    }
+
+    body {
+      background-color: #0A0A0A;
+      color: #FDFBF7;
+      font-family: 'Roboto', sans-serif;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(245, 194, 66, 0.05) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(188, 24, 24, 0.05) 0%, transparent 40%),
+        linear-gradient(rgba(10, 10, 10, 0.94), rgba(10, 10, 10, 0.94)),
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.25) 0px, rgba(0, 0, 0, 0.25) 2px, transparent 2px, transparent 4px);
+    }
+
+    /* GTA Title Typography */
+    .gta-title {
+      font-family: 'Pricedown Bl', 'Pricedown', 'Impact', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: -2px;
+      -webkit-text-stroke: 2px #000;
+      filter: drop-shadow(4px 4px 0px #000);
+    }
+
+    /* Crypt / Decrypt Hacker Text Effect */
+    .crypt-wrapper {
+      position: relative;
+      display: inline-flex;
+      align-items: baseline;
+      cursor: pointer;
+    }
+    .crypt-text {
+      display: inline-block;
+      transition: color 0.15s ease, text-shadow 0.15s ease;
+    }
+    .crypt-wrapper:hover .crypt-text {
+      color: #00ffcc !important;
+      text-shadow: 0 0 12px rgba(0, 255, 204, 0.9), 3px 3px 0px #000 !important;
+    }
+    .crypt-badge {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.95);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+    .crypt-wrapper:hover .crypt-badge {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .gta-subheading {
+      font-family: 'Montserrat', 'Impact', sans-serif;
+      text-transform: uppercase;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    /* Classic HUD Container Card */
+    .hud-card {
+      background: rgba(14, 14, 16, 0.88);
+      backdrop-filter: blur(8px);
+      border: 3px solid #000;
+      box-shadow: 6px 6px 0px #000;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .hud-card:hover {
+      border-color: #F5C242;
+      box-shadow: 8px 8px 0px #000;
+    }
+
+    /* GTA Button Micro-Interaction */
+    .btn-gta {
+      background: #000000;
+      color: #FFFFFF;
+      border: 3px solid #FFFFFF;
+      text-transform: uppercase;
+      font-weight: 900;
+      font-family: 'Montserrat', sans-serif;
+      letter-spacing: 0.06em;
+      transition: all 0.15s ease-in-out;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 3px 3px 0px #000;
+    }
+
+    .btn-gta:hover {
+      background: #F5C242; /* Smog Gold */
+      color: #000000;
+      border-color: #000000;
+      transform: skewX(-6deg); /* Arcade game UI lean */
+      box-shadow: 5px 5px 0px rgba(0,0,0,0.9);
+    }
+
+    .btn-gta-danger {
+      background: #BC1818;
+      border-color: #000;
+      color: #fff;
+    }
+    .btn-gta-danger:hover {
+      background: #F5C242;
+      color: #000;
+      transform: skewX(-6deg);
+    }
+
+    /* Comic Book Image Framing */
+    .comic-img-wrapper {
+      position: relative;
+      border: 3px solid #000;
+      overflow: hidden;
+      background: #151515;
+    }
+
+    .comic-img {
+      filter: contrast(1.15) saturate(1.22);
+      transition: transform 0.3s ease, filter 0.3s ease;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .comic-img-wrapper:hover .comic-img {
+      transform: scale(1.05);
+      filter: contrast(1.25) saturate(1.35);
+    }
+
+    /* Loading Screen Geometric Polygon Panels */
+    .loading-panel-left {
+      clip-path: polygon(0 0, 100% 0, 88% 100%, 0% 100%);
+      border-right: 5px solid #000;
+    }
+
+    .loading-panel-right {
+      clip-path: polygon(12% 0, 100% 0, 100% 100%, 0% 100%);
+    }
+
+    /* Mission Passed Overlay Banner */
+    #mission-passed-overlay {
+      display: none;
+      background-image: 
+        repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.08) 0px, rgba(0, 0, 0, 0.08) 2px, transparent 2px, transparent 6px);
+      box-shadow: 0 0 60px rgba(0,0,0,0.85);
+    }
+
+    /* Scanlines effect on HUD */
+    .hud-scanline {
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                  linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+      background-size: 100% 3px, 6px 100%;
+      pointer-events: none;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0A0A0A;
+      border-left: 2px solid #000;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #F5C242;
+      border: 2px solid #000;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #BC1818;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen relative flex flex-col justify-between selection:bg-smog-gold selection:text-black">
+
+  <!-- ========================================================================
+       TOP HUD BAR
+       ======================================================================== -->
+  <header class="sticky top-0 z-40 bg-black/95 border-b-4 border-black  px-4 py-2.5 shadow-2xl backdrop-blur-md">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="filterCategory('all')">
+        <div class="bg-smog-gold text-black border-2 border-black font-display font-black text-xl px-2 py-0.5 tracking-tighter">
+          GTA
+        </div>
+        <div>
+          <h1 class="gta-title text-3xl sm:text-4xl text-smog-gold leading-none tracking-normal crypt-wrapper" title="Hover to decrypt codename">
+            <span id="nav-crypt-text" class="crypt-text">INDIAN</span>
+            <span class="ml-1.5">STORIES</span>
+            <span class="crypt-badge text-[9px] font-mono font-black text-cyan-400 bg-black/90 px-1.5 py-0.5 border border-cyan-400 ml-2 shadow-[2px_2px_0px_#000]">
+              BHARAT
+            </span>
+          </h1>
+          <p class="text-[10px] uppercase tracking-widest font-mono text-zinc-400 font-bold -mt-0.5">
+            Classic 3D Open-World Engine // Inspo Asset Vault
+          </p>
+        </div>
+      </div>
+
+      <!-- Project Disclaimer / POC Info -->
+      <div class="bg-black/80 border-2 border-zinc-800 px-4 py-2 text-right max-w-md shadow-inner">
+        <p class="text-xs font-mono text-zinc-400 leading-snug">
+          This fan inspired UI and open-world POC is for rapid game development & prototyping.
+        </p>
+      </div>
+
+    </div>
+  </header>
+
+
+  <!-- ========================================================================
+       HERO LOADING SCREEN / FEATURE SHOWCASE (Polygon Clip-Path)
+       ======================================================================== -->
+  <section class="relative bg-zinc-950 border-b-4 border-black overflow-hidden py-10 px-4 sm:px-8">
+    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      
+      <!-- Left Column: Story Pitch & Concept Brief -->
+      <div class="lg:col-span-6 z-10 space-y-4">
+        <div class="inline-flex items-center gap-2 bg-crimson-red text-white text-xs font-mono font-black uppercase px-2.5 py-1 border-2 border-black shadow-[3px_3px_0px_#000]">
+          <span>●</span> 50 PRODUCTION-READY VISUAL CONCEPTS
+        </div>
+
+        <h2 class="gta-title text-4xl sm:text-6xl text-white leading-tight crypt-wrapper" title="Hover to decrypt codename">
+          WELCOME TO &nbsp; <span id="hero-crypt-text" class="text-smog-gold crypt-text">INDIA</span>
+          <span class="crypt-badge text-xs font-mono font-black text-cyan-400 bg-black px-2 py-0.5 border border-cyan-400 ml-2 tracking-widest align-middle">
+            BHARAT
+          </span>
+        </h2>
+
+        <p class="text-zinc-300 text-sm sm:text-base leading-relaxed border-l-4 border-smog-gold pl-4 bg-black/40 py-2">
+          Experience the chaos of Indian streets translated into the iconic 3D open-world aesthetic: 
+          from <strong>Baarat road blocks</strong> and <strong>VIP Fortuner convoys</strong> to <strong>Dharavi alleyway snitches</strong>, 
+          <strong>Monsoon pothole races</strong>, and <strong>Bihar flyover meme incidents</strong>.
+        </p>
+
+        <!-- Quick Specs Banner -->
+        <div class="grid grid-cols-3 gap-2 pt-4 border-t-2 border-zinc-800 text-center font-mono">
+          <div class="bg-black/80 border border-zinc-800 p-2">
+            <div class="text-xs text-zinc-400">FRAMEWORK</div>
+            <div class="text-sm font-bold text-smog-gold">Unity URP / 3JS</div>
+          </div>
+          <div class="bg-black/80 border border-zinc-800 p-2">
+            <div class="text-xs text-zinc-400">WANTED MAX</div>
+            <div class="text-sm font-bold text-crimson-red">5 STARS ACPD</div>
+          </div>
+          <div class="bg-black/80 border border-zinc-800 p-2">
+            <div class="text-xs text-zinc-400">TARGET FPS</div>
+            <div class="text-sm font-bold text-vinewood-green">60-120 LOCKED</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Dual Angled Loading Screen Panels (Iconic GTA Art) -->
+      <div class="lg:col-span-6 relative h-[380px] sm:h-[420px] flex items-center justify-center">
+        
+        <!-- Left Polygon Panel -->
+        <div class="loading-panel-left absolute inset-y-0 left-0 w-[58%] overflow-hidden bg-black shadow-2xl z-10 border-4 border-black">
+          <img id="hero-img-1" src="./inspo assets/nina.jpg" alt="Nina Sports Car Brand" class="w-full h-full object-cover filter contrast-125 saturate-125">
+          <div class="absolute bottom-4 left-4 bg-black/90 text-smog-gold font-display font-black text-xs px-2 py-1 border border-smog-gold">
+            CAR BRAND: NINA GT
+          </div>
+        </div>
+
+        <!-- Right Polygon Panel -->
+        <div class="loading-panel-right absolute inset-y-0 right-0 w-[54%] overflow-hidden bg-black shadow-2xl border-4 border-black">
+          <img id="hero-img-2" src="./inspo assets/police chase scene - contessa .jpg" alt="Contessa Chase" class="w-full h-full object-cover filter contrast-125 saturate-125">
+          <div class="absolute top-4 right-4 bg-crimson-red text-white font-display font-black text-xs px-2 py-1 border border-black shadow">
+            5-STAR CONTESSA CHASE
+          </div>
+        </div>
+
+        <!-- Decorative Comic Vignette Badge -->
+        <div class="absolute -bottom-3 right-8 z-20 bg-smog-gold text-black border-4 border-black font-pricedown text-xl px-4 py-1 shadow-[4px_4px_0px_#000] rotate-[-3deg]">
+          2015 EDITION
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- ========================================================================
+       CATEGORY FILTER & MISSION SEARCH TOOLBAR
+       ======================================================================== -->
+  <nav id="filter-section" class="sticky top-[69px] z-30 bg-black/95 border-b-2 border-zinc-800 px-4 py-3 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      
+      <!-- Filter Tabs -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none" id="category-pills">
+        <button onclick="filterCategory('all')" data-cat="all" class="cat-pill active-pill px-3 py-1.5 text-xs font-display font-black uppercase border-2 border-black bg-smog-gold text-black">
+          ALL ASSETS (<span id="count-all">50</span>)
+        </button>
+        <button onclick="filterCategory('story')" data-cat="story" class="cat-pill px-3 py-1.5 text-xs font-display font-black uppercase border-2 border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:border-smog-gold">
+          STORY MISSIONS
+        </button>
+        <button onclick="filterCategory('heat')" data-cat="heat" class="cat-pill px-3 py-1.5 text-xs font-display font-black uppercase border-2 border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:border-crimson-red">
+          HEAT & POLICE
+        </button>
+        <button onclick="filterCategory('festivals')" data-cat="festivals" class="cat-pill px-3 py-1.5 text-xs font-display font-black uppercase border-2 border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:border-smog-gold">
+          FESTIVALS & CHAOS
+        </button>
+        <button onclick="filterCategory('vehicles')" data-cat="vehicles" class="cat-pill px-3 py-1.5 text-xs font-display font-black uppercase border-2 border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:border-vest-blue">
+          VEHICLES & NINA MOTORS
+        </button>
+        <button onclick="filterCategory('memes')" data-cat="memes" class="cat-pill px-3 py-1.5 text-xs font-display font-black uppercase border-2 border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:border-smog-gold">
+          MEME LANDMARKS
+        </button>
+        <button onclick="filterCategory('hustles')" data-cat="hustles" class="cat-pill px-3 py-1.5 text-xs font-display font-black uppercase border-2 border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:border-vinewood-green">
+          SIDE HUSTLES
+        </button>
+      </div>
+
+      <!-- Search Input -->
+      <div class="relative min-w-[240px]">
+        <input 
+          type="text" 
+          id="search-input" 
+          placeholder="SEARCH ASSET / MISSION..." 
+          oninput="handleSearch()"
+          class="w-full bg-zinc-900 border-2 border-zinc-700 text-smog-gold text-xs font-mono font-bold uppercase px-3 py-2 focus:outline-none focus:border-smog-gold placeholder-zinc-500 shadow-inner"
+        >
+        <span class="absolute right-3 top-2.5 text-xs text-zinc-500 font-mono">⌘F</span>
+      </div>
+
+    </div>
+  </nav>
+
+
+  <!-- ========================================================================
+       MAIN GRID: 50 HUD CARDS (The Inspo Vault)
+       ======================================================================== -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex-grow">
+    
+    <div class="flex items-center justify-between pb-4 mb-6 border-b-2 border-zinc-800">
+      <div>
+        <h3 class="gta-subheading text-2xl text-white">
+          ASSET REPOSITORY ARCHIVE
+        </h3>
+        <p class="text-xs font-mono text-zinc-400">
+          Click any card to open the complete mission brief, dossier coordinates & metadata.
+        </p>
+      </div>
+      <div class="text-xs font-mono text-smog-gold font-bold">
+        SHOWING: <span id="visible-count">50</span> OF 50 ASSETS
+      </div>
+    </div>
+
+    <!-- The Asset Grid Container -->
+    <div id="assets-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      <!-- Populated dynamically by JavaScript -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="no-results" class="hidden text-center py-24 border-4 border-dashed border-zinc-800 my-8">
+      <div class="font-pricedown text-5xl text-crimson-red mb-2">NO ASSET FOUND</div>
+      <p class="text-zinc-400 font-mono text-sm uppercase">Adjust your search terms or cheat codes to reveal hidden districts.</p>
+      <button onclick="resetFilters()" class="btn-gta mt-4 px-4 py-2 text-xs">RESET FILTERS</button>
+    </div>
+
+  </main>
+
+
+  <!-- ========================================================================
+       MODAL: FULL ASSET DOSSIER & MISSION BRIEFING
+       ======================================================================== -->
+  <div id="asset-modal" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="relative bg-zinc-950 border-4 border-black max-w-4xl w-full my-8 shadow-[12px_12px_0px_#000] overflow-hidden">
+      
+      <!-- Top Modal Header -->
+      <div class="bg-black text-white px-5 py-3 border-b-3 border-black flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="bg-smog-gold text-black px-2 py-0.5 text-xs font-display font-black" id="modal-tag">STORY MISSION</span>
+          <span class="font-mono text-xs text-zinc-400" id="modal-filename">filename.jpg</span>
+        </div>
+        <button onclick="closeModal()" class="text-zinc-400 hover:text-white font-display font-black text-xl px-2">
+          ✕
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
+        
+        <!-- Big Image Display -->
+        <div class="md:col-span-7 comic-img-wrapper h-[320px] sm:h-[400px] border-4 border-black bg-black">
+          <img id="modal-img" src="" alt="" class="w-full h-full object-cover filter contrast-125 saturate-125">
+        </div>
+
+        <!-- Dossier Details -->
+        <div class="md:col-span-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="text-xs font-mono text-smog-gold font-bold uppercase tracking-wider" id="modal-district">
+              DISTRICT: DOWNTOWN BHARAT
+            </div>
+            <h2 class="gta-title text-3xl sm:text-4xl text-white mt-1 leading-tight" id="modal-title">
+              MISSION TITLE
+            </h2>
+            
+            <div class="mt-3 p-3 bg-black/80 border-2 border-zinc-800 text-sm text-zinc-300 space-y-2">
+              <div class="text-xs font-mono text-zinc-400 font-bold uppercase">MISSION BRIEFING:</div>
+              <p id="modal-desc" class="text-xs leading-relaxed text-zinc-300">
+                Detailed mission instructions and background lore from local syndicates.
+              </p>
+            </div>
+
+            <!-- Objectives Checklist -->
+            <div class="mt-4 space-y-1.5">
+              <div class="text-[11px] font-mono text-zinc-400 font-bold uppercase">PRIMARY OBJECTIVES:</div>
+              <ul class="text-xs font-mono space-y-1 text-zinc-300" id="modal-objectives">
+                <li class="flex items-center gap-2"><span class="text-smog-gold">▶</span> Infiltrate the designated marker</li>
+                <li class="flex items-center gap-2"><span class="text-smog-gold">▶</span> Evade 3-Star police cruisers</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Rewards & Action Controls -->
+          <div class="pt-3 border-t-2 border-zinc-800">
+            <div class="flex items-center justify-between text-xs font-mono font-bold mb-3">
+              <span class="text-zinc-400">PAYOUT:</span>
+              <span class="text-vinewood-green text-sm" id="modal-payout">+$25,000</span>
+            </div>
+            
+            <div class="flex gap-2">
+              <button onclick="triggerMissionPassedFromModal()" class="btn-gta w-full py-2.5 text-xs text-black bg-smog-gold hover:bg-white">
+                PASS MISSION (SFX) 🏆
+              </button>
+              <a id="modal-direct-link" href="#" target="_blank" class="btn-gta px-4 py-2.5 text-xs bg-zinc-900 border-zinc-600 hover:border-white">
+                OPEN RAW
+              </a>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ========================================================================
+       BANNER: THE ICONIC "MISSION PASSED" POPUP
+       ======================================================================== -->
+  <div id="mission-passed-overlay" class="fixed inset-x-0 top-1/2 -translate-y-1/2 z-50 py-8 bg-smog-gold border-y-8 border-black text-center shadow-[0_0_80px_rgba(0,0,0,0.9)] transition-all duration-300">
+    <div class="max-w-4xl mx-auto px-4">
+      <div class="font-mono text-black font-black text-sm uppercase tracking-widest mb-1">
+        ★ GTA BHARAT STORIES // OBJECTIVE ACCOMPLISHED ★
+      </div>
+      <h2 class="gta-title text-6xl sm:text-8xl text-black leading-none drop-shadow-[5px_5px_0px_#fff]">
+        MISSION PASSED!
+      </h2>
+      <div class="mt-2 flex items-center justify-center gap-6 font-display font-black text-xl sm:text-2xl text-black uppercase">
+        <span class="bg-black text-smog-gold px-3 py-1 border-2 border-black">RESPECT +</span>
+        <span class="bg-black text-vinewood-green px-3 py-1 border-2 border-black" id="passed-cash-reward">+$50,000</span>
+      </div>
+      <div class="mt-4">
+        <button onclick="hideMissionPassedModal()" class="btn-gta bg-black text-white px-8 py-2 text-sm border-2 border-white hover:bg-white hover:text-black">
+          CONTINUE [ENTER]
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+
+
+
+
+  <!-- ========================================================================
+       DATA REPOSITORY & LOGIC SCRIPT
+       ======================================================================== -->
+  <script>
+    // --------------------------------------------------------------------------
+    // 1. ASSET MASTER REPOSITORY (50 Inspo Images accurately cataloged)
+    // --------------------------------------------------------------------------
+    const ASSETS_DATA = [
+      // CAR BRAND: NINA & VEHICLES
+      {
+        id: "nina-front",
+        title: "Nina GT — Flagship Sports Coupe",
+        file: "./inspo assets/nina.jpg",
+        category: "vehicles",
+        tag: "CAR BRAND: NINA",
+        district: "South Mumbai Showroom",
+        stars: 2,
+        payout: "$10,000",
+        desc: "The Nina GT: India's high-performance domestic sports coupe brand. Aerodynamic fiberglass body, twin-turbo engine, and aggressive low-slung stance built for high-speed coastal highway runs.",
+        objectives: ["Test drive the prototype Nina GT from showroom", "Clock 240 km/h on Sea Link straightaway"]
+      },
+      {
+        id: "nina-back",
+        title: "Nina GT — Rear Aero & Drift Profile",
+        file: "./inspo assets/nina back view.jpg",
+        category: "vehicles",
+        tag: "CAR BRAND: NINA",
+        district: "Bandra Promenade Circuit",
+        stars: 1,
+        payout: "$5,000",
+        desc: "Rear third-person perspective of the Nina GT displaying quad titanium exhaust tips, carbon diffuser, and wide-body rear wheel arches engineered for power-slide drifting.",
+        objectives: ["Tune the rear drift suspension at the mod garage", "Evade police pursuit units without chassis damage"]
+      },
+      {
+        id: "nina-beach",
+        title: "Nina GT — Midnight Coastal Cruise",
+        file: "./inspo assets/nina-at night-on-the-beach.jpg",
+        category: "vehicles",
+        tag: "CAR BRAND: NINA",
+        district: "Juhu Coastal District",
+        stars: 1,
+        payout: "$8,500",
+        desc: "The Nina luxury sports coupe parked along the shoreline at midnight, showcasing reflective metallic pearl paint, custom forged alloy wheels, and neon reflection mapping.",
+        objectives: ["Deliver pristine Nina GT to VIP buyer on the coast", "Avoid sand trap hazards along the shoreline"]
+      },
+
+      // POLICE & WANTED PURSUITS
+      {
+        id: "contessa-chase",
+        title: "ACPD Cruiser Contessa Pursuit",
+        file: "./inspo assets/police chase scene - contessa .jpg",
+        category: "heat",
+        tag: "HIGH SPEED PURSUIT",
+        district: "National Highway 48",
+        stars: 4,
+        payout: "$45,000",
+        desc: "Classic Hindustan Contessa muscle cruiser pursued by state police interceptors flashing red-and-blue beacons across highway dividers.",
+        objectives: ["Outrun 3 ACPD pursuit cruisers", "Execute PIT maneuvers or wall-slam takedowns", "Reach the paint & spray chop shop"]
+      },
+      {
+        id: "five-star-heat",
+        title: "5-Star Military Lockdown",
+        file: "./inspo assets/5 star situation.jpg",
+        category: "heat",
+        tag: "MAXIMUM HEAT",
+        district: "Old City Administrative Zone",
+        stars: 5,
+        payout: "$100,000",
+        desc: "Full 5-Star wanted level situation: military barricades, armored Enforcer trucks, tear gas grenades, and sharpshooters on municipal rooftops.",
+        objectives: ["Survive the 5-Star cordon for 180 seconds", "Hijack an Enforcer truck", "Clear heat by escaping underground tunnels"]
+      },
+      {
+        id: "vip-culture",
+        title: "VIP Convoy & Red Beacon Escort",
+        file: "./inspo assets/vip culture.jpg",
+        category: "heat",
+        tag: "STREET CULTURE",
+        district: "VIP Secretariat Boulevard",
+        stars: 3,
+        payout: "$35,000",
+        desc: "Blacked-out white Fortuner SUVs barreling against oncoming traffic with roof strobe sirens and armed bodyguards hanging off the footboards.",
+        objectives: ["Intercept the politician's black money courier", "Dodge the aggressive bodyguard escorts", "Steal the briefcase"]
+      },
+      {
+        id: "traffic-pollution",
+        title: "Smog Gridlock Intersection",
+        file: "./inspo assets/traffic pollution.jpg",
+        category: "heat",
+        tag: "ENVIRONMENT",
+        district: "Industrial Bypass Junction",
+        stars: 2,
+        payout: "$12,000",
+        desc: "Dense photochemical smog and diesel soot from Tata trucks obscuring visibility at a 4-lane roundabout. Requires weaving between auto-rickshaws.",
+        objectives: ["Navigate gridlock under 2 minutes", "Avoid collisions that trigger cop aggression"]
+      },
+      {
+        id: "bridge-blast",
+        title: "Bridge Blast — Cut City Off",
+        file: "./inspo assets/cut city off - bridge blast mission.jpg",
+        category: "heat",
+        tag: "SABOTAGE MISSION",
+        district: "Argon River Delta",
+        stars: 5,
+        payout: "$80,000",
+        desc: "A major syndicate mission: plant remote C4 charges on the key suspension bridge piers to prevent reinforcement convoys from crossing islands.",
+        objectives: ["Plant 3 C4 packs on structural pillars", "Detonate from distance", "Escape on speedboat"]
+      },
+
+      // FESTIVALS & STREET CELEBRATIONS
+      {
+        id: "ganesh-race",
+        title: "Ganpati Fest — Timed Bike Race",
+        file: "./inspo assets/Ganesh fest - seasonal update - timed bike race challenge .png",
+        category: "festivals",
+        tag: "SEASONAL EVENT",
+        district: "Lalbaug Marketplace",
+        stars: 2,
+        payout: "$30,000",
+        desc: "High-octane street bike race weaving through crowded Ganpati Visarjan processions, dhol-tasha drummers, and exploding pink gulal powder.",
+        objectives: ["Hit 12 checkpoints across the procession", "Do not knock over sacred idol carts", "Beat rival racer's time"]
+      },
+      {
+        id: "ganesh-top",
+        title: "Ganpati Visarjan — Aerial View",
+        file: "./inspo assets/Ganesh fest - seasonal update - top view .png",
+        category: "festivals",
+        tag: "CROWD SIMULATION",
+        district: "Girgaon Chowpatty",
+        stars: 1,
+        payout: "$15,000",
+        desc: "Top-down orthographic view of hundreds of festival participants, flatbed idol trucks, and traffic barricades for crowd AI simulation.",
+        objectives: ["Survey the crowd density from aerial drone", "Locate the pickpocket gang ringleader"]
+      },
+      {
+        id: "garba-drone",
+        title: "Garba Fest — Drone Target HUD",
+        file: "./inspo assets/garba fest - drone view - reckon mission - HUD with hints to target.png",
+        category: "festivals",
+        tag: "RECON MISSION",
+        district: "Navratri Grounds",
+        stars: 2,
+        payout: "$22,000",
+        desc: "Reconnaissance mission using a FPV drone with GTA HUD indicators to identify syndicate couriers hiding among concentric spinning dandiya dancers.",
+        objectives: ["Hover drone over dance circles", "Scan target faces before battery dies", "Mark the drop location"]
+      },
+      {
+        id: "garba-nv",
+        title: "Garba Fest — Night Vision Recon",
+        file: "./inspo assets/garba fest - drone view - reckon mission - night vision.png",
+        category: "festivals",
+        tag: "STEALTH RECON",
+        district: "Navratri Grounds",
+        stars: 3,
+        payout: "$28,000",
+        desc: "Switch to phosphorescent green night-vision mode to track illegal betting bookies operating behind the food stalls and generator tents.",
+        objectives: ["Track the syndicate briefcase in darkness", "Avoid festival security floodlights"]
+      },
+      {
+        id: "baarat-scene-1",
+        title: "Baarat Roadblock — Band Baaja",
+        file: "./inspo assets/S ideas/baarat scene.jpg",
+        category: "festivals",
+        tag: "STREET CHAOS",
+        district: "Old Delhi Chandni Chowk",
+        stars: 2,
+        payout: "$14,000",
+        desc: "A massive wedding procession blocking both lanes with a portable generator music truck, brass trumpets, and cash thrown into the air.",
+        objectives: ["Bribe or scare the DJ cart driver to clear way", "Push through traffic in getaway vehicle"]
+      },
+      {
+        id: "baarat-scene-2",
+        title: "Baarat Mayhem — Dancing Mob",
+        file: "./inspo assets/S ideas/baarat scene 2.jpg",
+        category: "festivals",
+        tag: "CULTURE EVENT",
+        district: "Civil Lines Avenue",
+        stars: 1,
+        payout: "$16,000",
+        desc: "Intoxicated wedding guests dancing in the middle of a 4-lane avenue, completely halting city bus lines and civilian traffic.",
+        objectives: ["Escort the bridegroom's vintage open car", "Protect the cash bag from opportunistic thieves"]
+      },
+      {
+        id: "baarat-scene-3",
+        title: "Baarat Mare — The Groom's Ride",
+        file: "./inspo assets/S ideas/baarat scene 3.jpg",
+        category: "festivals",
+        tag: "VEHICLE ASSET",
+        district: "Heritage Haveli Marg",
+        stars: 1,
+        payout: "$18,000",
+        desc: "Decorated white mare with red velvet saddle. Can be mounted or led through narrow lanes when car chases are gridlocked.",
+        objectives: ["Retrieve the runaway mare before wedding time", "Avoid honking trucks on highway"]
+      },
+
+      // STORY MISSIONS & GANG INITIATION
+      {
+        id: "spit-gang",
+        title: "Paan Pariksha — Gang Initiation",
+        file: "./inspo assets/spit ten times to enter gang in front of a shop.jpg",
+        category: "story",
+        tag: "GANG REPUTATION",
+        district: "Chawl Basti 12",
+        stars: 1,
+        payout: "$7,500",
+        desc: "Prove your loyalty to the local tapri syndicate by consuming gutka and landing 10 precise crimson paan spits on the shopkeeper's freshly whitewashed wall.",
+        objectives: ["Purchase paan from corner gumti", "Hit 10 red marker targets on the wall", "Flee before shopkeeper calls cops"]
+      },
+      {
+        id: "dharavi-rat",
+        title: "Dharavi — Find the Rat",
+        file: "./inspo assets/dharavi - find the rat mission.jpg",
+        category: "story",
+        tag: "INFILTRATION",
+        district: "Dharavi Slum Cluster",
+        stars: 3,
+        payout: "$38,000",
+        desc: "Navigate the claustrophobic maze of tin roofs, plastic tarps, and narrow 2-foot alleyways to hunt down an informant who leaked plans to ACPD.",
+        objectives: ["Navigate through narrow slum labyrinth", "Corner the snitch on corrugated tin rooftops", "Interrogate for the ledger"]
+      },
+      {
+        id: "brawlers-pass",
+        title: "Brawlers Turf — Run the Gauntlet",
+        file: "./inspo assets/to enter brawlers gang  - pass through area mission.jpg",
+        category: "story",
+        tag: "TURF WAR",
+        district: "Iron Scrap Yard",
+        stars: 3,
+        payout: "$24,000",
+        desc: "Cross through the hostile Brawlers turf on foot armed only with a cricket bat. Defeat three waves of street toughs without dying.",
+        objectives: ["Enter hostile territory", "Survive melee ambush", "Claim the gang bandana"]
+      },
+      {
+        id: "brawlers-vehicle",
+        title: "Brawlers Ride — Specific Vehicle Run",
+        file: "./inspo assets/to enter brawlers gang  - pass through area mission with specific vehicle.jpg",
+        category: "story",
+        tag: "VEHICLE REPO",
+        district: "Docks Industrial Road",
+        stars: 3,
+        payout: "$32,000",
+        desc: "To gain entry into the elite circle, steal a customized yellow Kaufman taxi and drift it through the rival territory without breaking headlights.",
+        objectives: ["Steal designated yellow cab", "Drive through rival checkpoint", "Deliver to chop shop with >60% health"]
+      },
+      {
+        id: "dirty-waters",
+        title: "Dirty Waters — Scare the Factory Owner",
+        file: "./inspo assets/dirty waters - scare the factory owner (a good repo mission).jpg",
+        category: "story",
+        tag: "REPO MISSION",
+        district: "Chemical Industrial Belt",
+        stars: 2,
+        payout: "$29,000",
+        desc: "A factory owner is dumping toxic chemical sludge into the city canal. Hang his Mercedes over the polluted sludge until he agrees to pay union fees.",
+        objectives: ["Tow the owner's luxury car to the canal crane", "Dangle car above toxic green water", "Collect signed agreement"]
+      },
+      {
+        id: "garbage-mafia",
+        title: "The Garbage Mafia Shakedown",
+        file: "./inspo assets/the garbage mafia .jpg",
+        category: "story",
+        tag: "SYNDICATE JOB",
+        district: "Ghazipur Landfill Sector",
+        stars: 4,
+        payout: "$42,000",
+        desc: "The city landfill is controlled by an underground waste mafia running illegal diesel smuggling. Hijack their compactor truck fleet.",
+        objectives: ["Ambush the landfill weigh station", "Destroy 3 mafia dumpers", "Take over the recycling racket"]
+      },
+      {
+        id: "lovezone",
+        title: "The Love Zone Escort",
+        file: "./inspo assets/the lovezone mission - inspried from first daughter.jpg",
+        category: "story",
+        tag: "PROTECTION MISSION",
+        district: "Hill Station Vista Point",
+        stars: 2,
+        payout: "$20,000",
+        desc: "Escort the commissioner's daughter on a secret date to Lovers' Point while fending off paparazzi scooters and blackmailing photographers.",
+        objectives: ["Drive smoothly without raising suspicion meter", "Ram 4 paparazzi bikes off road", "Return to mansion before curfew"]
+      },
+      {
+        id: "timed-translate",
+        title: "Language Barrier Auto-Translate",
+        file: "./inspo assets/timed stay auto translate.jpg",
+        category: "story",
+        tag: "GAME MECHANIC",
+        district: "Multi-State Border Terminal",
+        stars: 1,
+        payout: "$12,000",
+        desc: "Visual UI mechanic: dialogues in regional dialects (Tamil, Bhojpuri, Gujarati) initially appear scrambled. After building local reputation, subtitles auto-translate.",
+        objectives: ["Perform 3 local errands", "Unlock local state dialect subtitles"]
+      },
+      {
+        id: "voting-disperse",
+        title: "Voting Rally — Disperse the Crowd",
+        file: "./inspo assets/voting - disperse crowd mission.jpg",
+        category: "story",
+        tag: "ELECTION MISSION",
+        district: "Gandhi Maidan Grounds",
+        stars: 3,
+        payout: "$36,000",
+        desc: "A rival political party is staging an unlawful vote-buying rally with loudspeaker tempos. Disrupt the generators to scatter the rally.",
+        objectives: ["Cut power cables to the sound stage", "Throw smoke bombs into the tent", "Escape before riot police deploys"]
+      },
+      {
+        id: "voting-gta6",
+        title: "Election Day Social Media Chaos",
+        file: "./inspo assets/voting - disperse crowd mission - gta 6 vibes.jpg",
+        category: "story",
+        tag: "VIRAL SOCIAL HUD",
+        district: "Vidhan Sabha Square",
+        stars: 4,
+        payout: "$55,000",
+        desc: "GTA VI style in-game phone livestream mission: record viral chaos outside polling booths to tank the corrupt mayor's public polling numbers.",
+        objectives: ["Record incriminating footage on in-game smartphone", "Stream to 10,000 live viewers", "Escape pursuing black sedans"]
+      },
+
+      // VEHICLES & WHEELS
+      {
+        id: "bullet-bike",
+        title: "Royal Enfield Bullet 350",
+        file: "./inspo assets/bullet.jpg",
+        category: "vehicles",
+        tag: "ICONIC VEHICLE",
+        district: "GT Road Highway",
+        stars: 2,
+        payout: "$15,000",
+        desc: "The heavyweight thumper motorcycle with custom megaphone silencer. Delivers massive torque, stability over potholes, and loud exhaust backfires.",
+        objectives: ["Steal from local gangster garage", "Test acceleration on highway straightaway"]
+      },
+      {
+        id: "wagonr-front",
+        title: "Maruti WagonR — Front Orthographic",
+        file: "./inspo assets/wagonr-front-view.jpg",
+        category: "vehicles",
+        tag: "VEHICLE MODEL",
+        district: "Workshop Alley",
+        stars: 1,
+        payout: "$6,000",
+        desc: "Orthographic front reference sheet for 3D low-poly modeling. The ubiquitous tall-boy hatchback of Indian civilian traffic.",
+        objectives: ["Import mesh into Blender DFF pipeline", "Bake headlight emissive materials"]
+      },
+      {
+        id: "wagonr-side",
+        title: "Maruti WagonR — Side Profile",
+        file: "./inspo assets/wagonr-side-view.jpg",
+        category: "vehicles",
+        tag: "VEHICLE MODEL",
+        district: "Workshop Alley",
+        stars: 1,
+        payout: "$6,000",
+        desc: "Side elevation blueprint showing wheel base proportions, door handles, and bumper clearance for arcade PhysX suspension tuning.",
+        objectives: ["Align wheel collision colliders in Unity URP"]
+      },
+      {
+        id: "wagonr-top",
+        title: "Maruti WagonR — 3/4 Perspective",
+        file: "./inspo assets/wagonr-backtop-angle.jpg",
+        category: "vehicles",
+        tag: "VEHICLE MODEL",
+        district: "Workshop Alley",
+        stars: 1,
+        payout: "$6,000",
+        desc: "High angled perspective of the WagonR model showing roof ribbing, luggage carrier rails, and rear taillight cluster.",
+        objectives: ["Configure top-down GTA camera tracking"]
+      },
+      {
+        id: "wagonr-doors",
+        title: "Maruti WagonR — Carjack Ready",
+        file: "./inspo assets/wagnor-all-doors-open.jpg",
+        category: "vehicles",
+        tag: "RIGGING SHEET",
+        district: "Workshop Alley",
+        stars: 2,
+        payout: "$9,000",
+        desc: "All doors, boot, and bonnet open. Rigged for NPC ejection animations and carjacking driver pull-out mechanics.",
+        objectives: ["Test carjack door kick animation", "Check ragdoll exit trajectories"]
+      },
+
+      // MEMES & INFRASTRUCTURE SATIRE
+      {
+        id: "construct-meme-1",
+        title: "The Flyover to Nowhere I",
+        file: "./inspo assets/construct mistake meme - temp lock till mission are over.jpg",
+        category: "memes",
+        tag: "MEME LANDMARK",
+        district: "Bihar State Highway Bypass",
+        stars: 1,
+        payout: "$10,000",
+        desc: "Classic meme construction landmark: an 8-lane concrete flyover that abruptly halts in mid-air with exposed rusted iron rebar rods.",
+        objectives: ["Use ramp as unique stunt jump location", "Clear the 60-meter chasm to unlock achievement"]
+      },
+      {
+        id: "construct-meme-2",
+        title: "The Flyover to Nowhere II",
+        file: "./inspo assets/construct mistake meme 2 - temp lock till mission are over.jpg",
+        category: "memes",
+        tag: "TEMPORARY LOCK",
+        district: "Under-Construction District",
+        stars: 2,
+        payout: "$12,000",
+        desc: "A massive concrete ramp blocked by yellow oil drums. The district beyond is locked until Chapter 2 story missions are completed.",
+        objectives: ["Complete all district missions to trigger completion"]
+      },
+      {
+        id: "construct-meme-3",
+        title: "Pillar in the Living Room",
+        file: "./inspo assets/construct mistake meme 3 - temp lock till mission are over.jpg",
+        category: "memes",
+        tag: "INTERIOR MEME",
+        district: "Encroachment Colony",
+        stars: 1,
+        payout: "$7,000",
+        desc: "An elevated metro concrete pillar drilled straight through an unauthorized 2-story brick residence with laundry hanging from the girder.",
+        objectives: ["Locate hidden package inside the apartment bedroom"]
+      },
+      {
+        id: "construct-meme-4",
+        title: "Stolen Bridge Mystery",
+        file: "./inspo assets/construct mistake meme 4 - temp lock till mission are over.jpg",
+        category: "memes",
+        tag: "HEIST INVESTIGATION",
+        district: "Canal Bed Crossing",
+        stars: 3,
+        payout: "$30,000",
+        desc: "Based on real news: an entire 60-foot iron bridge was stolen by thieves disguised as irrigation officials with gas torches.",
+        objectives: ["Track the scrap metal truck convoy", "Recover stolen bridge steel girders"]
+      },
+
+      // SIDE HUSTLES & ODD JOBS
+      {
+        id: "milkman-1",
+        title: "Doodhwala — Morning Rush Run",
+        file: "./inspo assets/milkman - mission .jpg",
+        category: "hustles",
+        tag: "SIDE HUSTLE",
+        district: "Suburban Bungalow Society",
+        stars: 1,
+        payout: "$5,000",
+        desc: "Early morning 05:30 side hustle: balance 4 large steel milk cans on a heavy black bicycle and deliver milk packets before homeowners wake up.",
+        objectives: ["Deliver to 15 society doorsteps", "Do not spill milk gauge during cornering"]
+      },
+      {
+        id: "milkman-2",
+        title: "Milkman II — High Speed Delivery",
+        file: "./inspo assets/milkman 2 - mission .jpg",
+        category: "hustles",
+        tag: "TIMED CHALLENGE",
+        district: "Old City Pols",
+        stars: 1,
+        payout: "$7,500",
+        desc: "Upgrade to a 100cc Bajaj motorcycle with side carrier racks to service high-rise apartment complexes on a tight 3-minute timer.",
+        objectives: ["Complete morning delivery route", "Collect payment envelopes"]
+      },
+      {
+        id: "milkman-3",
+        title: "Milkman III — Dairy Dash Express",
+        file: "./inspo assets/milkman 3 - mission .jpg",
+        category: "hustles",
+        tag: "VEHICLE HUSTLE",
+        district: "Rural Outer Belt",
+        stars: 2,
+        payout: "$11,000",
+        desc: "Transport fresh milk tanker jugs from rural buffalo stables into the central city processing plant before rival suppliers undercut your price.",
+        objectives: ["Outrun rival dairy pickup tempo", "Deliver raw milk without curdling"]
+      },
+      {
+        id: "bus-license",
+        title: "State Bus Driving License",
+        file: "./inspo assets/get a bus liscense mission.jpg",
+        category: "hustles",
+        tag: "DRIVING SCHOOL",
+        district: "RTO Testing Grounds",
+        stars: 1,
+        payout: "$15,000",
+        desc: "Complete the chaotic RTO driving test in a battered red municipal bus: reverse into an S-bend, parallel park between rickshaws, and brake on steep slope.",
+        objectives: ["Pass the 3 driving test obstacle courses", "Obtain Heavy Passenger Vehicle license"]
+      },
+      {
+        id: "collect-herd",
+        title: "Cattle Rustler — Collect the Herd",
+        file: "./inspo assets/collect the herd mission .jpg",
+        category: "hustles",
+        tag: "ANIMAL WRANGLING",
+        district: "Ring Road Interchange",
+        stars: 1,
+        payout: "$9,000",
+        desc: "Eight sacred cows have wandered onto the fast express lanes, causing massive tailbacks. Round them up and herd them safely back to the Gaushala.",
+        objectives: ["Honk horn to herd cows off the highway", "Guide 8 cattle back to the shelter"]
+      },
+      {
+        id: "vendor-hunt",
+        title: "Sabji Mandi — Find the Vendor",
+        file: "./inspo assets/market view - find the vendor mission.jpg",
+        category: "hustles",
+        tag: "TRACKING JOB",
+        district: "Central Vegetable Wholesale Market",
+        stars: 2,
+        payout: "$14,000",
+        desc: "Search through the packed vegetable mandi stalls with hanging tungsten bulbs to find the corrupt tomato cartel boss before he slips away.",
+        objectives: ["Locate vendor wearing red gamcha", "Smash through wooden tomato crates", "Apprehend target"]
+      },
+      {
+        id: "bicycle-mission",
+        title: "Courier Boy — Rooftop Bicycle Dash",
+        file: "./inspo assets/building view - bicycle mission.jpg",
+        category: "hustles",
+        tag: "BICYCLE COURIER",
+        district: "Chawl Rooftop Strip",
+        stars: 1,
+        payout: "$8,000",
+        desc: "Deliver urgent illegal documents across the city by riding over flat interconnected concrete rooftops and wooden plank bridges on a BMX bicycle.",
+        objectives: ["Jump across 4 rooftop gaps", "Deliver flash drive to safehouse balcony"]
+      },
+      {
+        id: "pothole-race",
+        title: "Monsoon Madness — Pothole Rally",
+        file: "./inspo assets/pothholes - race challenge - mission monsoon madness .jpg",
+        category: "hustles",
+        tag: "OFF-ROAD RALLY",
+        district: "Waterlogged Outer Ring Road",
+        stars: 3,
+        payout: "$26,000",
+        desc: "A brutal off-road street rally during torrential monsoon downpour. Massive water-filled crater potholes will flip standard sedans if hit at speed.",
+        objectives: ["Win 3-lap rally against 4 modified jeeps", "Avoid submerged crater potholes"]
+      },
+
+      // WORLD LANDMARKS & ATMOSPHERIC SITES
+      {
+        id: "temple-sa",
+        title: "Roadside Mandir — Classic Edition",
+        file: "./inspo assets/temple in sa.jpg",
+        category: "memes",
+        tag: "LANDMARK PROP",
+        district: "Temple Square",
+        stars: 1,
+        payout: "$6,500",
+        desc: "A stylized saffron-painted roadside temple built under a gnarled banyan tree with brass bells, incense smoke, and a neon 'OM' sign.",
+        objectives: ["Visit temple shrine to restore health and save game progress"]
+      },
+      {
+        id: "temple-real",
+        title: "Ancient Carved Temple Complex",
+        file: "./inspo assets/temple.jpg",
+        category: "memes",
+        tag: "HISTORIC MONUMENT",
+        district: "Heritage Archaeological Zone",
+        stars: 1,
+        payout: "$12,000",
+        desc: "Intricately carved sandstone temple pillars and shikhara spire standing against the orange sunset. Serves as a major exploration landmark.",
+        objectives: ["Collect sacred artifact hidden in inner sanctum"]
+      },
+      {
+        id: "petrol-pump-sa",
+        title: "Highway Petrol Pump — Classic Edition",
+        file: "./inspo assets/petrol pump in night - gta sa.jpg",
+        category: "memes",
+        tag: "SERVICE STATION",
+        district: "Expressway Exit 14",
+        stars: 1,
+        payout: "$9,000",
+        desc: "Classic late-90s gas station with fluorescent green canopy and separate queue lanes for auto-rickshaws and two-wheelers. Highly combustible gas pumps.",
+        objectives: ["Refuel vehicle or ram pumps to trigger massive chain explosion"]
+      },
+      {
+        id: "petrol-pump-gta6",
+        title: "Highway Petrol Pump — GTA VI Neon",
+        file: "./inspo assets/petrol pump in night - gta 6.jpg",
+        category: "memes",
+        tag: "SERVICE STATION",
+        district: "Airport Highway",
+        stars: 2,
+        payout: "$14,000",
+        desc: "Modern 24/7 highway oasis with high-gloss reflective tarmac, air-conditioned convenience store, and bright LED digital price boards.",
+        objectives: ["Purchase energy snacks to instantly restore stamina"]
+      },
+      {
+        id: "pan-kiosk",
+        title: "Street Pan & Chai Gumti",
+        file: "./inspo assets/kiosk.jpg",
+        category: "memes",
+        tag: "INTERACTIVE SHOP",
+        district: "Every Street Corner",
+        stars: 1,
+        payout: "$4,500",
+        desc: "Cluttered roadside kiosk with hanging chips sachets, glass toffee jars, and red paan stains on the pavement. Restores minor health.",
+        objectives: ["Buy cutting chai or gutka pouch to trigger mini-boost"]
+      },
+      {
+        id: "garden-park",
+        title: "Municipal Public Park",
+        file: "./inspo assets/garden.jpg",
+        category: "memes",
+        tag: "PUBLIC PARK",
+        district: "Shivaji Park Precinct",
+        stars: 1,
+        payout: "$5,500",
+        desc: "Municipal walking park with green exercise bars, concrete benches, and senior citizens doing laughing yoga clubs at 06:00 AM.",
+        objectives: ["Meet syndicate contact on park bench away from cops"]
+      },
+      {
+        id: "garbage-canal-1",
+        title: "Industrial Canal Wasteland",
+        file: "./inspo assets/S ideas/garbage scene image_fb6ac58c - 22.324643080966133, 73.19557570790981.jpg",
+        category: "memes",
+        tag: "REAL WORLD GPS",
+        district: "Vadodara Industrial Edge",
+        stars: 2,
+        payout: "$18,000",
+        desc: "Photogrammetry reference captured at GPS (22.324, 73.195): contaminated sludge canal, discarded plastic heaps, and industrial runoff.",
+        objectives: ["Dump weapon evidence in canal sludge to lose heat"]
+      },
+      {
+        id: "garbage-canal-2",
+        title: "Toxic Canal Chemical Runoff",
+        file: "./inspo assets/S ideas/garbage scene image_fb6ac58c - 22.324643080966133, 73.19557570790981.jpeg",
+        category: "memes",
+        tag: "REAL WORLD GPS",
+        district: "Chemical Effluent Nala",
+        stars: 2,
+        payout: "$18,000",
+        desc: "Secondary lighting view of the polluted canal bank showing eroded concrete embankments and stained toxic sediment.",
+        objectives: ["Evade police dog tracking units by wading through chemical water"]
+      }
+    ];
+
+
+    // --------------------------------------------------------------------------
+    // 2. SYNTHETIC WEB AUDIO SFX ENGINE (Authentic GTA SA sounds)
+    // --------------------------------------------------------------------------
+    let audioCtx = null;
+    let isMuted = false;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    // Play Menu Click / Selection tick
+    function playClickSound() {
+      if (isMuted) return;
+      try {
+        const ctx = getAudioContext();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(620, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.05);
+        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, ctx.currentTime + 0.05);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.05);
+      } catch (e) {
+        console.warn("Audio error", e);
+      }
+    }
+
+    // Play Authentic GTA SA "Mission Passed" Brass Fanfare
+    function playMissionPassedFanfare() {
+      if (isMuted) return;
+      try {
+        const ctx = getAudioContext();
+        const now = ctx.currentTime;
+
+        // Notes for classic triumphant brass fanfare (G3, C4, E4, G4, C5)
+        const notes = [
+          { freq: 196.00, time: 0.00, dur: 0.18 }, // G3
+          { freq: 261.63, time: 0.18, dur: 0.18 }, // C4
+          { freq: 329.63, time: 0.36, dur: 0.22 }, // E4
+          { freq: 392.00, time: 0.58, dur: 0.35 }, // G4
+          { freq: 523.25, time: 0.93, dur: 1.20 }  // C5 (Hold with rich vibrato)
+        ];
+
+        notes.forEach(note => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          
+          osc.type = 'sawtooth'; // Brass synthesizer buzz
+          osc.frequency.setValueAtTime(note.freq, now + note.time);
+          
+          // Slight brass attack & release envelope
+          gain.gain.setValueAtTime(0.001, now + note.time);
+          gain.gain.linearRampToValueAtTime(0.25, now + note.time + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + note.time + note.dur);
+
+          // Lowpass filter for warm vintage analog tone
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1400, now + note.time);
+          filter.frequency.linearRampToValueAtTime(800, now + note.time + note.dur);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now + note.time);
+          osc.stop(now + note.time + note.dur);
+        });
+
+        // Add sub bass hit at resolution
+        const sub = ctx.createOscillator();
+        const subGain = ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(130.81, now + 0.93);
+        sub.frequency.exponentialRampToValueAtTime(65.41, now + 2.0);
+        subGain.gain.setValueAtTime(0.4, now + 0.93);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + 2.1);
+        sub.connect(subGain);
+        subGain.connect(ctx.destination);
+        sub.start(now + 0.93);
+        sub.stop(now + 2.1);
+
+      } catch (e) {
+        console.warn("Audio fanfare error", e);
+      }
+    }
+
+    // Play Police Scanner Chirp
+    function playRadioChirp() {
+      if (isMuted) return;
+      try {
+        const ctx = getAudioContext();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.setValueAtTime(1320, now + 0.08);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.linearRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      } catch (e) {}
+    }
+
+
+    // --------------------------------------------------------------------------
+    // 3. UI RENDERING & GRID POPULATION
+    // --------------------------------------------------------------------------
+    let currentCategory = 'all';
+    let searchQuery = '';
+
+    function renderGrid() {
+      const grid = document.getElementById('assets-grid');
+      const noResults = document.getElementById('no-results');
+      const visibleCount = document.getElementById('visible-count');
+
+      // Filter assets
+      const filtered = ASSETS_DATA.filter(asset => {
+        const matchesCategory = currentCategory === 'all' || asset.category === currentCategory;
+        const searchTarget = (asset.title + " " + asset.district + " " + asset.tag + " " + asset.desc).toLowerCase();
+        const matchesSearch = !searchQuery || searchTarget.includes(searchQuery);
+        return matchesCategory && matchesSearch;
+      });
+
+      visibleCount.innerText = filtered.length;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        noResults.classList.remove('hidden');
+        return;
+      }
+
+      noResults.classList.add('hidden');
+      grid.innerHTML = filtered.map(asset => {
+        const starsHtml = '★'.repeat(asset.stars) + '☆'.repeat(5 - asset.stars);
+        return `
+          <div class="hud-card flex flex-col justify-between overflow-hidden cursor-pointer group" onclick="openModal('${asset.id}')">
+            
+            <!-- Card Top Media -->
+            <div>
+              <div class="comic-img-wrapper h-48 border-b-3 border-black">
+                <img src="${asset.file}" alt="${asset.title}" loading="lazy" class="comic-img">
+                <div class="absolute top-2 left-2 bg-black/90 text-smog-gold border border-black text-[10px] font-display font-black px-2 py-0.5 shadow">
+                  ${asset.tag}
+                </div>
+                <div class="absolute bottom-2 right-2 bg-crimson-red text-white text-[10px] font-mono font-bold px-1.5 py-0.5 shadow">
+                  ${starsHtml}
+                </div>
+              </div>
+
+              <!-- Content Info -->
+              <div class="p-3.5 space-y-2">
+                <div class="text-[10px] font-mono text-zinc-400 uppercase font-bold truncate">
+                  📍 ${asset.district}
+                </div>
+                <h4 class="font-display font-black text-base text-white group-hover:text-smog-gold transition-colors leading-tight line-clamp-2">
+                  ${asset.title}
+                </h4>
+                <p class="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
+                  ${asset.desc}
+                </p>
+              </div>
+            </div>
+
+            <!-- Card Bottom Footer -->
+            <div class="p-3.5 pt-0 border-t border-zinc-900 mt-2 flex items-center justify-between">
+              <div>
+                <span class="text-[9px] font-mono text-zinc-500 uppercase block">REWARD</span>
+                <span class="text-sm font-pricedown text-vinewood-green font-bold">${asset.payout}</span>
+              </div>
+              <button class="btn-gta text-[11px] px-3 py-1.5" onclick="event.stopPropagation(); openModal('${asset.id}')">
+                BRIEFING ▶
+              </button>
+            </div>
+
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterCategory(cat) {
+      playClickSound();
+      currentCategory = cat;
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        if (btn.dataset.cat === cat) {
+          btn.className = "cat-pill active-pill px-3 py-1.5 text-xs font-display font-black uppercase border-2 border-black bg-smog-gold text-black";
+        } else {
+          btn.className = "cat-pill px-3 py-1.5 text-xs font-display font-black uppercase border-2 border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:border-smog-gold";
+        }
+      });
+      renderGrid();
+    }
+
+    function handleSearch() {
+      searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
+      renderGrid();
+    }
+
+    function resetFilters() {
+      document.getElementById('search-input').value = '';
+      searchQuery = '';
+      filterCategory('all');
+    }
+
+    function scrollToGrid() {
+      playClickSound();
+      document.getElementById('filter-section').scrollIntoView({ behavior: 'smooth' });
+    }
+
+
+    // --------------------------------------------------------------------------
+    // 4. MODAL BRIEFING DOSSIER LOGIC
+    // --------------------------------------------------------------------------
+    let activeAsset = null;
+
+    function openModal(id) {
+      playClickSound();
+      const asset = ASSETS_DATA.find(a => a.id === id);
+      if (!asset) return;
+      activeAsset = asset;
+
+      document.getElementById('modal-img').src = asset.file;
+      document.getElementById('modal-title').innerText = asset.title;
+      document.getElementById('modal-tag').innerText = asset.tag;
+      document.getElementById('modal-district').innerText = `DISTRICT: ${asset.district.toUpperCase()}`;
+      document.getElementById('modal-desc').innerText = asset.desc;
+      document.getElementById('modal-filename').innerText = asset.file.split('/').pop();
+      document.getElementById('modal-payout').innerText = asset.payout;
+      document.getElementById('modal-direct-link').href = asset.file;
+
+      const objList = document.getElementById('modal-objectives');
+      objList.innerHTML = asset.objectives.map(obj => `
+        <li class="flex items-center gap-2"><span class="text-smog-gold font-bold">▶</span> ${obj}</li>
+      `).join('');
+
+      document.getElementById('asset-modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      playClickSound();
+      document.getElementById('asset-modal').classList.add('hidden');
+    }
+
+    function openRandomAsset() {
+      const rand = ASSETS_DATA[Math.floor(Math.random() * ASSETS_DATA.length)];
+      openModal(rand.id);
+    }
+
+
+    // --------------------------------------------------------------------------
+    // 5. MISSION PASSED BANNER & AUDIO EVENT
+    // --------------------------------------------------------------------------
+    function triggerMissionPassedModal() {
+      playMissionPassedFanfare();
+      const overlay = document.getElementById('mission-passed-overlay');
+      overlay.style.display = 'block';
+
+      // Increment cash counter
+      const cashEl = document.getElementById('cash-counter');
+      if (cashEl) {
+        const currentCash = parseInt(cashEl.innerText.replace(/[^0-9]/g, '')) || 350420;
+        const newCash = currentCash + 50000;
+        cashEl.innerText = `$${newCash.toLocaleString('en-US')}`;
+      }
+    }
+
+    function triggerMissionPassedFromModal() {
+      closeModal();
+      triggerMissionPassedModal();
+    }
+
+    function hideMissionPassedModal() {
+      playClickSound();
+      document.getElementById('mission-passed-overlay').style.display = 'none';
+    }
+
+
+    // --------------------------------------------------------------------------
+    // 6. WANTED LEVEL STARS & HEALTH INTERACTIONS
+    // --------------------------------------------------------------------------
+    let currentStars = 2;
+    function toggleWantedStar() {
+      playRadioChirp();
+      currentStars = (currentStars + 1) % 6;
+      const starContainer = document.getElementById('star-container');
+      if (starContainer) {
+        starContainer.innerHTML = Array.from({ length: 5 }, (_, i) => {
+          return i < currentStars 
+            ? `<span class="star text-smog-gold drop-shadow-[2px_2px_0px_#000]">★</span>`
+            : `<span class="star text-zinc-700">★</span>`;
+        }).join('');
+      }
+    }
+
+    // Keyboard Shortcuts (Esc closes modal, Enter continues)
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeModal();
+        hideMissionPassedModal();
+      }
+      if (e.key === 'Enter') {
+        const overlay = document.getElementById('mission-passed-overlay');
+        if (overlay.style.display === 'block') {
+          hideMissionPassedModal();
+        }
+      }
+    });
+
+    // Close modal on outer click
+    document.getElementById('asset-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'asset-modal') closeModal();
+    });
+
+    // --------------------------------------------------------------------------
+    // 7. CRYPT / DECRYPTION SCRAMBLE ANIMATION (Bharat on India)
+    // --------------------------------------------------------------------------
+    function setupCryptAnimation(elementId, originalText = "INDIA", targetText = "BHARAT") {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const chars = '!@#$%^&*()_+-=~{}[]|;:,.<>?/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      let interval = null;
+
+      function scrambleTo(finalText) {
+        clearInterval(interval);
+        let iteration = 0;
+        playRadioChirp(); // Subtle electronic audio tick
+        interval = setInterval(() => {
+          el.innerText = finalText
+            .split("")
+            .map((letter, index) => {
+              if (index < iteration) {
+                return finalText[index];
+              }
+              return chars[Math.floor(Math.random() * chars.length)];
+            })
+            .join("");
+
+          if (iteration >= finalText.length) {
+            clearInterval(interval);
+          }
+          iteration += 1 / 3;
+        }, 30);
+      }
+
+      const parent = el.closest('.crypt-wrapper') || el;
+      parent.addEventListener('mouseenter', () => scrambleTo(targetText));
+      parent.addEventListener('mouseleave', () => scrambleTo(originalText));
+    }
+
+    // Initial render
+    document.addEventListener('DOMContentLoaded', () => {
+      renderGrid();
+      setupCryptAnimation('nav-crypt-text', 'INDIA', 'BHARAT');
+      setupCryptAnimation('hero-crypt-text', 'INDIA', 'BHARAT');
+    });
+  </script>
+
+</body>
+</html>
