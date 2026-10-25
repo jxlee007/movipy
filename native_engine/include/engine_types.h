@@ -344,6 +344,9 @@ struct GameEngineState {
     int32_t activeMissionIndex{-1};
     float   missionTimer{0.0f};
 
+    // Save / Load triggers
+    bool    pendingLoadGame{false};
+
     // Total session time
     float   sessionTime{0.0f};
 };

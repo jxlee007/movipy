@@ -100,23 +100,62 @@ static void UpdateDrawFrame() {
         CombatSystem::Update(dt, g_state, g_npcs, g_projectiles, g_weapons);
         AudioVFXSystem::Update(dt, g_particles);
 
-        // Auto-save hotkey (F5) & Quick-load (F9)
-        if (IsKeyPressed(KEY_F5)) {
-            SaveSystem::SaveGame(g_state, g_commodities, g_weapons, g_missions);
-            std::snprintf(g_state.calloutHeader, sizeof(g_state.calloutHeader), "GAME SAVED");
-            std::snprintf(g_state.calloutSub, sizeof(g_state.calloutSub), "SYNCED TO STORAGE");
-            g_state.calloutTimer = 2.0f;
-            g_state.calloutColorR = 0; g_state.calloutColorG = 255; g_state.calloutColorB = 150;
-        }
-        if (IsKeyPressed(KEY_F9)) {
-            if (SaveSystem::LoadGame(g_state, g_commodities, g_weapons, g_missions)) {
-                g_vehicles[0].posX = g_state.playerX;
-                g_vehicles[0].posZ = g_state.playerZ;
-                g_vehicles[0].rotationY = g_state.playerRotationY;
+        // Handle pending load triggered from title screen
+        if (g_state.pendingLoadGame) {
+            g_state.pendingLoadGame = false;
+            bool success = SaveSystem::LoadGame(g_state, g_commodities, g_weapons, g_missions);
+            if (success) {
+                if (g_vehicles[0].active) {
+                    g_vehicles[0].posX = g_state.playerX;
+                    g_vehicles[0].posY = g_state.playerY;
+                    g_vehicles[0].posZ = g_state.playerZ;
+                    g_vehicles[0].rotationY = g_state.playerRotationY;
+                }
                 std::snprintf(g_state.calloutHeader, sizeof(g_state.calloutHeader), "GAME LOADED");
                 std::snprintf(g_state.calloutSub, sizeof(g_state.calloutSub), "SUCCESS");
                 g_state.calloutTimer = 2.0f;
                 g_state.calloutColorR = 0; g_state.calloutColorG = 229; g_state.calloutColorB = 255;
+            } else {
+                std::snprintf(g_state.calloutHeader, sizeof(g_state.calloutHeader), "LOAD FAILED");
+                std::snprintf(g_state.calloutSub, sizeof(g_state.calloutSub), "CORRUPT OR MISSING");
+                g_state.calloutTimer = 2.0f;
+                g_state.calloutColorR = 255; g_state.calloutColorG = 100; g_state.calloutColorB = 0;
+            }
+        }
+
+        // Auto-save hotkey (F5) & Quick-load (F9)
+        if (IsKeyPressed(KEY_F5)) {
+            bool success = SaveSystem::SaveGame(g_state, g_commodities, g_weapons, g_missions);
+            if (success) {
+                std::snprintf(g_state.calloutHeader, sizeof(g_state.calloutHeader), "GAME SAVED");
+                std::snprintf(g_state.calloutSub, sizeof(g_state.calloutSub), "SYNCED TO STORAGE");
+                g_state.calloutTimer = 2.0f;
+                g_state.calloutColorR = 0; g_state.calloutColorG = 255; g_state.calloutColorB = 150;
+            } else {
+                std::snprintf(g_state.calloutHeader, sizeof(g_state.calloutHeader), "SAVE FAILED");
+                std::snprintf(g_state.calloutSub, sizeof(g_state.calloutSub), "ERROR");
+                g_state.calloutTimer = 2.0f;
+                g_state.calloutColorR = 255; g_state.calloutColorG = 0; g_state.calloutColorB = 0;
+            }
+        }
+        if (IsKeyPressed(KEY_F9)) {
+            bool success = SaveSystem::LoadGame(g_state, g_commodities, g_weapons, g_missions);
+            if (success) {
+                if (g_vehicles[0].active) {
+                    g_vehicles[0].posX = g_state.playerX;
+                    g_vehicles[0].posY = g_state.playerY;
+                    g_vehicles[0].posZ = g_state.playerZ;
+                    g_vehicles[0].rotationY = g_state.playerRotationY;
+                }
+                std::snprintf(g_state.calloutHeader, sizeof(g_state.calloutHeader), "GAME LOADED");
+                std::snprintf(g_state.calloutSub, sizeof(g_state.calloutSub), "SUCCESS");
+                g_state.calloutTimer = 2.0f;
+                g_state.calloutColorR = 0; g_state.calloutColorG = 229; g_state.calloutColorB = 255;
+            } else {
+                std::snprintf(g_state.calloutHeader, sizeof(g_state.calloutHeader), "LOAD FAILED");
+                std::snprintf(g_state.calloutSub, sizeof(g_state.calloutSub), "CORRUPT OR MISSING");
+                g_state.calloutTimer = 2.0f;
+                g_state.calloutColorR = 255; g_state.calloutColorG = 100; g_state.calloutColorB = 0;
             }
         }
     } else if (g_state.uiState == GameUIState::PauseMenu) {

@@ -1,0 +1,632 @@
+{
+  "native_engine/include/audio_vfx_system.h": {
+    "mtime": 1792930612.7743154,
+    "seen": 1792954890.8765059,
+    "ast_hash": "016d961c94798e1d504b999d936a2ebc",
+    "semantic_hash": ""
+  },
+  "native_engine/include/camera_system.h": {
+    "mtime": 1792935327.181209,
+    "seen": 1792954890.8765059,
+    "ast_hash": "59eff40b4e30fcc64da3bc817dcdef17",
+    "semantic_hash": ""
+  },
+  "native_engine/include/combat_system.h": {
+    "mtime": 1792930582.961457,
+    "seen": 1792954890.8765059,
+    "ast_hash": "4bc4e80a60c15cc0384c9dd0ae1b924c",
+    "semantic_hash": ""
+  },
+  "native_engine/include/economy_system.h": {
+    "mtime": 1792930597.436841,
+    "seen": 1792954890.8765059,
+    "ast_hash": "09b246d719c1880e4658bbd7f5b49a92",
+    "semantic_hash": ""
+  },
+  "native_engine/include/engine_types.h": {
+    "mtime": 1792954542.7059155,
+    "seen": 1792954890.8765059,
+    "ast_hash": "231c318b168555af37bb1c86715bd233",
+    "semantic_hash": ""
+  },
+  "native_engine/include/mission_system.h": {
+    "mtime": 1792930510.034694,
+    "seen": 1792954890.8765059,
+    "ast_hash": "d9430c31fd11ab3c7ed650dc3077bd2c",
+    "semantic_hash": ""
+  },
+  "native_engine/include/save_system.h": {
+    "mtime": 1792954553.82007,
+    "seen": 1792954890.8765059,
+    "ast_hash": "6aa963c0428ecb553286e783bdcd2735",
+    "semantic_hash": ""
+  },
+  "native_engine/include/ui_system.h": {
+    "mtime": 1792948308.4626994,
+    "seen": 1792954890.8765059,
+    "ast_hash": "0e9d662a74a1121fcbff59028881d2ef",
+    "semantic_hash": ""
+  },
+  "native_engine/include/vehicle_system.h": {
+    "mtime": 1792930448.1224482,
+    "seen": 1792954890.8765059,
+    "ast_hash": "6c91a37d3014f315bf77d3b183871f2c",
+    "semantic_hash": ""
+  },
+  "native_engine/include/world_proc_gen.h": {
+    "mtime": 1792930396.2896552,
+    "seen": 1792954890.8765059,
+    "ast_hash": "05ad7ea261e5afdd2601f152c210a719",
+    "semantic_hash": ""
+  },
+  "native_engine/include/world_system.h": {
+    "mtime": 1792930422.316486,
+    "seen": 1792954890.8765059,
+    "ast_hash": "9a71e1f15f26cf8a19eb3d29751948a9",
+    "semantic_hash": ""
+  },
+  "native_engine/src/audio_vfx_system.cpp": {
+    "mtime": 1792930621.9045193,
+    "seen": 1792954890.8765059,
+    "ast_hash": "e70038be49f8bfb5d92275f0d2c506b3",
+    "semantic_hash": ""
+  },
+  "native_engine/src/camera_system.cpp": {
+    "mtime": 1792948435.9738488,
+    "seen": 1792954890.8765059,
+    "ast_hash": "32201acf5617ecffe3314a1bdb83814f",
+    "semantic_hash": ""
+  },
+  "native_engine/src/combat_system.cpp": {
+    "mtime": 1792930591.6492999,
+    "seen": 1792954890.8765059,
+    "ast_hash": "84cf629afcd7dd6c720bd3228737187f",
+    "semantic_hash": ""
+  },
+  "native_engine/src/economy_system.cpp": {
+    "mtime": 1792930606.4025698,
+    "seen": 1792954890.8765059,
+    "ast_hash": "41a2d566f0f4955878dea9d90af5a3ca",
+    "semantic_hash": ""
+  },
+  "native_engine/src/main.cpp": {
+    "mtime": 1792954701.6006887,
+    "seen": 1792954890.8765059,
+    "ast_hash": "7a68d882d97b23593f4b72c61ab29e8a",
+    "semantic_hash": ""
+  },
+  "native_engine/src/mission_system.cpp": {
+    "mtime": 1792930527.060769,
+    "seen": 1792954890.8765059,
+    "ast_hash": "c555abb16b3906ed4bc05233c9ebe48a",
+    "semantic_hash": ""
+  },
+  "native_engine/src/save_system.cpp": {
+    "mtime": 1792954602.6022077,
+    "seen": 1792954890.8765059,
+    "ast_hash": "8ee81804e1ce985d991ac4727a547ebf",
+    "semantic_hash": ""
+  },
+  "native_engine/src/ui_system.cpp": {
+    "mtime": 1792954717.9115841,
+    "seen": 1792954890.8765059,
+    "ast_hash": "b0119143d07a9dcbb5ac69d66021fd74",
+    "semantic_hash": ""
+  },
+  "native_engine/src/vehicle_system.cpp": {
+    "mtime": 1792930503.4767392,
+    "seen": 1792954890.8765059,
+    "ast_hash": "992d865b8c389f0840d489121dc0e174",
+    "semantic_hash": ""
+  },
+  "native_engine/src/world_proc_gen.cpp": {
+    "mtime": 1792930416.6960006,
+    "seen": 1792954890.8765059,
+    "ast_hash": "f67a31cb2b35b1d5ca9e3d7fac52dd46",
+    "semantic_hash": ""
+  },
+  "native_engine/src/world_system.cpp": {
+    "mtime": 1792930437.68972,
+    "seen": 1792954890.8765059,
+    "ast_hash": "16d35ccaab0e6e82f1789ce536258ed9",
+    "semantic_hash": ""
+  },
+  "native_engine/tools/image_edge_proc.cpp": {
+    "mtime": 1792930679.9050832,
+    "seen": 1792954890.8765059,
+    "ast_hash": "ff0979e0c8f4f47067f3b159d00007c2",
+    "semantic_hash": ""
+  },
+  "skills-lock.json": {
+    "mtime": 1789197190.6528263,
+    "seen": 1792954890.8765059,
+    "ast_hash": "be71afe77f6bbc67aec8f244b2dac823",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/audio_manifest.json": {
+    "mtime": 1792934503.5555174,
+    "seen": 1792954890.8765059,
+    "ast_hash": "a610dba3e9df2a69f343183c0731efb0",
+    "semantic_hash": ""
+  },
+  "web_play/assets/vendor/three.module.js": {
+    "mtime": 1792934503.61458,
+    "seen": 1792954890.8765059,
+    "ast_hash": "680540c075aacbf4120e71beed037b86",
+    "semantic_hash": ""
+  },
+  "web_play/bundle.js": {
+    "mtime": 1792934504.1944227,
+    "seen": 1792954890.8765059,
+    "ast_hash": "94bc5e3cf2965501c6c6c427b83517e6",
+    "semantic_hash": ""
+  },
+  "web_play/package.json": {
+    "mtime": 1792934504.206419,
+    "seen": 1792954890.8765059,
+    "ast_hash": "cf06c93e70e197872df1361a5f25df97",
+    "semantic_hash": ""
+  },
+  "web_play/server.js": {
+    "mtime": 1792934557.0647905,
+    "seen": 1792954890.8765059,
+    "ast_hash": "1c2ac6d7e37f115f7eecde9a6525c1d4",
+    "semantic_hash": ""
+  },
+  "web_play/src/combat_weapons_targeting.js": {
+    "mtime": 1792934503.6282678,
+    "seen": 1792954890.8765059,
+    "ast_hash": "cf656a102b549ab4ff53a59fd0797cfc",
+    "semantic_hash": ""
+  },
+  "web_play/src/main.js": {
+    "mtime": 1792934503.6328423,
+    "seen": 1792954890.8765059,
+    "ast_hash": "3c745cb189ccc0d64a7ffdd3d1eabf44",
+    "semantic_hash": ""
+  },
+  "web_play/src/minigames_pda_economy.js": {
+    "mtime": 1792934503.6412547,
+    "seen": 1792954890.8765059,
+    "ast_hash": "5b991e5b53af868072df1905a0d6e4ea",
+    "semantic_hash": ""
+  },
+  "web_play/src/vehicles_traffic_police.js": {
+    "mtime": 1792934503.6547093,
+    "seen": 1792954890.8765059,
+    "ast_hash": "ec1267fcf91e0ea9ae6ebd1ba3c8d35b",
+    "semantic_hash": ""
+  },
+  "web_play/src/vfx_hud_audio.js": {
+    "mtime": 1792934503.667123,
+    "seen": 1792954890.8765059,
+    "ast_hash": "672c3a546977042a46847056a5a2bd4c",
+    "semantic_hash": ""
+  },
+  "web_play/src/world_cel_camera.js": {
+    "mtime": 1792934503.6840713,
+    "seen": 1792954890.8765059,
+    "ast_hash": "8547a00ff0d4bc4a209dd5438fd316f6",
+    "semantic_hash": ""
+  },
+  ".agents/agents/camera_ui/agent.md": {
+    "mtime": 1792953065.0033734,
+    "seen": 1792954890.8765059,
+    "ast_hash": "9e3dfb4bdf3d962b3f328556db9ec9e4",
+    "semantic_hash": ""
+  },
+  ".agents/agents/save_load/agent.md": {
+    "mtime": 1792953152.735901,
+    "seen": 1792954890.8765059,
+    "ast_hash": "57f5aa97bf607c1f96f6e4b9a108bbff",
+    "semantic_hash": ""
+  },
+  "GTA India/.agents/prototype/11_performance_tester.md": {
+    "mtime": 1789188593.5596497,
+    "seen": 1792954890.8765059,
+    "ast_hash": "8a7b8f93e43b8a15da967277fd9ed1c9",
+    "semantic_hash": ""
+  },
+  "GTA India/.agents/prototype/1_open_world_streaming.md": {
+    "mtime": 1789188352.7356188,
+    "seen": 1792954890.8765059,
+    "ast_hash": "35075452bbe8151a8602dd4e4b334b21",
+    "semantic_hash": ""
+  },
+  "GTA India/.agents/prototype/3_dense_traffic_and_mission_scripting.md": {
+    "mtime": 1789188445.7355225,
+    "seen": 1792954890.8765059,
+    "ast_hash": "877a61eefe9a1e19d09130c2ad9d7010",
+    "semantic_hash": ""
+  },
+  "GTA India/.agents/prototype/4_map_data_extractor.md": {
+    "mtime": 1789188307.0602925,
+    "seen": 1792954890.8765059,
+    "ast_hash": "5afbe22a507c1d86e4519c5ce154e499",
+    "semantic_hash": ""
+  },
+  "GTA India/chat.md": {
+    "mtime": 1789096315.16792,
+    "seen": 1792954890.8765059,
+    "ast_hash": "9fdfc7054b679c53270f665a0d8e57b6",
+    "semantic_hash": ""
+  },
+  "GTA India/engines.txt": {
+    "mtime": 1789095718.2352507,
+    "seen": 1792954890.8765059,
+    "ast_hash": "faf6158913c26131adc686b2214dd170",
+    "semantic_hash": ""
+  },
+  "GTA India/index.html": {
+    "mtime": 1792945617.1662102,
+    "seen": 1792954890.8765059,
+    "ast_hash": "21b76e02adbed54029ba3aca3a7e6909",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/lucrative locations gta SA.txt": {
+    "mtime": 1790694768.536481,
+    "seen": 1792954890.8765059,
+    "ast_hash": "5d72c089f51be49908a0268534be3ee2",
+    "semantic_hash": ""
+  },
+  "GTA India/map and tools.txt": {
+    "mtime": 1789883195.021328,
+    "seen": 1792954890.8765059,
+    "ast_hash": "c282941f742bdf40e43c6f3aeddc999e",
+    "semantic_hash": ""
+  },
+  "GTA India/out_210926.txt": {
+    "mtime": 1789973792.6830804,
+    "seen": 1792954890.8765059,
+    "ast_hash": "74668476dc7fb83be2d60017a02e831e",
+    "semantic_hash": ""
+  },
+  "GTA India/prompts/map-generator-prompt.md": {
+    "mtime": 1790740469.0422614,
+    "seen": 1792954890.8765059,
+    "ast_hash": "88dc32deb5a4cdc393b89061f744267a",
+    "semantic_hash": ""
+  },
+  "GTA India/proto plan .txt": {
+    "mtime": 1789097668.4703772,
+    "seen": 1792954890.8765059,
+    "ast_hash": "483ceea8f8311f4243ced855df58da2c",
+    "semantic_hash": ""
+  },
+  "native_engine/CMakeLists.txt": {
+    "mtime": 1792935431.2958312,
+    "seen": 1792954890.8765059,
+    "ast_hash": "ac4726387591528160349a0332bfb1b5",
+    "semantic_hash": ""
+  },
+  "native_engine/shell_minimal.html": {
+    "mtime": 1792930666.5525095,
+    "seen": 1792954890.8765059,
+    "ast_hash": "b7fe94282588a5b3e7da524e0b470459",
+    "semantic_hash": ""
+  },
+  "web_play/README.md": {
+    "mtime": 1792934504.207422,
+    "seen": 1792954890.8765059,
+    "ast_hash": "5f61f668886e2988004b91a3ed68e4c1",
+    "semantic_hash": ""
+  },
+  "web_play/index.html": {
+    "mtime": 1792934504.2044559,
+    "seen": 1792954890.8765059,
+    "ast_hash": "68aa0be042f6a3fb74bd2d2a5de16ce8",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/5 star situation.jpg": {
+    "mtime": 1792780131.8083289,
+    "seen": 1792954890.8765059,
+    "ast_hash": "01e5693730c5a021750ada7ac7b86e31",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/Ganesh fest - seasonal update - timed bike race challenge .png": {
+    "mtime": 1792776797.7877042,
+    "seen": 1792954890.8765059,
+    "ast_hash": "047c76ae0f62075eee4324dd26670ca9",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/Ganesh fest - seasonal update - top view .png": {
+    "mtime": 1792776961.042739,
+    "seen": 1792954890.8765059,
+    "ast_hash": "5879129e0f9b2921aedda9e9fe0da14e",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/S ideas/baarat scene 2.jpg": {
+    "mtime": 1790697527.9320846,
+    "seen": 1792954890.8765059,
+    "ast_hash": "c9b233e855f95c203de79f0525050c74",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/S ideas/baarat scene 3.jpg": {
+    "mtime": 1790697605.2964108,
+    "seen": 1792954890.8765059,
+    "ast_hash": "b6de5e119ded595d854f6b6c87a92081",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/S ideas/baarat scene.jpg": {
+    "mtime": 1790697280.122435,
+    "seen": 1792954890.8765059,
+    "ast_hash": "5cb2812c58f69b59af5def66c95e2e68",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/S ideas/garbage scene image_fb6ac58c - 22.324643080966133, 73.19557570790981.jpeg": {
+    "mtime": 1790698719.001186,
+    "seen": 1792954890.8765059,
+    "ast_hash": "7fd7a9210078e5b4d54bb8b68edb1ef6",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/S ideas/garbage scene image_fb6ac58c - 22.324643080966133, 73.19557570790981.jpg": {
+    "mtime": 1790699072.3017895,
+    "seen": 1792954890.8765059,
+    "ast_hash": "ee3b9026691c5a57896178bd442e14f5",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/building view - bicycle mission.jpg": {
+    "mtime": 1792779231.914012,
+    "seen": 1792954890.8765059,
+    "ast_hash": "1a07b0d681646db6a486a28beb0a8585",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/bullet.jpg": {
+    "mtime": 1792778301.0907784,
+    "seen": 1792954890.8765059,
+    "ast_hash": "1a7a66b6ca11f10e7c95ec2e5e1fdfa1",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/collect the herd mission .jpg": {
+    "mtime": 1792900262.275185,
+    "seen": 1792954890.8765059,
+    "ast_hash": "6e595d071a26f617af9e4a9ddcdf651c",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/construct mistake meme - temp lock till mission are over.jpg": {
+    "mtime": 1792779603.6126235,
+    "seen": 1792954890.8765059,
+    "ast_hash": "caebe341abc5574e7db7f806a496ee6f",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/construct mistake meme 2 - temp lock till mission are over.jpg": {
+    "mtime": 1792779676.686809,
+    "seen": 1792954890.8765059,
+    "ast_hash": "d44108b419b40d37c630fa316817eed2",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/construct mistake meme 3 - temp lock till mission are over.jpg": {
+    "mtime": 1792779773.5701125,
+    "seen": 1792954890.8765059,
+    "ast_hash": "408b50aefba0e49e34a72c05c3eead1d",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/construct mistake meme 4 - temp lock till mission are over.jpg": {
+    "mtime": 1792779885.3529916,
+    "seen": 1792954890.8765059,
+    "ast_hash": "8b06efaeebd700bad3b3a111b022f992",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/cut city off - bridge blast mission.jpg": {
+    "mtime": 1792780011.9442978,
+    "seen": 1792954890.8765059,
+    "ast_hash": "1ad18604fb4f12f0b7520f0aaf4d6318",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/dharavi - find the rat mission.jpg": {
+    "mtime": 1792936863.61514,
+    "seen": 1792954890.8765059,
+    "ast_hash": "927978a649e854a2d966edab6b99f6e7",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/dirty waters - scare the factory owner (a good repo mission).jpg": {
+    "mtime": 1792935619.9787147,
+    "seen": 1792954890.8765059,
+    "ast_hash": "576519a8e588f18dbdfc3f48e7706bfc",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/garba fest - drone view - reckon mission - HUD with hints to target.png": {
+    "mtime": 1792777512.2650433,
+    "seen": 1792954890.8765059,
+    "ast_hash": "44c0dc42c6ab04db1ea509a74f61009f",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/garba fest - drone view - reckon mission - night vision.png": {
+    "mtime": 1792777270.2911615,
+    "seen": 1792954890.8765059,
+    "ast_hash": "08ae44428b35aeec31ffeb284df13529",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/garden.jpg": {
+    "mtime": 1792779077.209383,
+    "seen": 1792954890.8765059,
+    "ast_hash": "e6ca11b8895fa6a439eb8c32e19b0723",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/get a bus liscense mission.jpg": {
+    "mtime": 1792937478.3424487,
+    "seen": 1792954890.8765059,
+    "ast_hash": "c1093f82f892946bb68aa894f9247ae6",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/kiosk.jpg": {
+    "mtime": 1792779159.0569048,
+    "seen": 1792954890.8765059,
+    "ast_hash": "8cdbdbfb583d9a16c828e3bc73a2200f",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/market view - find the vendor mission.jpg": {
+    "mtime": 1792899528.7957857,
+    "seen": 1792954890.8765059,
+    "ast_hash": "3105cc8e25dfe1e5889247ec3bf069d1",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/milkman - mission .jpg": {
+    "mtime": 1792899619.698745,
+    "seen": 1792954890.8765059,
+    "ast_hash": "8d54fe57cecdb0a384e8579b350aa284",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/milkman 2 - mission .jpg": {
+    "mtime": 1792899821.4850824,
+    "seen": 1792954890.8765059,
+    "ast_hash": "7da85b610e6f57ca25e01cfea42eda8f",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/milkman 3 - mission .jpg": {
+    "mtime": 1792899843.0602424,
+    "seen": 1792954890.8765059,
+    "ast_hash": "e2644b776b621b8922f3a8df7c9af541",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/nina back view.jpg": {
+    "mtime": 1790691287.3438675,
+    "seen": 1792954890.8765059,
+    "ast_hash": "126b1f0fd9bb910b4722b8933ebbaff8",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/nina-at night-on-the-beach.jpg": {
+    "mtime": 1790691460.975637,
+    "seen": 1792954890.8765059,
+    "ast_hash": "c3d239798c99bf349ab6e207181f5fb9",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/nina.jpg": {
+    "mtime": 1790691264.026283,
+    "seen": 1792954890.8765059,
+    "ast_hash": "c182b86b6a202fdea0922d551c49faae",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/petrol pump in night - gta 6.jpg": {
+    "mtime": 1792937589.9030175,
+    "seen": 1792954890.8765059,
+    "ast_hash": "132d16265751ce5ce18603e18117ca91",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/petrol pump in night - gta sa.jpg": {
+    "mtime": 1792937632.1698833,
+    "seen": 1792954890.8765059,
+    "ast_hash": "3e2690e3d20df7aad18ce749cf71c6ab",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/police chase scene - contessa .jpg": {
+    "mtime": 1790694497.915526,
+    "seen": 1792954890.8765059,
+    "ast_hash": "9fa94eadb0bd854dfcd8e228469833d1",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/pothholes - race challenge - mission monsoon madness .jpg": {
+    "mtime": 1792936749.96594,
+    "seen": 1792954890.8765059,
+    "ast_hash": "b71ddbf6adc634905c20ff63c78b6fbe",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/shit_concept - no need .jpg": {
+    "mtime": 1792941999.1875784,
+    "seen": 1792954890.8765059,
+    "ast_hash": "8bd023b05e5c134815b97f346bdae079",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/shit_concept 2 - no need .jpg": {
+    "mtime": 1792942208.5630383,
+    "seen": 1792954890.8765059,
+    "ast_hash": "b23dbd415999f1fbcee6cad34c141c34",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/spit ten times to enter gang in front of a shop.jpg": {
+    "mtime": 1792900017.3447244,
+    "seen": 1792954890.8765059,
+    "ast_hash": "ee097ef1e91210ac5bdf88a1ba4ffc59",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/temple in sa.jpg": {
+    "mtime": 1792778885.0631583,
+    "seen": 1792954890.8765059,
+    "ast_hash": "f79af94cfdb00424f364fa8a88737d46",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/temple.jpg": {
+    "mtime": 1792778763.9622982,
+    "seen": 1792954890.8765059,
+    "ast_hash": "d9b7d44d5a6e5f485056996aefbbe7d4",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/the garbage mafia .jpg": {
+    "mtime": 1792942453.8314724,
+    "seen": 1792954890.8765059,
+    "ast_hash": "ab234f8a057dc12c948006bafb15ca9e",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/the lovezone mission - inspried from first daughter.jpg": {
+    "mtime": 1792938001.4447246,
+    "seen": 1792954890.8765059,
+    "ast_hash": "ed70a248596768ed8bdfa3dddef72bd8",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/timed stay auto translate.jpg": {
+    "mtime": 1792780190.2998295,
+    "seen": 1792954890.8765059,
+    "ast_hash": "7034e598fc78f67b47d124241a09aa3a",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/to enter brawlers gang  - pass through area mission with specific vehicle.jpg": {
+    "mtime": 1792900900.8058515,
+    "seen": 1792954890.8765059,
+    "ast_hash": "c4f5d9c47aa176bcc38bf55cd55c6847",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/to enter brawlers gang  - pass through area mission.jpg": {
+    "mtime": 1792900517.975736,
+    "seen": 1792954890.8765059,
+    "ast_hash": "920e17ddfe89da9ab51cb31e4385522e",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/traffic pollution.jpg": {
+    "mtime": 1792778594.3831258,
+    "seen": 1792954890.8765059,
+    "ast_hash": "a8b93e14df97f82982d4992d7b272ad6",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/vip culture.jpg": {
+    "mtime": 1792778459.8343744,
+    "seen": 1792954890.8765059,
+    "ast_hash": "0727e2831ee534d617412eeaa5ce7352",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/voting - disperse crowd mission - gta 6 vibes.jpg": {
+    "mtime": 1792899060.4729931,
+    "seen": 1792954890.8765059,
+    "ast_hash": "24cf9d1fe7eb31a4ee66b41f326ed657",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/voting - disperse crowd mission.jpg": {
+    "mtime": 1792898939.281106,
+    "seen": 1792954890.8765059,
+    "ast_hash": "58a919ff0208169df724b5452f5b68d3",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/wagnor-all-doors-open.jpg": {
+    "mtime": 1790690985.2719011,
+    "seen": 1792954890.8765059,
+    "ast_hash": "ab7586a23658e2b3ae6f6eb565311764",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/wagonr-backtop-angle.jpg": {
+    "mtime": 1790690020.6419764,
+    "seen": 1792954890.8765059,
+    "ast_hash": "ae2090f4578bd8a2375fa43b234c2197",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/wagonr-front-view.jpg": {
+    "mtime": 1790690371.1465292,
+    "seen": 1792954890.8765059,
+    "ast_hash": "209eae485632053921d4403e9bb74ae5",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/wagonr-side-view.jpg": {
+    "mtime": 1790690207.958691,
+    "seen": 1792954890.8765059,
+    "ast_hash": "522ae035dc5ecf669a4d00a565fbae87",
+    "semantic_hash": ""
+  }
+}

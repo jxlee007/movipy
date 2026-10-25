@@ -22,6 +22,7 @@ public:
 
 private:
     static uint16_t ComputeChecksum(const SaveGameBlob& blob);
+    static bool ValidateChecksum(const SaveGameBlob& blob);
 };
 
 } // namespace RetroEngine

@@ -37,22 +37,29 @@ void SaveSystem::InitStorage() {
 }
 
 uint16_t SaveSystem::ComputeChecksum(const SaveGameBlob& blob) {
-    const uint8_t* bytes = reinterpret_cast<const uint8_t*>(&blob);
-    // Exclude checksum field itself from sum
-    size_t checksumOffset = offsetof(SaveHeader, checksum);
-    uint16_t sum = 0xAA55;
-    for (size_t i = 0; i < sizeof(SaveGameBlob); ++i) {
-        if (i == checksumOffset || i == checksumOffset + 1) continue;
-        sum = static_cast<uint16_t>((sum << 1) | (sum >> 15));
-        sum ^= bytes[i];
+    // Fletcher-16: Compute on payload (exclude SaveHeader)
+    uint32_t sum1 = 0, sum2 = 0;
+    const uint8_t* data = reinterpret_cast<const uint8_t*>(&blob) + sizeof(SaveHeader);
+    size_t len = sizeof(SaveGameBlob) - sizeof(SaveHeader);
+
+    for (size_t i = 0; i < len; ++i) {
+        sum1 = (sum1 + data[i]) % 255;
+        sum2 = (sum2 + sum1) % 255;
     }
-    return sum;
+
+    return static_cast<uint16_t>((sum2 << 8) | sum1);
+}
+
+bool SaveSystem::ValidateChecksum(const SaveGameBlob& blob) {
+    uint16_t expected = blob.header.checksum;
+    uint16_t computed = ComputeChecksum(blob);
+    return expected == computed;
 }
 
 bool SaveSystem::SaveGame(const GameEngineState& state,
-                         const std::array<CommodityRecord, COMMODITY_COUNT>& commodities,
-                         const std::array<WeaponRecord, WEAPON_COUNT>& weapons,
-                         const std::array<MissionRecord, MAX_MISSIONS>& missions) {
+                          const std::array<CommodityRecord, COMMODITY_COUNT>& commodities,
+                          const std::array<WeaponRecord, WEAPON_COUNT>& weapons,
+                          const std::array<MissionRecord, MAX_MISSIONS>& missions) {
     SaveGameBlob blob{};
     blob.header.magic = SAVE_MAGIC;
     blob.header.version = SAVE_VERSION;
@@ -74,25 +81,31 @@ bool SaveSystem::SaveGame(const GameEngineState& state,
     std::memcpy(blob.missions, missions.data(), sizeof(blob.missions));
     blob.playTimeSeconds = static_cast<uint32_t>(state.sessionTime);
 
+    // Compute checksum over payload
     blob.header.checksum = ComputeChecksum(blob);
 
     const char* path = GetStoragePath();
-    std::ofstream out(path, std::ios::binary | std::ios::trunc);
-    if (!out.is_open()) {
+    FILE* file = std::fopen(path, "wb");
+    if (!file) {
+        std::fprintf(stderr, "[SAVE] Failed to open %s for writing\n", path);
         return false;
     }
 
-    out.write(reinterpret_cast<const char*>(&blob), sizeof(SaveGameBlob));
-    out.flush();
-    out.close();
+    size_t written = std::fwrite(&blob, sizeof(SaveGameBlob), 1, file);
+    std::fclose(file);
+
+    if (written != 1) {
+        std::fprintf(stderr, "[SAVE] Failed to write SaveGameBlob to %s\n", path);
+        return false;
+    }
 
 #if defined(__EMSCRIPTEN__)
     EM_ASM(
         FS.syncfs(false, function (err) {
             if (err) {
-                console.error('IDBFS save sync error:', err);
+                console.error('[IDBFS] save sync error:', err);
             } else {
-                console.log('Save data flushed into browser IndexedDB');
+                console.log('[IDBFS] Save data flushed into browser IndexedDB');
             }
         });
     );
@@ -102,30 +115,39 @@ bool SaveSystem::SaveGame(const GameEngineState& state,
 }
 
 bool SaveSystem::LoadGame(GameEngineState& state,
-                         std::array<CommodityRecord, COMMODITY_COUNT>& commodities,
-                         std::array<WeaponRecord, WEAPON_COUNT>& weapons,
-                         std::array<MissionRecord, MAX_MISSIONS>& missions) {
+                          std::array<CommodityRecord, COMMODITY_COUNT>& commodities,
+                          std::array<WeaponRecord, WEAPON_COUNT>& weapons,
+                          std::array<MissionRecord, MAX_MISSIONS>& missions) {
     const char* path = GetStoragePath();
-    std::ifstream in(path, std::ios::binary);
-    if (!in.is_open()) {
+    FILE* file = std::fopen(path, "rb");
+    if (!file) {
+        std::fprintf(stderr, "[LOAD] Save file not found: %s\n", path);
         return false;
     }
 
     SaveGameBlob blob{};
-    in.read(reinterpret_cast<char*>(&blob), sizeof(SaveGameBlob));
-    if (!in.good() && !in.eof()) {
-        return false;
-    }
-    in.close();
+    size_t readCount = std::fread(&blob, sizeof(SaveGameBlob), 1, file);
+    std::fclose(file);
 
-    // Verify magic header and checksum
-    if (blob.header.magic != SAVE_MAGIC || blob.header.version != SAVE_VERSION) {
+    if (readCount != 1) {
+        std::fprintf(stderr, "[LOAD] Failed to read SaveGameBlob (incomplete file: %s)\n", path);
         return false;
     }
 
-    uint16_t expectedChecksum = ComputeChecksum(blob);
-    if (blob.header.checksum != expectedChecksum) {
-        return false; // Corrupted save
+    // Verify magic header and version
+    if (blob.header.magic != SAVE_MAGIC) {
+        std::fprintf(stderr, "[LOAD] Invalid save magic: 0x%08X (expected 0x%08X)\n", blob.header.magic, SAVE_MAGIC);
+        return false;
+    }
+
+    if (blob.header.version != SAVE_VERSION) {
+        std::fprintf(stderr, "[LOAD] Save version mismatch: %u (expected %u)\n", blob.header.version, SAVE_VERSION);
+        return false;
+    }
+
+    if (!ValidateChecksum(blob)) {
+        std::fprintf(stderr, "[LOAD] Checksum validation failed (corrupted save)\n");
+        return false;
     }
 
     // Apply player state
@@ -149,12 +171,14 @@ bool SaveSystem::LoadGame(GameEngineState& state,
 
 bool SaveSystem::HasSaveFile() {
     const char* path = GetStoragePath();
-    std::ifstream in(path, std::ios::binary);
-    if (!in.is_open()) return false;
-    
+    FILE* file = std::fopen(path, "rb");
+    if (!file) return false;
+
     SaveHeader header{};
-    in.read(reinterpret_cast<char*>(&header), sizeof(SaveHeader));
-    return (header.magic == SAVE_MAGIC && header.version == SAVE_VERSION);
+    size_t readCount = std::fread(&header, sizeof(SaveHeader), 1, file);
+    std::fclose(file);
+
+    return (readCount == 1 && header.magic == SAVE_MAGIC && header.version == SAVE_VERSION);
 }
 
 } // namespace RetroEngine

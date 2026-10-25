@@ -90,6 +90,7 @@ void UISystem::DrawTitleScreen(GameEngineState& state) {
     DrawRectangleLinesEx(rectLoad, 2, hoverLoad ? Color{255, 255, 255, 255} : Color{0, 229, 255, hasSave ? (unsigned char)200 : (unsigned char)70});
     DrawText(hasSave ? "LOAD GAME" : "NO SAVE FOUND", btnX + (hasSave ? 72 : 55), startY + 72, 20, hasSave ? Color{255, 255, 255, 255} : Color{120, 120, 140, 255});
     if (hoverLoad && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        state.pendingLoadGame = true;
         state.uiState = GameUIState::Gameplay;
     }
 
@@ -157,11 +158,18 @@ void UISystem::DrawPauseMenu(GameEngineState& state,
     DrawRectangleLinesEx(rectSave, 2, hoverSave ? Color{255, 255, 255, 255} : Color{0, 229, 255, 200});
     DrawText("SAVE GAME", btnX + 72, startY + 122, 20, Color{255, 255, 255, 255});
     if (hoverSave && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-        SaveSystem::SaveGame(state, commodities, weapons, missions);
-        std::snprintf(state.calloutHeader, sizeof(state.calloutHeader), "GAME SAVED");
-        std::snprintf(state.calloutSub, sizeof(state.calloutSub), "SYNCED TO STORAGE");
-        state.calloutTimer = 2.5f;
-        state.calloutColorR = 0; state.calloutColorG = 255; state.calloutColorB = 150;
+        bool ok = SaveSystem::SaveGame(state, commodities, weapons, missions);
+        if (ok) {
+            std::snprintf(state.calloutHeader, sizeof(state.calloutHeader), "GAME SAVED");
+            std::snprintf(state.calloutSub, sizeof(state.calloutSub), "SYNCED TO STORAGE");
+            state.calloutTimer = 2.5f;
+            state.calloutColorR = 0; state.calloutColorG = 255; state.calloutColorB = 150;
+        } else {
+            std::snprintf(state.calloutHeader, sizeof(state.calloutHeader), "SAVE FAILED");
+            std::snprintf(state.calloutSub, sizeof(state.calloutSub), "ERROR");
+            state.calloutTimer = 2.5f;
+            state.calloutColorR = 255; state.calloutColorG = 0; state.calloutColorB = 0;
+        }
     }
 
     // 4. QUIT TO TITLE
@@ -235,6 +243,16 @@ void UISystem::DrawControlRemapScreen(GameEngineState& state) {
     DrawText("V: Cycle Orbit Distance (6m / 14m / 24m)", screenW / 2 - 180, 335, 20, Color{0, 229, 255, 255});
     DrawText("E: Accept Mission", screenW / 2 - 180, 370, 20, Color{255, 255, 255, 255});
     DrawText("ESC: Pause Game / Menu", screenW / 2 - 180, 405, 20, Color{255, 204, 0, 255});
+
+    // Back Button
+    Rectangle rectBack{static_cast<float>(screenW / 2 - 100), static_cast<float>(screenH - 100), 200.0f, 45.0f};
+    bool hoverBack = CheckCollisionPointRec(GetMousePosition(), rectBack);
+    DrawRectangleRec(rectBack, hoverBack ? Color{255, 42, 133, 220} : Color{40, 30, 60, 200});
+    DrawRectangleLinesEx(rectBack, 2, Color{0, 229, 255, 255});
+    DrawText("BACK", screenW / 2 - 30, screenH - 88, 22, Color{255, 255, 255, 255});
+    if ((hoverBack && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) || IsKeyPressed(KEY_ESCAPE)) {
+        state.uiState = s_lastSettingsCaller;
+    }
 }
 
 void UISystem::DrawGameOverScreen(GameEngineState& state) {
