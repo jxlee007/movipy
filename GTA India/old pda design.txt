@@ -1,0 +1,266 @@
+Searched for "pager"
+Searched for "pager"
+Searched for "pda"
+Searched for "pager"
+Searched for "pager"
+Searched for "vice"
+Viewed minigames_pda_economy.js:1390-1650
+Searched for "_renderPDAContent"
+Viewed minigames_pda_economy.js:1651-2100
+Viewed minigames_pda_economy.js:2950-3400
+Viewed minigames_pda_economy.js:2600-2950
+Viewed minigames_pda_economy.js:2550-2610
+Viewed minigames_pda_economy.js:1-160
+Viewed minigames_pda_economy.js:161-260
+Viewed minigames_pda_economy.js:2420-2520
+Viewed minigames_pda_economy.js:2100-2260
+Searched for "pager"
+
+Here is the complete ASCII preview of every screen, tab, and mini-game modal in the **1986 Motorola Vice-Pager & Contraband PDA** implemented in [`minigames_pda_economy.js`](file:///a:/SAAS/MVP/web_play/src/minigames_pda_economy.js).
+
+---
+
+### 1. Hardware Chassis & Global Status Header (`#vc-pda-modal`)
+*The outer Motorola casing, encrypted frequency status, and persistent economy metrics bar.*
+
+```text
+╔══════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║  [== MOTOROLA VICE-BEEPER 86 ==]                             [ANTENNA █|] [BAT: ████ 98%] [CH: 86.5 MHz]  ║
+╠══════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║  📟 1986 MOTOROLA VICE-PAGER & CONTRABAND PDA                     [ TURF: OCEAN BEACH ]  [P/ESC: CLOSE]  ║
+║  ┌──────────────────────────────────────────────────────────┐                                            ║
+║  │ ENCRYPTED SYNDICATE NETWORK // FREQ 86.5 MHz - 2400 BAUD │                                            ║
+║  └──────────────────────────────────────────────────────────┘                                            ║
+║  ┌───────────────┐ ┌───────────────────┐ ┌──────────────────┐ ┌───────────────────┐                      ║
+║  │ [1] TIPS (59) │ │ [2] MARKET MATRIX │ │ [3] SAFEHOUSE    │ │ [4] RAMPAGES (3)  │                      ║
+║  └───────────────┘ └───────────────────┘ └──────────────────┘ └───────────────────┘                      ║
+║  ──────────────────────────────────────────────────────────────────────────────────────────────────────  ║
+║  💵 CASH: $2,500   💼 BRIEFCASE: 0/50   🏛️ VAULT: 0/500   🗿 TIKIS: 0/10   🥚 SECRETS: 0/6   📈 PROFIT: $0  ║
+╚══════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+```
+
+---
+
+### 2. Screen 1: Tab 1 — ✉️ Syndicate Beeper Feed & Tips (`tips`)
+*Encrypted packet feed with live cartel alerts, fire sales, and instant GPS setters.*
+
+```text
+╔══════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║ 📡 LIVE 1986 SYNDICATE BEEPER FEED (59 PACKETS)                          [🔄 SCAN NEW MARKET CYCLE]      ║
+╠══════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ ┌─ ✈️ ARGON AVIATION & SIGHTSEEING QUICK-GPS TRACKER ──────────────────────────────────────────────────┐ ║
+║ │ [📍 MAVERICK HELIPAD] [📍 SEAPLANE DOCK] [📍 LIGHTHOUSE]  [🗿 GPS: OCEAN DRIVE TIKI (1/10)]          │ ║
+║ └──────────────────────────────────────────────────────────────────────────────────────────────────────┘ ║
+║                                                                                                          ║
+║ ┌─ [🔥 FIRE SALE] KEN ROSENBERG [10:42 PM] ─────────────────────────────────────────── [X: 46, Z: -12] ┐ ║
+║ │ "Tommy! Washington Beach club runners dumped Miami Snow at 40% below cost! Grab a                   │ ║
+║ │  Cheetah and haul it to Starfish Island before ACPD Metro gets wise!"                                │ ║
+║ │                                                                                                     │ ║
+║ │ [ 📍 SET GPS WAYPOINT ]                                                        [ 💼 TRADE THIS TURF ]│ ║
+║ └──────────────────────────────────────────────────────────────────────────────────────────────────────┘ ║
+║ ┌─ [⚡ SURGE] COLONEL CORTEZ [09:15 PM] ─────────────────────────────────────────────── [X: 52, Z: 38] ─┐ ║
+║ │ "My yacht marina needs Cuban Cohiba Crates immediately. Buyers are paying +85%                      │ ║
+║ │  premium cash on arrival. Don't disappoint our mutual friends."                                     │ ║
+║ │                                                                                                     │ ║
+║ │ [ 📍 SET GPS WAYPOINT ]                                                        [ 💼 TRADE THIS TURF ]│ ║
+║ └──────────────────────────────────────────────────────────────────────────────────────────────────────┘ ║
+║ ┌─ [🚨 ACPD HEAT] AUNTIE POULET [08:30 PM] ────────────────────────────────────────── [X:-106, Z: -36] ┐ ║
+║ │ "Undercover Vice narcotics squad patrolling Little Haiti courtyard. Keep your stash                │ ║
+║ │  concealed or deal exclusively at Umberto's alleyway in Little Havana."                             │ ║
+║ │                                                                                                     │ ║
+║ │ [ 📍 SET GPS WAYPOINT ]                                                        [ 💼 TRADE THIS TURF ]│ ║
+║ └──────────────────────────────────────────────────────────────────────────────────────────────────────┘ ║
+╚══════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+```
+
+---
+
+### 3. Screen 2: Tab 2 — 💼 Contraband Market Matrix (`market`)
+*Drug Wars-inspired trading engine across 5 districts with surveillance and sting triggers.*
+
+```text
+╔══════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║ [OCEAN BEACH]  [*WASHINGTON BEACH*]  [STARFISH ISLAND]  [LITTLE HAITI]  [LITTLE HAVANA]   [📍 GPS DEALER]║
+╠══════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ 🤝 ACTIVE CONTACT: Ken Rosenberg's Runner (Neon Strip Backlot)      🚨 ACPD SURVEILLANCE: HIGH (28% RISK)║
+╠══════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ COMMODITY                  │ LOCAL PRICE vs AVG   │ BRIEFCASE    │ SYNDICATE TRADE                       ║
+╠════════════════════════════╪══════════════════════╪══════════════╪═══════════════════════════════════════╣
+║ ❄️ Miami Snow               │ $1,080  (-40% [SALE])│  12 units    │ [BUY 1] [BUY MAX] [SELL 1] [SELL ALL] ║
+║    Avg: $1,800 / Kilo      │                      │              │                                       ║
+║ ✨ Starfish Dust           │ $1,235  (+30% [HI])  │   0 units    │ [BUY 1] [BUY MAX] [SELL 1] [SELL ALL] ║
+║    Avg: $950 / Neon Vial   │                      │              │                                       ║
+║ 🌿 Haitian Voodoo Herb     │ $420    (  0% [STD]) │   5 units    │ [BUY 1] [BUY MAX] [SELL 1] [SELL ALL] ║
+║    Avg: $420 / Pressed Bale│                      │              │                                       ║
+║ 💊 Vice Synth-Tabs         │ $310    (-50% [DUMP])│  20 units    │ [BUY 1] [BUY MAX] [SELL 1] [SELL ALL] ║
+║    Avg: $620 / Blister     │                      │              │                                       ║
+║ 🚬 Cuban Cohiba Crates     │ $558    (+80% [PEAK])│   0 units    │ [BUY 1] [BUY MAX] [SELL 1] [SELL ALL] ║
+║    Avg: $310 / Cedar Box   │                      │              │                                       ║
+║ 🪙 Smuggled Gold Bullion   │ $2,600  (  0% [STD]) │   2 units    │ [BUY 1] [BUY MAX] [SELL 1] [SELL ALL] ║
+║    Avg: $2,600 / Ingot     │                      │              │                                       ║
+╚══════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+```
+
+---
+
+### 4. Screen 3: Tab 3 — 🏛️ Starfish Mansion Safehouse Vault (`stash`)
+*Bulk storage management between the 50-slot mobile briefcase and the 500-slot safehouse.*
+
+```text
+╔══════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║ 🏛️ STARFISH ISLAND MANSION SAFEHOUSE VAULT (x: -30, z: -8)                 [ 📍 GPS TO MANSION VAULT ]  ║
+║ Hoard low-priced Fire Sale stock in your 500-unit vault until a Kingpin Surge arrives!                   ║
+╠══════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ COMMODITY                  │ MOBILE BRIEFCASE (37/50) │ MANSION VAULT (180/500) │ STOCK TRANSFER         ║
+╠════════════════════════════╪══════════════════════════╪═════════════════════════╪════════════════════════╣
+║ ❄️ Miami Snow               │ 12 units                 │ 85 units                │ [STR 1➔] [ALL➔] [⬅TK 1] [⬅MAX]║
+║ ✨ Starfish Dust           │  0 units                 │ 40 units                │ [STR 1➔] [ALL➔] [⬅TK 1] [⬅MAX]║
+║ 🌿 Haitian Voodoo Herb     │  5 units                 │ 15 units                │ [STR 1➔] [ALL➔] [⬅TK 1] [⬅MAX]║
+║ 💊 Vice Synth-Tabs         │ 20 units                 │ 20 units                │ [STR 1➔] [ALL➔] [⬅TK 1] [⬅MAX]║
+║ 🚬 Cuban Cohiba Crates     │  0 units                 │ 10 units                │ [STR 1➔] [ALL➔] [⬅TK 1] [⬅MAX]║
+║ 🪙 Smuggled Gold Bullion   │  0 units                 │ 10 units                │ [STR 1➔] [ALL➔] [⬅TK 1] [⬅MAX]║
+╚══════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+```
+
+---
+
+### 5. Screen 4: Tab 4 — 💀 Argon Rampage Challenges (`rampages`)
+*Direct trigger menu for 90-second rampage events and hidden collectible tracking.*
+
+```text
+╔══════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║ 💀 1986 ARGON CITY RAMPAGE CHALLENGES — BUILD 5X GRAND THEFT ARGON COMBO CHAINS FOR +$5,000 BONUS!       ║
+╠══════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ ┌─ 💀 OCEAN DRIVE TURBO BLITZ (Ocean Beach Promenade) ────────────────────────────────────────────────┐ ║
+║ │ Take down 12 Syndicate Enforcers along Ocean Beach in 90s!                                          │ ║
+║ │ REWARD: +$5,000 CASH + FULL HEALTH & ARMOR RESTORE + MAC-10 (99 ROUNDS)                             │ ║
+║ │                                                [🔥 START RAMPAGE NOW]     [📍 SET SKULL GPS]        │ ║
+║ └──────────────────────────────────────────────────────────────────────────────────────────────────────┘ ║
+║ ┌─ 💀 MOLOTOV MAYHEM (Little Haiti Boulevard) ────────────────────────────────────────────────────────┐ ║
+║ │ Torch 10 Gangsters & Rides with Molotovs & MAC-10 in 90s!                                           │ ║
+║ │ REWARD: +$5,000 CASH + FULL HEALTH & ARMOR RESTORE + 6x MOLOTOVS                                    │ ║
+║ │                                                [🔥 START RAMPAGE NOW]     [📍 SET SKULL GPS]        │ ║
+║ └──────────────────────────────────────────────────────────────────────────────────────────────────────┘ ║
+║ ┌─ 💀 ACPD TAKEDOWN DERBY (Starfish Causeway) ────────────────────────────────────────────────────────┐ ║
+║ │ Wreck 4 Pursuing Police Cruisers & Enforcers in 90s!                                                │ ║
+║ │ REWARD: +$6,500 CASH + FULL HEALTH & ARMOR RESTORE + COLT PYTHON .357                               │ ║
+║ │                                                [🔥 START RAMPAGE NOW]     [📍 SET SKULL GPS]        │ ║
+║ └──────────────────────────────────────────────────────────────────────────────────────────────────────┘ ║
+╚══════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+```
+
+---
+
+### 6. Screen 5: Contextual In-Game Beeper Alerts & Rampage HUD
+*HUD banners triggered during gameplay for incoming calls, proximity, and combo chains.*
+
+```text
+┌── 📟 MOTOROLA VICE-BEEPER INCOMING TRANSMISSION ─────────────────────────────────────────────────────────┐
+│ [VICE PAGER] 10:48 PM: "SEARCHING OCEAN BEACH COOLER - CLEAR DEBRIS FOR WEAPONS & CONTRABAND!"           │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+┌── 💀 RAMPAGE ACTIVE: OCEAN DRIVE TURBO BLITZ ────────────────────────────────────────────────────────────┐
+│ PROGRESS: [████████░░░░] 8 / 12 TARGETS                             ⏱️ TIME REMAINING: 42.6s              │
+│ SUBTITLE: Wipe out 12 Syndicate Enforcers along Ocean Beach strip!                                       │
+│ 💥 COMBO CHAIN: 4X WICKED! (+$300 BONUS)                            ⏱️ WINDOW: 2.8s                      │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+┌── PROXIMITY CONTEXT PROMPT ──────────────────────────────────────────────────────────────────────────────┐
+│ [E] ⛽ PUMP HIGH-OCTANE MOLOTOVS AT ARGON GAS '86                                                         │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 7. Screen 6: Mini-Game 1 — Hotwiring 80s Exotics (`hotwire`)
+*Interactive 3-stage canvas mini-game to bypass alarms and hotwire supercars.*
+
+```text
+╔══════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║ HOTWIRE EXOTIC: CHEETAH V12                                              STAGE 2 / 3  |  14.2s           ║
+║ Bypass the 1986 Alpine Alarm before ACPD Dispatch arrives!                                               ║
+╠══════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ ┌─ 1986 STEERING COLUMN CAVITY ────────────────────────────────────────────────────────────────────────┐ ║
+║ │                                                ┌────────────────────────────┐                        │ ║
+║ │                                                │ ALPINE-86 IMMOBILIZER      │                        │ ║
+║ │                                                │ ● ARMED // 12V LOCK        │                        │ ║
+║ │                                                └────────────────────────────┘                        │ ║
+║ │  IGNITION 12V (NEON PINK)                                                                            │ ║
+║ │  ═══════════════[PROGRESS: ██████████ 100%] [TWISTED: OK]═══════════════   * SPARK *                 │ ║
+║ │                                                                                                      │ ║
+║ │  STARTER SOLENOID (ELECTRIC CYAN)                                                                    │ ║
+║ │  ═══════════════[PROGRESS: █████░░░░░  55%] [STRIP & TWIST]═════════════   * SPARK *                 │ ║
+║ │                                                                                                      │ ║
+║ │  [S1: UNSCREW COLUMN] ➔ [S2: TWIST IGNITION WIRES] ➔ [S3: CRANK STARTER FUSE]                       │ ║
+║ └──────────────────────────────────────────────────────────────────────────────────────────────────────┘ ║
+║  ALARM COUNTDOWN: [████████████████████████████░░░░░░░░░░] 14.2s                                         ║
+║  [SPACE / CLICK] TWIST WIRES / AUTO-COMPLETE                                      [ESC] ABORT            ║
+╚══════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+```
+
+---
+
+### 8. Screen 7: Mini-Game 2 — Gas Station Molotov Assembly (`molotov`)
+*Pumping high-octane fuel into bottles and preparing bandana wicks.*
+
+```text
+╔══════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║ ARGON GAS '86 — HIGH-OCTANE MOLOTOV ASSEMBLY                             STAGE 2 / 2  |  21.5s           ║
+║ Fill 3 glass bottles to the green 85% target zone, stuff paisley wicks & flick the lighter!              ║
+╠══════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║                                                                                                          ║
+║            (BANDANA WICK)                 (BANDANA WICK)                  (BANDANA WICK)                 ║
+║               [PAISLEY]                      [PAISLEY]                       [PAISLEY]                   ║
+║                 ┌──┐                           ┌──┐                            ┌──┐                      ║
+║                 │  │                           │  │                            │  │                      ║
+║               ┌─┘  └─┐                       ┌─┘  └─┐                        ┌─┘  └─┐                    ║
+║   TARGET 85% ─┼──────┼─          TARGET 85% ─┼──────┼─           TARGET 85% ─┼──────┼─                   ║
+║               │██████│                       │██████│                        │██████│                    ║
+║               │██████│                       │██████│                        │██████│                    ║
+║               │██████│                       │██████│                        │██████│                    ║
+║               └──────┘                       └──────┘                        └──────┘                    ║
+║              BOTTLE #1                      BOTTLE #2                       BOTTLE #3                    ║
+║            88% [WICKED]                   86% [WICKED]                    85% [READY TO LIGHT]           ║
+║                                                                                                          ║
+║  TIMER: [████████████████████████████████████░░░░░░░░] 21.5s                                             ║
+║  [SPACE / CLICK] FLICK ZIPPO LIGHTER / AUTO-COMPLETE                              [ESC] ABORT            ║
+╚══════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+```
+
+---
+
+### 9. Screen 8: Mini-Game 3 — Stash Rummage & Cooler Dive (`stash`)
+*Clearing physical debris to unearth buried syndicate weapon caches.*
+
+```text
+╔══════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║ STASH RUMMAGE: OCEAN BEACH BURIED COOLER                                 STAGE 2 / 2  |  16.8s           ║
+║ Flip the cooler lid & brush aside coconuts and ice packs to grab smuggled loot!                          ║
+╠══════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ ┌─ HEAVY CONTAINER INTERIOR ───────────────────────────────────────────────────────────────────────────┐ ║
+║ │                                                                                                      │ ║
+║ │       [HIDDEN LOOT BENEATH: 🔫 MAC-10 (+150) | 🔫 COLT PYTHON | 💵 +$1,200 CASH | ❄️ 2x SNOW]        │ ║
+║ │                                                                                                      │ ║
+║ │                 (CLEARED)             ╭───────────╮            (CLEARED)                             │ ║
+║ │                 [ICE PACK]            │  COCONUT  │            [KELP BUNDLE]                         │ ║
+║ │                                       │   HUSK    │                                                  │ ║
+║ │                                       ╰───────────╯                                                  │ ║
+║ │                          ╭───────────╮             ╭───────────╮                                     │ ║
+║ │                          │ DRIFTWOOD │             │ SEA SHELL │                                     │ ║
+║ │                          │  BRANCH   │             │  CLUSTER  │                                     │ ║
+║ │                          ╰───────────╯             ╰───────────╯                                     │ ║
+║ │                                                                                                      │ ║
+║ └──────────────────────────────────────────────────────────────────────────────────────────────────────┘ ║
+║  TIMER: [██═══════════════════════════════════░░░░░░░░░░] 16.8s                                          ║
+║  [SPACE / DRAG] CLEAR DEBRIS / AUTO-COMPLETE                                      [ESC] ABORT            ║
+╚══════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+```
+
+---
+
+### Key File Pointers
+- **PDA Core Logic & Modal Generation**: [`minigames_pda_economy.js`](file:///a:/SAAS/MVP/web_play/src/minigames_pda_economy.js#L1410-L1505)
+- **Trade Execution & ACPD Sting Risk**: [`_executeContrabandTrade()`](file:///a:/SAAS/MVP/web_play/src/minigames_pda_economy.js#L2835-L2886)
+- **Vault Transfer Logic**: [`_renderPDAStashTab()`](file:///a:/SAAS/MVP/web_play/src/minigames_pda_economy.js#L2889-L2970)
+- **Rampage Definitions & Combo Multipliers**: [`RAMPAGE_DEFS`](file:///a:/SAAS/MVP/web_play/src/minigames_pda_economy.js#L193-L236)
+- **Canvas Mini-Game Renderers**: [`_renderMiniGameCanvas()`](file:///a:/SAAS/MVP/web_play/src/minigames_pda_economy.js#L2121-L2502)

@@ -1,0 +1,595 @@
+═══════════════════════════════════════════════════════════════════════════════════════
+                    SMARTPHONE UI MOCKUPS - ASCII REFERENCE
+              Early 2000s Aesthetic + GTA6 Inspiration (Text-based)
+═══════════════════════════════════════════════════════════════════════════════════════
+
+
+┌─ REFERENCE LEGEND ─────────────────────────────────────────────────────────────────┐
+│                                                                                      │
+│  [X] = Pressable button (neon cyan text)                                            │
+│  <  = Back button                                                                   │
+│  ║  = Vertical divider                                                              │
+│  ▮▮▮ = Slider/Progress bar                                                          │
+│  ● / ○ = Radio button (selected/unselected)                                         │
+│  ◆ = Icon placeholder                                                               │
+│  ▲ = Up arrow (scroll indicator)                                                    │
+│  ▼ = Down arrow (scroll indicator)                                                  │
+│  ∞ = Infinite scroll available                                                      │
+│                                                                                      │
+└────────────────────────────────────────────────────────────────────────────────────┘
+
+
+═══════════════════════════════════════════════════════════════════════════════════════
+                          MOCKUP 1: HOME SCREEN (App Grid)
+═══════════════════════════════════════════════════════════════════════════════════════
+
+┌───────────────────────────────────┐
+│ 14:37 │                    🔋 ≈ ║  ← STATUS BAR
+├───────────────────────────────────┤
+│                                   │
+│      ◆ COMMODITIES    ◆ VAULT   │
+│      [   TRADE   ]   [TRANSFER ] │
+│                                   │
+│      ◆ RAMPAGES     ◆ MISSIONS    │
+│      [CHALLENGE ]   [  ACCEPT  ]  │
+│                                   │
+│      ◆ MESSAGES      ◆ SETTINGS   │
+│      [  INBOX(3)  ]  [ CONFIG ]   │
+│                                   │
+├───────────────────────────────────┤
+│ HOME  │ CALL │ PAGER │ MAP │ SET  │  ← BOTTOM NAV (tabs)
+└───────────────────────────────────┘
+
+COLOR CODING:
+- Status bar text: Cyan (#00E5FF)
+- App names: White
+- Button text: Magenta (#FF006E) (inactive), Cyan (active)
+- Background: Black (#0D0D0D)
+- Grid lines: Dark blue (#1A1A2E)
+
+
+═══════════════════════════════════════════════════════════════════════════════════════
+                    MOCKUP 2: COMMODITIES APP (Card-based)
+═══════════════════════════════════════════════════════════════════════════════════════
+
+┌───────────────────────────────────┐
+│ 14:37 │                    🔋 ≈ ║
+├───────────────────────────────────┤
+│ <  COMMODITIES                    │  ← Header + back
+├───────────────────────────────────┤
+│ Briefcase: 24/50 │ Vault: 400/500 │  ← Inventory status
+├───────────────────────────────────┤
+│                                   │
+│ ┌─────────────────────────────┐  │
+│ │ MIAMI SNOW                  │  │  ← CARD 1
+│ │ Price: $450 → $475 (+5.5%)  │  │
+│ │                             │  │
+│ │ Own: 24 units               │  │
+│ │ [-]  [24] [+]               │  │  ← Qty adjuster
+│ │                             │  │
+│ │ [BUY]  [SELL]  [MAX]        │  │  ← Actions
+│ └─────────────────────────────┘  │
+│                                   │
+│ ┌─────────────────────────────┐  │
+│ │ STARFISH DUST               │  │  ← CARD 2
+│ │ Price: $320 → $340 (+6.2%)  │  │
+│ │                             │  │
+│ │ Own: 0 units                │  │
+│ │ [-]  [0]  [+]               │  │
+│ │                             │  │
+│ │ [BUY]  [SELL]  [MAX]        │  │
+│ └─────────────────────────────┘  │
+│                    ▼              │  ← Scroll indicator
+├───────────────────────────────────┤
+│ HOME  │ CALL │ PAGER │ MAP │ SET  │
+└───────────────────────────────────┘
+
+DESIGN NOTES:
+- Each card has border (neon cyan)
+- Card padding: 12px
+- Button row at bottom of card
+- Price trend shown with up/down indicator
+- Horizontal scroll for more commodities (not shown in ASCII)
+
+
+═══════════════════════════════════════════════════════════════════════════════════════
+                    MOCKUP 3: SAFE HOUSE VAULT (Transfer UI)
+═══════════════════════════════════════════════════════════════════════════════════════
+
+┌───────────────────────────────────┐
+│ 14:37 │                    🔋 ≈ ║
+├───────────────────────────────────┤
+│ <  SAFE HOUSE                     │
+├───────────────────────────────────┤
+│                                   │
+│  BRIEFCASE (24/50)     VAULT (400│
+│  ┌──────────────┐      ┌────────┐│  ← Split view
+│  │ MIAMI SNOW   │ →→→  │ STASH  ││
+│  │ Qty: 24      │      │ Qty:   ││
+│  │              │ ←←←  │ Random ││
+│  │ DUST         │      │        ││
+│  │ Qty: 0       │      │ Qty:   ││
+│  │              │      │        ││
+│  │ [+MOVE]      │      │[+MOVE] ││
+│  └──────────────┘      └────────┘│
+│                                   │
+│      [WITHDRAW]  [DEPOSIT]        │  ← Action buttons
+│      [VAULT STATUS]               │
+│                                   │
+├───────────────────────────────────┤
+│ HOME  │ CALL │ PAGER │ MAP │ SET  │
+└───────────────────────────────────┘
+
+INTERACTION MODEL:
+- Tap item in left column → highlight
+- Tap [+MOVE] → moves to right
+- Tap item in right → highlight
+- Tap [+MOVE] → moves to left
+- Visual feedback: Border highlight on selected item
+- Qty adjuster for bulk transfers
+
+
+═══════════════════════════════════════════════════════════════════════════════════════
+                    MOCKUP 4: MESSAGES (Notifications)
+═══════════════════════════════════════════════════════════════════════════════════════
+
+┌───────────────────────────────────┐
+│ 14:37 │                    🔋 ≈ ║
+├───────────────────────────────────┤
+│ <  MESSAGES                       │
+│  INBOX (12) │ ALERTS (3) │        │  ← Tabs
+├───────────────────────────────────┤
+│                                   │
+│ ┌─────────────────────────────┐  │
+│ │ 🔥 HEAT INCREASED!          │  │  ← Notification card
+│ │ 2 minutes ago               │  │
+│ │                             │  │
+│ │ Wanted: 2 stars             │  │  ← Context
+│ │ Escape in 30 seconds        │  │
+│ │                             │  │
+│ │ [DISMISS]  [GOTO]           │  │  ← Actions
+│ └─────────────────────────────┘  │
+│                                   │
+│ ┌─────────────────────────────┐  │
+│ │ 💹 MARKET RISING            │  │  ← Info notification
+│ │ 15 minutes ago              │  │
+│ │                             │  │
+│ │ Prices +5% average          │  │
+│ │ Miami Snow: +$25            │  │
+│ │                             │  │
+│ │ [DISMISS]                   │  │
+│ └─────────────────────────────┘  │
+│                                   │
+│ ┌─────────────────────────────┐  │
+│ │ 🏠 SAFEHOUSE ACQUIRED       │  │  ← Alert notification
+│ │ 1 hour ago                  │  │
+│ │                             │  │
+│ │ New property: Ocean Beach   │  │
+│ │ Rent: $500/day              │  │
+│ │                             │  │
+│ │ [DISMISS]  [GO THERE]       │  │
+│ └─────────────────────────────┘  │
+│                    ▼              │
+├───────────────────────────────────┤
+│ HOME  │ CALL │ PAGER │ MAP │ SET  │
+└───────────────────────────────────┘
+
+COLOR CODING:
+- Card borders: Magenta (#FF006E) for alerts, Cyan for info
+- Icon: Colored emoji/symbol representing event type
+- Text: White on dark
+- Timestamp: Dim gray
+- Action buttons: Bright neon
+
+
+═══════════════════════════════════════════════════════════════════════════════════════
+                    MOCKUP 5: MISSIONS (Briefing)
+═══════════════════════════════════════════════════════════════════════════════════════
+
+┌───────────────────────────────────┐
+│ 14:37 │                    🔋 ≈ ║
+├───────────────────────────────────┤
+│ <  MISSIONS                       │
+├───────────────────────────────────┤
+│ CURRENT MISSION                   │  ← Section header
+│                                   │
+│ ┌─────────────────────────────┐  │
+│ │ NARCO BUST                  │  │  ← Mission card (hero)
+│ │ Location: Ocean Beach       │  │
+│ │                             │  │
+│ │  MAP ┌─────────┐            │  │  ← Mini map
+│ │      │    ╳    │ 5km away   │  │  ← Distance
+│ │      └─────────┘            │  │
+│ │                             │  │
+│ │ Objectives:                 │  │
+│ │ ✓ Drive to warehouse        │  │  ← Checklist
+│ │ • Retrieve package          │  │
+│ │ • Escape heat               │  │
+│ │                             │  │
+│ │ Reward: $5,000 + 5 XP       │  │
+│ │                             │  │
+│ │ [ACCEPT]  [DECLINE]         │  │
+│ └─────────────────────────────┘  │
+│                                   │
+│ OTHER AVAILABLE (3):              │ ← Secondary missions
+│  [Job 1] [Job 2] [Job 3] >>>     │
+│                                   │
+├───────────────────────────────────┤
+│ HOME  │ CALL │ PAGER │ MAP │ SET  │
+└───────────────────────────────────┘
+
+DESIGN FEATURES:
+- Hero card: Large, prominent
+- Mini-map: Visual location reference
+- Checklist: Completed items marked (✓)
+- Reward highlight: Gold/yellow color
+- Secondary missions: Horizontal scroll (indicated by >>>)
+- [ACCEPT] button in neon cyan (primary action)
+
+
+═══════════════════════════════════════════════════════════════════════════════════════
+                    MOCKUP 6: SETTINGS (Audio/Display/Controls)
+═══════════════════════════════════════════════════════════════════════════════════════
+
+┌───────────────────────────────────┐
+│ 14:37 │                    🔋 ≈ ║
+├───────────────────────────────────┤
+│ <  SETTINGS                       │
+├───────────────────────────────────┤
+│ AUDIO                             │  ← Section
+│                                   │
+│ Master Volume                     │
+│ ▮▮▮▮▮░░░░░  80%                   │  ← Slider
+│                                   │
+│ Music                             │
+│ ▮▮▮░░░░░░░  30%                   │
+│                                   │
+│ SFX                               │
+│ ▮▮▮▮▮▮▮▮░░  85%                   │
+│                                   │
+│ [SELECT RADIO STATION]            │
+│                                   │
+├───────────────────────────────────┤
+│ DISPLAY                           │
+│                                   │
+│ Cel-Shading:  [ON]  [OFF]        │  ← Toggle
+│                                   │
+│ HUD Scale                         │
+│ ▮▮▮○░░░░░░  40%                   │
+│                                   │
+│ Brightness                        │
+│ ▮▮▮▮○░░░░░  50%                   │
+│                                   │
+├───────────────────────────────────┤
+│ CONTROLS                          │
+│                                   │
+│ [REMAP KEYS]                      │
+│ Camera Sensitivity: ▮▮▮░░  60%    │
+│ Invert Y-Axis: [OFF] [ON]        │
+│                                   │
+├───────────────────────────────────┤
+│ HOME  │ CALL │ PAGER │ MAP │ SET  │
+└───────────────────────────────────┘
+
+SLIDER DESIGN:
+- Track: Dark blue background
+- Fill: Neon cyan (▮▮▮) up to current value
+- Empty: Dark gray (░░░)
+- Shows percentage right of slider
+- Touch target: 44px tall for mobile
+
+
+═══════════════════════════════════════════════════════════════════════════════════════
+                    MOCKUP 7: RAMPAGES (Challenge Tracking)
+═══════════════════════════════════════════════════════════════════════════════════════
+
+┌───────────────────────────────────┐
+│ 14:37 │                    🔋 ≈ ║
+├───────────────────────────────────┤
+│ <  RAMPAGES                       │
+├───────────────────────────────────┤
+│ ACTIVE CHALLENGES: 3              │
+│                                   │
+│ ┌─────────────────────────────┐  │
+│ │ SURVIVAL (45 sec)           │  │  ← Challenge card
+│ │ Location: Downtown          │  │
+│ │                             │  │
+│ │ Kills: 8 / 20               │  │  ← Progress
+│ │ ▮▮▮▮░░░░░░░░░  40%         │  │
+│ │                             │  │
+│ │ Reward: $2,500              │  │
+│ │ [GOTO CHALLENGE] [SKIP]     │  │
+│ └─────────────────────────────┘  │
+│                                   │
+│ ┌─────────────────────────────┐  │
+│ │ BANK HEIST (2 min)          │  │  ← Another challenge
+│ │ Location: Vice Harbor       │  │
+│ │                             │  │
+│ │ Status: ACTIVE              │  │
+│ │ Timer: 1:23 remaining       │  │
+│ │                             │  │
+│ │ [GOTO CHALLENGE]            │  │
+│ └─────────────────────────────┘  │
+│                                   │
+│ ┌─────────────────────────────┐  │
+│ │ ESCAPE THE HEAT             │  │  ← Locked
+│ │ Status: ⚠ LOCKED            │  │
+│ │                             │  │
+│ │ Unlock by: Reach 5-star heat│  │  ← Unlock condition
+│ │ Current: 2-star heat        │  │
+│ │                             │  │
+│ │ [PREVIEW]                   │  │
+│ └─────────────────────────────┘  │
+│                    ▼              │
+├───────────────────────────────────┤
+│ HOME  │ CALL │ PAGER │ MAP │ SET  │
+└───────────────────────────────────┘
+
+FEATURES:
+- Card per rampage challenge
+- Progress bar for active challenges
+- Timer display (countdown)
+- Locked state with unlock condition
+- [GOTO] button sets mission marker instantly
+- Color coding: Green (active), Yellow (warning), Red (locked)
+
+
+═══════════════════════════════════════════════════════════════════════════════════════
+                    MOCKUP 8: CALL TAB (Contacts)
+═══════════════════════════════════════════════════════════════════════════════════════
+
+┌───────────────────────────────────┐
+│ 14:37 │                    🔋 ≈ ║
+├───────────────────────────────────┤
+│ CALL                              │  ← Tab title
+├───────────────────────────────────┤
+│ RECENT CALLS                      │  ← Section
+│                                   │
+│ ┌─────────────────────────────┐  │
+│ │ Dealer Mike     ◆ CALL NOW  │  │  ← Contact (tappable)
+│ │ 10 minutes ago              │  │
+│ └─────────────────────────────┘  │
+│                                   │
+│ ┌─────────────────────────────┐  │
+│ │ Agent  Smith    ◆ CALL NOW  │  │
+│ │ 1 hour ago                  │  │
+│ └─────────────────────────────┘  │
+│                                   │
+│ CONTACTS                          │  ← Alphabetical
+│                                   │
+│ D                                 │  ← Letter divider
+│ ┌─────────────────────────────┐  │
+│ │ Dealer (Downtown)           │  │
+│ │ [CALL]                      │  │
+│ └─────────────────────────────┘  │
+│                                   │
+│ M                                 │
+│ ┌─────────────────────────────┐  │
+│ │ Mike (The Supplier)         │  │
+│ │ [CALL]                      │  │
+│ └─────────────────────────────┘  │
+│                    ▼              │
+├───────────────────────────────────┤
+│ HOME  │ CALL │ PAGER │ MAP │ SET  │
+└───────────────────────────────────┘
+
+
+═══════════════════════════════════════════════════════════════════════════════════════
+                    MOCKUP 9: MAP TAB (In-game Map)
+═══════════════════════════════════════════════════════════════════════════════════════
+
+┌───────────────────────────────────┐
+│ 14:37 │                    🔋 ≈ ║
+├───────────────────────────────────┤
+│ MAP                               │
+├───────────────────────────────────┤
+│                                   │
+│  ┌─────────────────────────────┐ │
+│  │       ╔═══════════╗         │ │
+│  │  ◆  ║   OCEAN    ║          │ │  ← Map view
+│  │  • ║   BEACH    ║ ▲         │ │
+│  │    ║            ║ ║ (North) │ │
+│  │    ╚═══════════╝ ║         │ │
+│  │         ╳        ◇          │ │  ← Waypoint/mission
+│  │                             │ │
+│  │  LEGEND:                    │ │
+│  │  ◆ = Player        ║        │ │
+│  │  • = Safehouse     ◇ = Marker
+│  │  ╳ = Shop          ║ = Road │ │
+│  └─────────────────────────────┘ │
+│                                   │
+│ LOCATION: Ocean Beach District    │
+│ PLAYERS HERE: 1                   │
+│ [ZOOM IN] [ZOOM OUT] [FULL MAP]   │
+│                                   │
+├───────────────────────────────────┤
+│ HOME  │ CALL │ PAGER │ MAP │ SET  │
+└───────────────────────────────────┘
+
+
+═══════════════════════════════════════════════════════════════════════════════════════
+                    MOCKUP 10: HUD INTEGRATION (Notification Badge)
+═══════════════════════════════════════════════════════════════════════════════════════
+
+STANDARD HUD (in-game):
+
+[CASH: $5,200] [📧 3] [⭐⭐] [❤️ 80%] [⬆️ V1.3]
+               ^       ^heat  ^health   ^altitude
+            Notification
+            badge (clickable)
+
+When notification arrives:
+- Badge appears: [📧 1]
+- Pulsates (visual feedback)
+- Click badge → Phone overlays, opens Messages app
+- Badge count increases: [📧 2]
+- Phone closes → Badge remains until all notifications dismissed
+
+Badge states:
+- No notifications: [  ] (hidden)
+- 1-9 notifications: [📧 N] (shows count)
+- 10+ notifications: [📧 9+] (capped)
+
+
+═══════════════════════════════════════════════════════════════════════════════════════
+                    MOCKUP 11: PHONE CLOSE GESTURE
+═══════════════════════════════════════════════════════════════════════════════════════
+
+Phone Modal Overlay:
+
+Game World (DIMMED 40%)
+  ┌───────────────────────────────┐
+  │ / / / / / / / / / / / / / / / │  ← Dark transparent overlay
+  │ / ┌──────────────────────────┐│
+  │ / │ SMARTPHONE FRAME         ││  ← Centered modal
+  │ / │  ┌──────────────────────┐││
+  │ / │  │ APP CONTENT HERE     │││
+  │ / │  │                      │││
+  │ / │  │ [BUTTONS]            │││
+  │ / │  └──────────────────────┘││
+  │ / │  [×] Close              ││  ← X button (top-right)
+  │ / └──────────────────────────┘│
+  │ / / / / / / / / / / / / / / / │
+  └───────────────────────────────┘
+
+Close methods:
+1. Click [×] button
+2. Press ESC key
+3. Click outside phone (on dimmed area)
+4. Swipe down from top of phone
+
+Animation:
+- Phone slides in from bottom (200ms)
+- Phone slides out to bottom on close (200ms)
+- Smooth easing (not jarring)
+
+
+═══════════════════════════════════════════════════════════════════════════════════════
+                    DESIGN REFERENCE CHECKLIST
+═══════════════════════════════════════════════════════════════════════════════════════
+
+TYPOGRAPHY:
+☐ Header font: Bold monospace, 16px
+☐ Body font: Regular monospace, 12px
+☐ Small font: Regular monospace, 10px
+☐ All-caps for app names (COMMODITIES, MISSIONS, etc.)
+☐ Mixed-case for content (Dealer Mike, Ocean Beach)
+
+COLORS:
+☐ Neon cyan: #00E5FF (primary CTA buttons)
+☐ Neon magenta: #FF006E (alerts, active states)
+☐ Gold: #FFD60A (warnings, secondary CTA)
+☐ Background: #0D0D0D (near black)
+☐ Text: #FFFFFF (white)
+☐ Inactive: #6A0572 (deep purple)
+☐ Grid lines: #1A1A2E (dark blue-gray)
+
+SPACING:
+☐ Card padding: 12px
+☐ Section margin: 16px
+☐ Button height: 44px (mobile touch target)
+☐ Button width: 80-120px (for single/dual buttons)
+☐ Icon size: 32x32px (app grid), 24x24px (inline)
+☐ Safe area: 16px margins all edges
+
+COMPONENTS:
+☐ Button states: normal, hover, pressed, disabled
+☐ Slider: track + thumb (visual feedback)
+☐ Card: border + padding, shadow optional
+☐ Tab: active (underline in cyan), inactive (gray text)
+☐ Badge: Circle with count (e.g., "3")
+☐ Progress bar: Filled left, empty right
+☐ Toggle: Two-option buttons (not switches)
+
+INTERACTIONS:
+☐ Tab navigation: Click to switch
+☐ Button press: Color invert (neon bg, dark text)
+☐ Hover: Slight bg lighten
+☐ Slider drag: Smooth, framerate-independent
+☐ Card scroll: Smooth horizontal/vertical
+☐ Notification pop: Slide in from top
+☐ Phone open: Slide in from bottom
+☐ Phone close: Slide out to bottom
+
+
+═══════════════════════════════════════════════════════════════════════════════════════
+                    RESPONSIVE BREAKPOINTS
+═══════════════════════════════════════════════════════════════════════════════════════
+
+Primary: 320x480px (portrait)
+  - Standard early smartphone ratio
+  - All mockups scaled to this
+
+Tablet view (optional expansion):
+  - 640x960px (2x scale)
+  - Same layout, larger touch targets
+  - More spacing for comfort
+
+Web view (optional):
+  - 320x720px (modern phone)
+  - Content scrolls vertically
+  - Same color scheme, adjusted spacing
+
+
+═══════════════════════════════════════════════════════════════════════════════════════
+                    ACCESSIBILITY NOTES
+═══════════════════════════════════════════════════════════════════════════════════════
+
+Touch Targets:
+- Minimum 44px tall / 44px wide (mobile standard)
+- 8px spacing between targets (no accidental taps)
+
+Color Contrast:
+- Text on dark bg: Cyan (#00E5FF) on black passes WCAG AA
+- Magenta (#FF006E) on black: Passes WCAG AA
+- All text: Min 4.5:1 ratio
+
+Font Legibility:
+- Monospace preferred (retro aesthetic + readability)
+- Min 12px body text on 320px screen
+- Line-height 1.4-1.6x for readability
+
+Visual Feedback:
+- Every button press shows change (color invert or border highlight)
+- Loading states: Spinner or progress bar (not silent)
+- Error states: Red border + warning icon + message text
+
+
+═══════════════════════════════════════════════════════════════════════════════════════
+                    EXPORT NOTES FOR FIGMA
+═══════════════════════════════════════════════════════════════════════════════════════
+
+1. Create canvas: 320x480px (portrait)
+2. Create components for reuse:
+   - Button (primary, secondary, small)
+   - Card (standard, notification, mission)
+   - Slider
+   - Toggle
+   - Tab bar
+   - Status bar
+   - App grid item
+
+3. Create screens:
+   - Home (6 app icons)
+   - Commodities (card-based)
+   - Vault (split-screen)
+   - Messages (notification cards)
+   - Missions (hero + secondary)
+   - Settings (groups)
+   - Rampages (challenges)
+   - Calls (contacts)
+   - Map (in-game map)
+
+4. Export as:
+   - HTML + CSS (React framework)
+   - SVG for icons
+   - PDF for design review
+
+5. Document:
+   - Color palette (HEX codes)
+   - Typography scale
+   - Component library
+   - Interaction specs
+
+
+═══════════════════════════════════════════════════════════════════════════════════════

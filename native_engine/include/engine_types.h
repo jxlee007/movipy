@@ -18,7 +18,7 @@ constexpr size_t MAX_PROJECTILES    = 128;  // Bullets & rockets
 constexpr size_t MAX_PARTICLES      = 512;  // Sparks, smoke, fireballs, skid marks
 constexpr size_t MAX_BUILDINGS      = 512;  // Procedural block cap (2km² district)
 constexpr size_t MAX_ROAD_WAYPOINTS = 256;  // Traffic navigation nodes
-constexpr size_t MAX_MISSIONS       = 3;    // PoC mission types
+constexpr size_t MAX_MISSIONS       = 8;    // Expanded mission types
 constexpr size_t COMMODITY_COUNT    = 6;    // Contraband commodities
 constexpr size_t WEAPON_COUNT       = 9;    // 9 iconic weapons
 
@@ -39,10 +39,22 @@ enum class GameUIState : uint8_t {
     AudioVideoSettings,
     ControlRemap,
     PdaEconomy,
+    Smartphone = PdaEconomy, // Retro Smartphone Interface (Argon CyberCell 2001)
     MissionBriefing,
     GameOver,
     Victory,
     PauseMenu
+};
+
+struct SmartphoneUIState {
+    bool     isOpen{false};
+    uint8_t  activeScreen{0}; // 0=Home, 1=Trade, 2=Vault, 3=Rampage, 4=Missions, 5=Settings, 6=Call, 7=Map
+    bool     notificationsOpen{false};
+    uint8_t  unreadNotifications{3};
+    bool     isDirty{true}; // Triggers delta JSON synchronization
+    int32_t  lastSyncedCash{0};
+    uint8_t  lastSyncedHeat{0};
+    uint8_t  lastSyncedWeapon{0};
 };
 
 enum class VehicleType : uint8_t {
@@ -61,7 +73,13 @@ enum class VehicleType : uint8_t {
 enum class MissionType : uint8_t {
     ReachZone = 0,
     FollowTarget,
-    TimedDelivery
+    TimedDelivery,
+    PursuitEvasion,
+    TaxiFare,
+    TurfDefense,
+    StuntJump,
+    ContrabandCourier,
+    Count
 };
 
 enum class MissionState : uint8_t {
@@ -127,7 +145,7 @@ struct SaveGameBlob {
 
 #pragma pack(pop)
 
-static_assert(sizeof(SaveGameBlob) <= 256, "SaveGameBlob must remain compact and fit within cache block.");
+static_assert(sizeof(SaveGameBlob) <= 512, "SaveGameBlob must remain compact and fit within sector block.");
 
 // ============================================================================
 // DATA STRUCTURES FOR GAMEPLAY ENTITIES (PRE-ALLOCATED POOLS)
@@ -256,18 +274,50 @@ struct KeyBindings {
 // THIRD-PERSON CAMERA RIG (STACK / FLAT DATA LAYOUT)
 // ============================================================================
 enum class CameraMode : uint8_t {
-    ThirdPersonLocked = 0,  // Auto-follow 6m behind head, chest target (DEFAULT)
-    ThirdPersonOrbit,       // Free mouse look orbit
-    TopDown
+    ChinatownHigh = 0,    // High-angle isometric-style top-down oblique view (DEFAULT)
+    CinematicAngled = 1,  // 3/4 perspective action angle
+    StreetChase = 2,      // Low chase cam behind vehicle / character
+    ThirdPersonOrbit = 3, // Free mouse look orbit
+    ThirdPersonLocked = 4 // Direct lock-on follow behind character
+};
+
+enum class CameraRigType : uint8_t {
+    Normal = 0,
+    CombatAim
 };
 
 struct CameraRig {
-    CameraMode mode{CameraMode::ThirdPersonLocked}; // DEFAULT
+    CameraMode    mode{CameraMode::ChinatownHigh}; // DEFAULT
+    CameraRigType rigType{CameraRigType::Normal};
+
+    // Transition & Aiming parameters (200ms lerp)
+    float aimTransition{0.0f};      // 0.0f (Normal) to 1.0f (CombatAim)
+    float userZoomOffset{0.0f};     // Shift+Wheel offset (-6.5m to +11.5m)
+    bool  isAiming{false};
 
     // Locked follow parameters
-    float lockDistance{6.0f};      // 6m behind player head
+    float lockDistance{12.5f};     // Behind player focus
     float lockHeight{1.8f};        // Eye level offset
     float lockSmoothing{0.15f};    // Exponential smoothing time constant
+
+    // Vehicle height offset (applied dynamically: +1.8m car, -0.5m bike)
+    float vehicleHeightOffset{0.0f};
+
+    // Look-ahead velocity pan
+    float lookAheadX{0.0f};
+    float lookAheadZ{0.0f};
+
+    // Oblique yaw & heading tracking
+    float currentHeadingYaw{-0.50f}; // Default base oblique yaw (-0.50 rad)
+    float lastVehicleHeading{0.0f};
+
+    // Dynamic zoom height
+    float currentZoomHeight{25.0f};
+
+    // Trauma shake & drift roll
+    float cameraShakeAmount{0.0f};
+    float cameraShakeTime{0.0f};
+    float currentDriftRoll{0.0f};
 
     // Orbit mode parameters
     float yaw{0.0f};          // Horizontal orbit around player

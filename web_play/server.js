@@ -1,9 +1,11 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const url = require('url');
 
 const PORT = 8082;
 const DIR = __dirname;
+const logs = [];  // ← Add this
 
 const MIME = {
   '.html': 'text/html',
@@ -17,7 +19,39 @@ const MIME = {
 };
 
 const server = http.createServer((req, res) => {
-  let reqPath = req.url.split('?')[0];
+  const parsedUrl = url.parse(req.url, true);
+  let reqPath = parsedUrl.pathname;
+  
+  // ┌─ NEW: Game logging endpoints
+  if (reqPath === '/api/log' && req.method === 'POST') {
+    let body = '';
+    req.on('data', chunk => body += chunk);
+    req.on('end', () => {
+      try {
+        const log = JSON.parse(body);
+        log.timestamp = new Date().toISOString();
+        logs.push(log);
+        console.log(`[${log.level}] ${log.event}: ${log.message}`, log.data || '');
+        res.writeHead(200, {'Content-Type': 'application/json'});
+        res.end(JSON.stringify({status: 'ok'}));
+      } catch(e) {
+        res.writeHead(400);
+        res.end('Invalid JSON');
+      }
+    });
+    return;
+  }
+  
+  if (reqPath === '/api/logs' && req.method === 'GET') {
+    const level = parsedUrl.query.level;
+    const filtered = level ? logs.filter(l => l.level === level) : logs;
+    res.writeHead(200, {'Content-Type': 'application/json'});
+    res.end(JSON.stringify(filtered));
+    return;
+  }
+  // └─
+  
+  // Static files
   if (reqPath === '/') reqPath = '/index.html';
   const filePath = path.join(DIR, reqPath);
 
@@ -34,5 +68,6 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}/`);
+  console.log(`🎮 Game Server @ http://localhost:${PORT}/`);
+  console.log(`📊 Logs @ POST /api/log | GET /api/logs?level=WARN`);
 });

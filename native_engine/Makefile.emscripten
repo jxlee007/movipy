@@ -20,7 +20,11 @@ SOURCES = \
     src/economy_system.cpp \
     src/audio_vfx_system.cpp \
     src/ui_system.cpp \
-    src/camera_system.cpp
+    src/camera_system.cpp \
+    src/camera_wasm_api.cpp \
+    src/vehicle_wasm_api.cpp \
+    src/ai_mission_wasm_api.cpp \
+    src/economy_wasm_api.cpp
 
 INCLUDES = -Iinclude
 
@@ -35,7 +39,8 @@ EMFLAGS = \
     -s USE_GLFW=3 \
     -s FULL_ES3=1 \
     -s USE_RAYLIB=1 \
-    -s EXPORTED_RUNTIME_METHODS=['FS'] \
+    -s EXPORTED_RUNTIME_METHODS=['FS','allocateUTF8','UTF8ToString'] \
+    -s EXPORTED_FUNCTIONS=['_main','_malloc','_free','_DispatchSmartphoneAction','_WasmCamera_Init','_WasmCamera_SetMode','_WasmCamera_CycleMode','_WasmCamera_AdjustZoom','_WasmCamera_AddTrauma','_WasmCamera_SetBuildings','_WasmCamera_Update','_WasmVehicle_Init','_WasmVehicle_Update','_WasmVehicle_GetPlayer','_WasmVehicle_GetAll','_WasmVehicle_Damage','_WasmVehicle_ApplyForce','_WasmMission_Init','_WasmMission_Start','_WasmMission_Complete','_WasmMission_Fail','_WasmMission_GetState','_WasmMission_GetAll','_WasmEconomy_Init','_WasmEconomy_Update','_WasmEconomy_Buy','_WasmEconomy_Sell','_WasmEconomy_TransferVault','_WasmEconomy_TransferBriefcase','_WasmEconomy_GetCash','_WasmEconomy_SetCash','_WasmEconomy_GetCommodity','_WasmAudio_TriggerSFX','_WasmAudio_SetRadioStation','_WasmAudio_PopEvents'] \
     -s IDBFS=1 \
     --shell-file shell_minimal.html
 

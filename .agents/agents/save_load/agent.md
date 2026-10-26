@@ -1,7 +1,13 @@
+---
+name: save_load
+description: "Expert subagent for Grand Theft Argon binary save/load persistence system (128-byte packed SaveGameBlob, Fletcher16 checksum, desktop I/O, Emscripten IDBFS)."
+---
+
 # AGENT 4: Save/Load Persistence System
 
 **Status: ACTIVE**  
 **Priority: CRITICAL**
+
 
 ---
 
@@ -24,7 +30,7 @@ Implement complete binary save/load system with platform-agnostic persistence (n
 
 ## 🎯 SCOPE (What You're Building)
 
-### File 1: `include/engine_types.h` [VERIFY/MODIFY]
+### File 1: `native_engine/include/engine_types.h` [VERIFY/MODIFY]
 
 **Current State**: SaveGameBlob struct should exist but verify packed format.
 
@@ -80,11 +86,11 @@ struct SaveGameBlob {
 static_assert(sizeof(SaveGameBlob) == 128, "SaveGameBlob must be exactly 128 bytes");
 ```
 
-**Location**: `include/engine_types.h` lines ~2850-2900 (should already exist, verify it's correct)
+**Location**: `native_engine/include/engine_types.h` lines ~2850-2900 (should already exist, verify it's correct)
 
 ---
 
-### File 2: `include/save_system.h` [VERIFY EXISTS]
+### File 2: `native_engine/include/save_system.h` [VERIFY EXISTS]
 
 **Current State**: Should have declarations, verify completeness.
 
@@ -123,11 +129,11 @@ private:
 } // namespace RetroEngine
 ```
 
-**Location**: `include/save_system.h` (should exist, verify completeness)
+**Location**: `native_engine/include/save_system.h` (should exist, verify completeness)
 
 ---
 
-### File 3: `src/save_system.cpp` [MAJOR IMPLEMENTATION]
+### File 3: `native_engine/src/save_system.cpp` [MAJOR IMPLEMENTATION]
 
 **Current State**: Skeleton exists, needs full implementation.
 
@@ -368,7 +374,7 @@ const char* SaveSystem::GetStoragePath() {
 
 ---
 
-### File 4: `src/main.cpp` [MODIFY GAME LOOP]
+### File 4: `native_engine/src/main.cpp` [MODIFY GAME LOOP]
 
 **Current State**: F5/F9 hooks exist but incomplete.
 
@@ -462,7 +468,7 @@ if (g_state.uiState == GameUIState::PauseMenu) {
 ## ✅ VERIFICATION CHECKLIST
 
 ### Compile Test
-- [ ] Compile natively: `clang++ -std=c++20 -Wall -Wextra src/*.cpp -o game`
+- [ ] Compile natively: `clang++ -std=c++20 -Wall -Wextra native_engine/src/*.cpp -o game`
 - [ ] No warnings or errors
 - [ ] sizeof(SaveGameBlob) == 128 (static_assert passes)
 
@@ -523,10 +529,10 @@ if (g_state.uiState == GameUIState::PauseMenu) {
 ## 📦 DELIVERABLES
 
 **Files to submit**:
-1. `include/engine_types.h` (verify SaveGameBlob struct, 128 bytes packed)
-2. `include/save_system.h` (verify complete declarations)
-3. `src/save_system.cpp` (full implementation)
-4. `src/main.cpp` (add F5/F9 hotkeys + IDBFS init)
+1. `native_engine/include/engine_types.h` (verify SaveGameBlob struct, 128 bytes packed)
+2. `native_engine/include/save_system.h` (verify complete declarations)
+3. `native_engine/src/save_system.cpp` (full implementation)
+4. `native_engine/src/main.cpp` (add F5/F9 hotkeys + IDBFS init)
 
 **Commit message**:
 ```

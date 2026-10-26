@@ -542,6 +542,8 @@ export class ViceAudioEngine {
 
     // Radio state
     this.stationIndex = 0; // Default: WAVE 103
+    this.radioPaused = false;
+    this.lastActiveStationIndex = 0;
     this.radioElements = new Map();
     this.currentRadioAudio = null;
     this.synthRadioTimer = 0;
@@ -737,8 +739,52 @@ export class ViceAudioEngine {
     return RADIO_STATIONS[this.stationIndex] || RADIO_STATIONS[0];
   }
 
-  cycleRadioStation() {
-    const nextIndex = (this.stationIndex + 1) % RADIO_STATIONS.length;
+  isRadioPaused() {
+    return Boolean(this.radioPaused);
+  }
+
+  toggleRadioPlayPause() {
+    this.ensureContext();
+    const offIndex = RADIO_STATIONS.findIndex((s) => s.id === 'off');
+    const isCurrentlyOff = this.stationIndex === (offIndex >= 0 ? offIndex : RADIO_STATIONS.length - 1);
+
+    if (this.radioPaused || isCurrentlyOff) {
+      // Resume / Play
+      this.radioPaused = false;
+      if (isCurrentlyOff) {
+        const resumeIdx =
+          this.lastActiveStationIndex !== undefined && this.lastActiveStationIndex !== offIndex
+            ? this.lastActiveStationIndex
+            : 0;
+        return this.setRadioStation(resumeIdx);
+      }
+
+      const station = RADIO_STATIONS[this.stationIndex];
+      if (this.currentRadioAudio) {
+        try {
+          const p = this.currentRadioAudio.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) {}
+      } else {
+        this._startRadioPlaybackForCurrentStation();
+      }
+      return station;
+    } else {
+      // Pause
+      this.radioPaused = true;
+      if (this.currentRadioAudio) {
+        try {
+          this.currentRadioAudio.pause();
+        } catch (_) {}
+      }
+      return RADIO_STATIONS[this.stationIndex];
+    }
+  }
+
+  cycleRadioStation(direction = 1) {
+    const len = RADIO_STATIONS.length;
+    const step = typeof direction === 'number' && Number.isFinite(direction) ? direction : 1;
+    const nextIndex = ((this.stationIndex + step) % len + len) % len;
     return this.setRadioStation(nextIndex);
   }
 
@@ -755,6 +801,14 @@ export class ViceAudioEngine {
     }
 
     this.stationIndex = idx;
+    const offIndex = RADIO_STATIONS.findIndex((s) => s.id === 'off');
+    if (idx !== offIndex) {
+      this.lastActiveStationIndex = idx;
+      this.radioPaused = false;
+    } else {
+      this.radioPaused = true;
+    }
+
     const station = RADIO_STATIONS[this.stationIndex];
 
     // Play FM tuning static burst
@@ -768,11 +822,12 @@ export class ViceAudioEngine {
       this.currentRadioAudio = null;
     }
 
-    this._startRadioPlaybackForCurrentStation();
-
-    // Trigger DJ intro voiceover if station has one
-    if (station.djIntro) {
-      this.playVoice(station.djIntro, { force: true });
+    if (!this.radioPaused) {
+      this._startRadioPlaybackForCurrentStation();
+      // Trigger DJ intro voiceover if station has one
+      if (station.djIntro) {
+        this.playVoice(station.djIntro, { force: true });
+      }
     }
 
     return station;
@@ -1279,6 +1334,8 @@ export class ViceAudioEngine {
     }
 
     // 4. Warm 80s synthesized fallback groove if radio station is active & HTMLAudioElement is paused/decoding
+    if (this.radioPaused) return;
+
     const station = RADIO_STATIONS[this.stationIndex];
     const htmlRadioPlaying =
       this.currentRadioAudio &&
@@ -2424,8 +2481,23 @@ export class VFXHudAndAudioSystem {
     }
   }
 
-  cycleRadioStation() {
-    const station = this.audio.cycleRadioStation();
+  toggleRadioPlayPause() {
+    const station = this.audio.toggleRadioPlayPause();
+    const isPaused = this.audio.radioPaused;
+    if (isPaused) {
+      this.addCallout('RADIO PAUSED ⏸', 'PRESS R TO RESUME', '#ffd043');
+      this.audio.playSFX('ui_click', { volume: 0.35 });
+    } else {
+      this.addCallout(`▶ ${station.name}`, station.genre || 'NOW PLAYING', station.color || '#00f0ff');
+      this.audio.playSFX('ui_click', { volume: 0.45 });
+    }
+    this.callbacks.onToggleRadioPlayPause?.(isPaused, station);
+    return { paused: isPaused, station };
+  }
+
+  cycleRadioStation(direction = 1) {
+    const station = this.audio.cycleRadioStation(direction);
+    this.addCallout(`♪ ${station.name}`, station.genre, station.color);
     this.callbacks.onCycleRadio?.(station);
     return station;
   }
@@ -2654,11 +2726,18 @@ export class VFXHudAndAudioSystem {
         this.hudState.weaponWheelOpen = true;
         this.audio.playSFX('ui_click', { volume: 0.4 });
       } else if (e.code === 'KeyR' && !e.repeat) {
-        // Only cycle here if caller didn't disable internal R binding
+        // R toggles Play/Pause, Shift+R cycles station forward
         if (this.callbacks.handleRadioKey !== false) {
-          const st = this.cycleRadioStation();
-          this.addCallout(`♪ ${st.name}`, st.genre, st.color);
+          if (e.shiftKey) {
+            this.cycleRadioStation(1);
+          } else {
+            this.toggleRadioPlayPause();
+          }
         }
+      } else if ((e.code === 'BracketRight' || e.key === ']') && !e.repeat) {
+        this.cycleRadioStation(1);
+      } else if ((e.code === 'BracketLeft' || e.key === '[') && !e.repeat) {
+        this.cycleRadioStation(-1);
       }
     });
 
@@ -2727,10 +2806,9 @@ export class VFXHudAndAudioSystem {
         return;
       }
 
-      // Check Bottom-Right Radio Ticker Pill click
+      // Check Bottom-Right Radio Ticker Pill click -> Toggle Play/Pause
       if (this._pointInRect(x, y, this.hitRegions.radio)) {
-        const st = this.cycleRadioStation();
-        this.addCallout(`♪ ${st.name}`, st.genre, st.color);
+        this.toggleRadioPlayPause();
         return;
       }
     });
@@ -4528,7 +4606,16 @@ export class VFXHudAndAudioSystem {
 
     // 2. Compact Neon Radio Station Pill right above the District Banner
     const station = this.audio.getCurrentRadioStation();
-    const pillW = 166;
+    const isPaused = this.audio.radioPaused || station.id === 'off';
+    const radioLabel = this.audio.radioPaused
+      ? `⏸ ${station.name} (PAUSED)`
+      : `♪ ${station.name}`;
+    const radioColor = this.audio.radioPaused ? '#ffd043' : (station.color || '#00f0ff');
+
+    ctx.save();
+    ctx.font = '900 13px Impact, "Arial Black", sans-serif';
+    const textW = ctx.measureText(radioLabel).width;
+    const pillW = Math.max(166, Math.ceil(textW + 48));
     const pillH = 30;
     const pillX = rightX - pillW;
     const pillY = bottomY - 64;
@@ -4543,27 +4630,28 @@ export class VFXHudAndAudioSystem {
       pillH,
       15,
       'rgba(14, 18, 28, 0.88)',
-      '#000000',
-      3.2
+      isPaused ? '#ffd043' : '#000000',
+      isPaused ? 2.5 : 3.2
     );
 
-    // Animated equalizer bars inside pill
+    // Animated equalizer bars inside pill (flat if paused)
     for (let b = 0; b < 3; b++) {
       const bh =
-        station.id === 'off'
+        isPaused
           ? 3
           : 5 + Math.abs(Math.sin(this.elapsedTime * (8 + b * 3) + b)) * 12;
-      ctx.fillStyle = station.color || '#00f0ff';
+      ctx.fillStyle = isPaused ? '#8e99ad' : (station.color || '#00f0ff');
       ctx.fillRect(pillX + 13 + b * 5, pillY + 21 - bh, 3.5, bh);
     }
 
-    this._drawComicText(ctx, `♪ ${station.name}`, pillX + 34, pillY + 21, {
-      font: '900 15px Impact, "Arial Black", sans-serif',
-      fill: station.color || '#00f0ff',
+    this._drawComicText(ctx, radioLabel, pillX + 34, pillY + 21, {
+      font: '900 13px Impact, "Arial Black", sans-serif',
+      fill: radioColor,
       stroke: '#000000',
       strokeWidth: 4,
       align: 'left',
     });
+    ctx.restore();
 
     // 3. Compact Comic-Outlined World Chunk Sector Pill right above the Radio Pill
     const cx = typeof hs.chunkX === 'number' ? hs.chunkX : Math.round((hs.playerX || 0) / 120);

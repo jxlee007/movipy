@@ -1,3 +1,4 @@
+import { WasmCameraBridge } from './wasm_camera_bridge.js';
 import * as THREE from '../assets/vendor/three.module.js';
 
 /**
@@ -83,6 +84,8 @@ export class ViceCityWorld {
     this.camera.lookAt(80, 0, 12);
 
     // Camera Tracking State
+    this.wasmCameraBridge = new WasmCameraBridge();
+    this.wasmCameraBridge.init(0);
     this.cameraMode = 'chinatown_high'; // 'chinatown_high' | 'cinematic_angled' | 'street_chase'
     this.cameraFocus = new THREE.Vector3(80, 0, 12);
     this.cameraLookAhead = new THREE.Vector3(0, 0, 0);
@@ -92,6 +95,10 @@ export class ViceCityWorld {
     this.currentZoomHeight = 26.0;
     this.currentDriftRoll = 0.0;
     this.currentHeadingYaw = 0.0;
+    this.lastVehicleHeading = -0.50;
+    this.userZoomOffset = 0.0;
+    this.aimTransition = 0.0;
+    this.vehicleHeightOffset = 0.0;
 
     // World Collections for Physics, AI & Gameplay
     this.buildingColliders = [];
@@ -180,6 +187,7 @@ export class ViceCityWorld {
 
     // Apply initial Time of Day
     this.setTimeOfDay(this.timeOfDay);
+    this.wasmCameraBridge.registerBuildings(this.buildingColliders);
   }
 
   // Static & instance helper exposure
@@ -5340,19 +5348,108 @@ export class ViceCityWorld {
   setCameraMode(mode) {
     if (['chinatown_high', 'cinematic_angled', 'street_chase'].includes(mode)) {
       this.cameraMode = mode;
+      const mIdx = mode === 'chinatown_high' ? 0 : mode === 'cinematic_angled' ? 1 : 2;
+      this.wasmCameraBridge.setMode(mIdx);
     }
     return this.cameraMode;
   }
 
   cycleCameraMode() {
-    const modes = ['chinatown_high', 'cinematic_angled', 'street_chase'];
-    const idx = (modes.indexOf(this.cameraMode) + 1) % modes.length;
-    this.cameraMode = modes[idx];
+    this.cameraMode = this.wasmCameraBridge.cycleMode();
     return this.cameraMode;
   }
 
   addCameraShake(intensity = 0.5) {
-    this.cameraShakeAmount = Math.min(2.5, this.cameraShakeAmount + Number(intensity || 0));
+    this.wasmCameraBridge.addTrauma(Number(intensity || 0));
+  }
+
+  adjustCameraZoom(delta) {
+    this.wasmCameraBridge.adjustZoom(delta);
+    this.userZoomOffset = this.wasmCameraBridge.userZoomOffset;
+    return this.userZoomOffset;
+  }
+
+  _raycastBuildingAABB(origin, dirX, dirY, dirZ, maxDist, b) {
+    let tmin = 0.0;
+    let tmax = maxDist;
+
+    if (Math.abs(dirX) > 1e-5) {
+      let t1 = (b.minX - origin.x) / dirX;
+      let t2 = (b.maxX - origin.x) / dirX;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      tmin = Math.max(tmin, t1);
+      tmax = Math.min(tmax, t2);
+      if (tmin > tmax) return null;
+    } else if (origin.x < b.minX || origin.x > b.maxX) {
+      return null;
+    }
+
+    const bHeight = b.height || 22.0;
+    if (Math.abs(dirY) > 1e-5) {
+      let t1 = (0.0 - origin.y) / dirY;
+      let t2 = (bHeight - origin.y) / dirY;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      tmin = Math.max(tmin, t1);
+      tmax = Math.min(tmax, t2);
+      if (tmin > tmax) return null;
+    } else if (origin.y < 0.0 || origin.y > bHeight) {
+      return null;
+    }
+
+    if (Math.abs(dirZ) > 1e-5) {
+      let t1 = (b.minZ - origin.z) / dirZ;
+      let t2 = (b.maxZ - origin.z) / dirZ;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      tmin = Math.max(tmin, t1);
+      tmax = Math.min(tmax, t2);
+      if (tmin > tmax) return null;
+    } else if (origin.z < b.minZ || origin.z > b.maxZ) {
+      return null;
+    }
+
+    return tmin > 0.3 ? tmin : null;
+  }
+
+  _resolveCameraOcclusion(focus, desiredX, desiredY, desiredZ, maxDist) {
+    let dirX = desiredX - focus.x;
+    let dirY = desiredY - focus.y;
+    let dirZ = desiredZ - focus.z;
+    const len = Math.hypot(dirX, dirY, dirZ);
+    if (len < 0.001) return { x: desiredX, y: desiredY, z: desiredZ };
+
+    const invLen = 1.0 / len;
+    dirX *= invLen;
+    dirY *= invLen;
+    dirZ *= invLen;
+
+    let nearestHit = len;
+    const colliders = this.buildingColliders;
+    let checks = 0;
+
+    for (let i = 0; i < colliders.length && checks < 32; i++) {
+      const b = colliders[i];
+      const bCenterX = (b.minX + b.maxX) * 0.5;
+      const bCenterZ = (b.minZ + b.maxZ) * 0.5;
+      const distSq = (bCenterX - focus.x) ** 2 + (bCenterZ - focus.z) ** 2;
+      if (distSq > (len + 35.0) ** 2) continue;
+
+      checks++;
+      const hitDist = this._raycastBuildingAABB(focus, dirX, dirY, dirZ, nearestHit, b);
+      if (hitDist !== null && hitDist < nearestHit) {
+        nearestHit = hitDist;
+      }
+    }
+
+    if (nearestHit < len) {
+      const clampedDist = Math.max(2.2, nearestHit - 0.45);
+      const scale = clampedDist / len;
+      return {
+        x: focus.x + (desiredX - focus.x) * scale,
+        y: focus.y + (desiredY - focus.y) * scale,
+        z: focus.z + (desiredZ - focus.z) * scale,
+      };
+    }
+    return { x: desiredX, y: desiredY, z: desiredZ };
   }
 
   // ============================================================================
@@ -5362,126 +5459,21 @@ export class ViceCityWorld {
   updateCamera(dt, targetState = {}) {
     const clampedDt = Math.min(0.1, Math.max(0.001, dt || 0.016));
 
-    // Extract target position & velocity safely
-    const pos = targetState.position || this.cameraFocus;
-    const tx = pos.x !== undefined ? pos.x : 80;
-    const ty = pos.y !== undefined ? pos.y : 0;
-    const tz = pos.z !== undefined ? pos.z : 12;
+    // Delegate camera calculation entirely to SSOT C++ WASM bridge
+    const cam = this.wasmCameraBridge.update(clampedDt, targetState);
 
-    const vel = targetState.velocity || { x: 0, y: 0, z: 0 };
-    const vx = vel.x || 0;
-    const vz = vel.z || 0;
-    const speed = Math.hypot(vx, vz);
+    this.cameraFocus.set(cam.target.x, cam.target.y, cam.target.z);
+    this.cameraCurrentPos.set(cam.eye.x, cam.eye.y, cam.eye.z);
 
-    const isCombat = Boolean(targetState.isCombat);
-    const driftFactor = Number(targetState.driftFactor || 0);
-    const heading = targetState.heading !== undefined ? targetState.heading : Math.atan2(vx, vz);
-
-    // 1. Velocity Look-Ahead Pan (pans ahead in driving direction up to 6.0m)
-    const maxLookAhead = 6.0;
-    const desiredLookX = (vx / Math.max(12, speed)) * Math.min(maxLookAhead, speed * 0.26);
-    const desiredLookZ = (vz / Math.max(12, speed)) * Math.min(maxLookAhead, speed * 0.26);
-
-    this.cameraLookAhead.x = THREE.MathUtils.lerp(this.cameraLookAhead.x, desiredLookX, clampedDt * 4.2);
-    this.cameraLookAhead.z = THREE.MathUtils.lerp(this.cameraLookAhead.z, desiredLookZ, clampedDt * 4.2);
-
-    if (Math.hypot(tx - this.cameraFocus.x, tz - this.cameraFocus.z) > 95.0) {
-      this.cameraFocus.set(tx + this.cameraLookAhead.x, ty + 0.8, tz + this.cameraLookAhead.z);
-    } else {
-      this.cameraFocus.x = THREE.MathUtils.lerp(this.cameraFocus.x, tx + this.cameraLookAhead.x, clampedDt * 7.5);
-      this.cameraFocus.y = THREE.MathUtils.lerp(this.cameraFocus.y, ty + 0.8, clampedDt * 7.5);
-      this.cameraFocus.z = THREE.MathUtils.lerp(this.cameraFocus.z, tz + this.cameraLookAhead.z, clampedDt * 7.5);
+    this.camera.position.set(cam.eye.x, cam.eye.y, cam.eye.z);
+    this.camera.lookAt(cam.target.x, cam.target.y, cam.target.z);
+    if (cam.roll) {
+      this.camera.rotation.z += cam.roll;
     }
-
-    // 2. Dynamic Height Zoom (Combat ~22m, Standard ~25m, High-Speed Driving ~32-36m)
-    let targetHeight = 25.0;
-    let zBackOffset = 12.8; // ~63 deg oblique Grand Theft Argon pitch!
-
-    if (this.cameraMode === 'chinatown_high') {
-      if (isCombat && speed < 5) {
-        targetHeight = 21.5;
-        zBackOffset = 11.2;
-      } else {
-        targetHeight = THREE.MathUtils.clamp(24.5 + speed * 0.36, 24.5, 35.5);
-        zBackOffset = targetHeight * 0.52; // ~62.5° high-angle Grand Theft Argon oblique pitch!
-      }
-    } else if (this.cameraMode === 'cinematic_angled') {
-      targetHeight = THREE.MathUtils.clamp(19.0 + speed * 0.30, 18.0, 28.0);
-      zBackOffset = targetHeight * 0.76; // ~52° angled view
-    } else if (this.cameraMode === 'street_chase') {
-      targetHeight = THREE.MathUtils.clamp(8.5 + speed * 0.14, 8.0, 13.5);
-      zBackOffset = targetHeight * 1.45;
+    if (cam.fovy && Math.abs(this.camera.fov - cam.fovy) > 0.1) {
+      this.camera.fov = cam.fovy;
+      this.camera.updateProjectionMatrix();
     }
-
-    // Flight & Stunt Air Follow: smoothly expand camera height & pullback when airborne or piloting aircraft
-    const altitude = Math.max(0, Number(targetState.position?.y || 0));
-    const isAircraft = Boolean(targetState.isAircraft);
-    if (isAircraft || altitude > 1.8) {
-      targetHeight += Math.min(26, altitude * 0.95);
-      zBackOffset += Math.min(18, altitude * 0.55);
-    }
-
-    this.currentZoomHeight = THREE.MathUtils.lerp(this.currentZoomHeight, targetHeight, clampedDt * 4.5);
-
-    // 3. Oblique Grand Theft Argon Diagonal Yaw (-0.50 rad = ~29° diagonal street orientation!)
-    // With desiredYaw ≈ -0.50, camOffsetX = -sin(-0.50) * zBackOffset = +0.48 * zBackOffset (Southeast of target),
-    // looking Northwest (-X, -Z) so the West-side Art Deco facades & Argon Gas '86 canopy are in full 3D view
-    // and the camera NEVER sits over the West-side building roofs!
-    const baseObliqueYaw =
-      this.cameraYawOverride !== undefined ? this.cameraYawOverride : -0.50;
-    let desiredYaw = baseObliqueYaw;
-    if (this.cameraMode === 'street_chase' && speed > 1.5) {
-      desiredYaw = heading;
-    } else {
-      desiredYaw =
-        baseObliqueYaw +
-        THREE.MathUtils.clamp(-vx * 0.007 + driftFactor * 0.12, -0.18, 0.18);
-    }
-    this.currentHeadingYaw = THREE.MathUtils.lerp(this.currentHeadingYaw, desiredYaw, clampedDt * 4.5);
-
-    const camOffsetX = -Math.sin(this.currentHeadingYaw) * zBackOffset;
-    const camOffsetZ = Math.cos(this.currentHeadingYaw) * zBackOffset;
-
-    const desiredCamX = this.cameraFocus.x + camOffsetX;
-    const desiredCamY = this.cameraFocus.y + this.currentZoomHeight;
-    const desiredCamZ = this.cameraFocus.z + camOffsetZ;
-
-    if (Math.hypot(desiredCamX - this.cameraCurrentPos.x, desiredCamZ - this.cameraCurrentPos.z) > 95.0) {
-      this.currentZoomHeight = targetHeight;
-      this.cameraCurrentPos.set(desiredCamX, this.cameraFocus.y + targetHeight, desiredCamZ);
-    } else {
-      this.cameraCurrentPos.x = THREE.MathUtils.lerp(this.cameraCurrentPos.x, desiredCamX, clampedDt * 8.5);
-      this.cameraCurrentPos.y = THREE.MathUtils.lerp(this.cameraCurrentPos.y, desiredCamY, clampedDt * 8.5);
-      this.cameraCurrentPos.z = THREE.MathUtils.lerp(this.cameraCurrentPos.z, desiredCamZ, clampedDt * 8.5);
-    }
-
-    // 4. Trauma Camera Shake (Explosions, Cop Takedowns, Collisions)
-    let shakeX = 0;
-    let shakeY = 0;
-    let shakeZ = 0;
-    if (this.cameraShakeAmount > 0.005) {
-      this.cameraShakeTime += clampedDt * 38.0;
-      const s = this.cameraShakeAmount;
-      shakeX = Math.sin(this.cameraShakeTime * 1.7) * s * 0.85;
-      shakeY = Math.cos(this.cameraShakeTime * 2.3) * s * 0.55;
-      shakeZ = Math.sin(this.cameraShakeTime * 2.9) * s * 0.85;
-      this.cameraShakeAmount = Math.max(0, this.cameraShakeAmount - clampedDt * 2.6);
-    }
-
-    this.camera.position.set(
-      this.cameraCurrentPos.x + shakeX,
-      this.cameraCurrentPos.y + shakeY,
-      this.cameraCurrentPos.z + shakeZ
-    );
-    this.camera.lookAt(this.cameraFocus.x, this.cameraFocus.y, this.cameraFocus.z);
-
-    // Apply subtle high-speed drift roll
-    this.currentDriftRoll = THREE.MathUtils.lerp(
-      this.currentDriftRoll,
-      THREE.MathUtils.clamp(driftFactor * 0.045, -0.06, 0.06),
-      clampedDt * 6.0
-    );
-    this.camera.rotation.z += this.currentDriftRoll;
 
     // Keep Sky Dome, Infinite Ocean Water Plane & Rain centered on CameraFocus, and snap Sun Shadow Frustum
     this.skyDome.position.set(this.cameraFocus.x, 0, this.cameraFocus.z);

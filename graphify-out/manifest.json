@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "native_engine/include/camera_system.h": {
-    "mtime": 1792935327.181209,
-    "seen": 1792954890.8765059,
-    "ast_hash": "59eff40b4e30fcc64da3bc817dcdef17",
+    "mtime": 1792998331.1277442,
+    "seen": 1792998855.9070873,
+    "ast_hash": "61c1a461474a6c136b8cc24ec399104b",
     "semantic_hash": ""
   },
   "native_engine/include/combat_system.h": {
@@ -18,15 +18,15 @@
     "semantic_hash": ""
   },
   "native_engine/include/economy_system.h": {
-    "mtime": 1792930597.436841,
-    "seen": 1792954890.8765059,
-    "ast_hash": "09b246d719c1880e4658bbd7f5b49a92",
+    "mtime": 1792999868.0539873,
+    "seen": 1793000224.3436859,
+    "ast_hash": "f62fc8c451548a3d17b9551309af6edd",
     "semantic_hash": ""
   },
   "native_engine/include/engine_types.h": {
-    "mtime": 1792954542.7059155,
-    "seen": 1792954890.8765059,
-    "ast_hash": "231c318b168555af37bb1c86715bd233",
+    "mtime": 1792999777.0826333,
+    "seen": 1793000224.3436964,
+    "ast_hash": "276a3813de925fb32a1f6de735464312",
     "semantic_hash": ""
   },
   "native_engine/include/mission_system.h": {
@@ -42,9 +42,9 @@
     "semantic_hash": ""
   },
   "native_engine/include/ui_system.h": {
-    "mtime": 1792948308.4626994,
-    "seen": 1792954890.8765059,
-    "ast_hash": "0e9d662a74a1121fcbff59028881d2ef",
+    "mtime": 1792996032.2540965,
+    "seen": 1792997395.55219,
+    "ast_hash": "32de0a6281287d1e56028469d7c5859a",
     "semantic_hash": ""
   },
   "native_engine/include/vehicle_system.h": {
@@ -72,9 +72,9 @@
     "semantic_hash": ""
   },
   "native_engine/src/camera_system.cpp": {
-    "mtime": 1792948435.9738488,
-    "seen": 1792954890.8765059,
-    "ast_hash": "32201acf5617ecffe3314a1bdb83814f",
+    "mtime": 1792998384.9193022,
+    "seen": 1792998855.9071455,
+    "ast_hash": "f1d415082261cffe16270fa5017c649c",
     "semantic_hash": ""
   },
   "native_engine/src/combat_system.cpp": {
@@ -84,21 +84,21 @@
     "semantic_hash": ""
   },
   "native_engine/src/economy_system.cpp": {
-    "mtime": 1792930606.4025698,
-    "seen": 1792954890.8765059,
-    "ast_hash": "41a2d566f0f4955878dea9d90af5a3ca",
+    "mtime": 1792999887.031755,
+    "seen": 1793000224.3438082,
+    "ast_hash": "965201241fe3e95f64cc68604bb32c3e",
     "semantic_hash": ""
   },
   "native_engine/src/main.cpp": {
-    "mtime": 1792954701.6006887,
-    "seen": 1792954890.8765059,
-    "ast_hash": "7a68d882d97b23593f4b72c61ab29e8a",
+    "mtime": 1792998705.5051675,
+    "seen": 1792998855.9071631,
+    "ast_hash": "a754cfbe1acc6a11a388bd228d1bbd43",
     "semantic_hash": ""
   },
   "native_engine/src/mission_system.cpp": {
-    "mtime": 1792930527.060769,
-    "seen": 1792954890.8765059,
-    "ast_hash": "c555abb16b3906ed4bc05233c9ebe48a",
+    "mtime": 1792999812.758903,
+    "seen": 1793000224.3438346,
+    "ast_hash": "3353281a771da9f3b84dd4b3f9c7a7c2",
     "semantic_hash": ""
   },
   "native_engine/src/save_system.cpp": {
@@ -108,15 +108,15 @@
     "semantic_hash": ""
   },
   "native_engine/src/ui_system.cpp": {
-    "mtime": 1792954717.9115841,
-    "seen": 1792954890.8765059,
-    "ast_hash": "b0119143d07a9dcbb5ac69d66021fd74",
+    "mtime": 1792996159.2699957,
+    "seen": 1792997395.5522332,
+    "ast_hash": "bee4606c15defc54693f58e43bda28b6",
     "semantic_hash": ""
   },
   "native_engine/src/vehicle_system.cpp": {
-    "mtime": 1792930503.4767392,
-    "seen": 1792954890.8765059,
-    "ast_hash": "992d865b8c389f0840d489121dc0e174",
+    "mtime": 1792999831.9645543,
+    "seen": 1793000224.3438628,
+    "ast_hash": "bfe884f8913a23b1b005223a4205123a",
     "semantic_hash": ""
   },
   "native_engine/src/world_proc_gen.cpp": {
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "web_play/bundle.js": {
-    "mtime": 1792934504.1944227,
-    "seen": 1792954890.8765059,
-    "ast_hash": "94bc5e3cf2965501c6c6c427b83517e6",
+    "mtime": 1793000059.5191202,
+    "seen": 1793000224.3439455,
+    "ast_hash": "c1bdc6ab6c20ea13a543ef5536a133b4",
     "semantic_hash": ""
   },
   "web_play/package.json": {
@@ -168,9 +168,9 @@
     "semantic_hash": ""
   },
   "web_play/server.js": {
-    "mtime": 1792934557.0647905,
-    "seen": 1792954890.8765059,
-    "ast_hash": "1c2ac6d7e37f115f7eecde9a6525c1d4",
+    "mtime": 1792988829.9972365,
+    "seen": 1792991603.078176,
+    "ast_hash": "4a1ae8ca2886d42213375238f73c8906",
     "semantic_hash": ""
   },
   "web_play/src/combat_weapons_targeting.js": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "web_play/src/main.js": {
-    "mtime": 1792934503.6328423,
-    "seen": 1792954890.8765059,
-    "ast_hash": "3c745cb189ccc0d64a7ffdd3d1eabf44",
+    "mtime": 1792997219.3790681,
+    "seen": 1792997395.5522795,
+    "ast_hash": "90dfbcd3a0ebf9cb985ca224def93a04",
     "semantic_hash": ""
   },
   "web_play/src/minigames_pda_economy.js": {
@@ -198,27 +198,27 @@
     "semantic_hash": ""
   },
   "web_play/src/vfx_hud_audio.js": {
-    "mtime": 1792934503.667123,
-    "seen": 1792954890.8765059,
-    "ast_hash": "672c3a546977042a46847056a5a2bd4c",
+    "mtime": 1792991139.412537,
+    "seen": 1792991603.0782516,
+    "ast_hash": "b9a710e1fddb315cfdfe000e127f5f02",
     "semantic_hash": ""
   },
   "web_play/src/world_cel_camera.js": {
-    "mtime": 1792934503.6840713,
-    "seen": 1792954890.8765059,
-    "ast_hash": "8547a00ff0d4bc4a209dd5438fd316f6",
+    "mtime": 1792998564.7402022,
+    "seen": 1792998855.9072516,
+    "ast_hash": "a807bdaae40220064bedf605b9578907",
     "semantic_hash": ""
   },
   ".agents/agents/camera_ui/agent.md": {
-    "mtime": 1792953065.0033734,
-    "seen": 1792954890.8765059,
-    "ast_hash": "9e3dfb4bdf3d962b3f328556db9ec9e4",
+    "mtime": 1792998328.13964,
+    "seen": 1792998855.9072554,
+    "ast_hash": "c39716237bb46cefdbf6601bcb52c4d2",
     "semantic_hash": ""
   },
   ".agents/agents/save_load/agent.md": {
-    "mtime": 1792953152.735901,
-    "seen": 1792954890.8765059,
-    "ast_hash": "57f5aa97bf607c1f96f6e4b9a108bbff",
+    "mtime": 1792998455.878781,
+    "seen": 1792998855.907259,
+    "ast_hash": "0cb4d7adae59d94c257fcc31a955ed0e",
     "semantic_hash": ""
   },
   "GTA India/.agents/prototype/11_performance_tester.md": {
@@ -258,9 +258,9 @@
     "semantic_hash": ""
   },
   "GTA India/index.html": {
-    "mtime": 1792945617.1662102,
-    "seen": 1792954890.8765059,
-    "ast_hash": "21b76e02adbed54029ba3aca3a7e6909",
+    "mtime": 1792991290.676225,
+    "seen": 1792991603.0783556,
+    "ast_hash": "436567b97607f5d211fcd77c511c54e4",
     "semantic_hash": ""
   },
   "GTA India/inspo assets/lucrative locations gta SA.txt": {
@@ -300,9 +300,9 @@
     "semantic_hash": ""
   },
   "native_engine/shell_minimal.html": {
-    "mtime": 1792930666.5525095,
-    "seen": 1792954890.8765059,
-    "ast_hash": "b7fe94282588a5b3e7da524e0b470459",
+    "mtime": 1792996399.840826,
+    "seen": 1792997395.5523667,
+    "ast_hash": "08b20d307347c229362aeb923155f871",
     "semantic_hash": ""
   },
   "web_play/README.md": {
@@ -627,6 +627,54 @@
     "mtime": 1790690207.958691,
     "seen": 1792954890.8765059,
     "ast_hash": "522ae035dc5ecf669a4d00a565fbae87",
+    "semantic_hash": ""
+  },
+  "GTA India/new refs.txt": {
+    "mtime": 1792993049.3552706,
+    "seen": 1792997395.5523431,
+    "ast_hash": "b8495a263429da34d0ba25dba78fb5aa",
+    "semantic_hash": ""
+  },
+  "GTA India/old pda design.txt": {
+    "mtime": 1792992763.3230474,
+    "seen": 1792997395.5523474,
+    "ast_hash": "4c07e1ec9e0165b3fb8527f7cdfed3eb",
+    "semantic_hash": ""
+  },
+  "native_engine/src/camera_wasm_api.cpp": {
+    "mtime": 1792998399.9739075,
+    "seen": 1792998855.9071498,
+    "ast_hash": "8a2fc353f03a3c3ce45c36c9d31792da",
+    "semantic_hash": ""
+  },
+  "native_engine/src/vehicle_wasm_api.cpp": {
+    "mtime": 1792998658.725183,
+    "seen": 1792998855.9071844,
+    "ast_hash": "aea26be7d878b4151b091d04fe6fdcc6",
+    "semantic_hash": ""
+  },
+  "web_play/src/wasm_camera_bridge.js": {
+    "mtime": 1793000001.3278265,
+    "seen": 1793000224.3440216,
+    "ast_hash": "5f863a7b2f512eabab4bbb828d7b7874",
+    "semantic_hash": ""
+  },
+  "native_engine/src/ai_mission_wasm_api.cpp": {
+    "mtime": 1792999847.5656643,
+    "seen": 1793000224.3437612,
+    "ast_hash": "eca50d1e0f655a9a1214fd0b7cb33d3e",
+    "semantic_hash": ""
+  },
+  "native_engine/src/economy_wasm_api.cpp": {
+    "mtime": 1792999901.767255,
+    "seen": 1793000224.3438168,
+    "ast_hash": "49123fd22f9801bb070a3b8c8d89dc5b",
+    "semantic_hash": ""
+  },
+  "web_play/src/wasm_engine_bridge.js": {
+    "mtime": 1792999978.5628772,
+    "seen": 1793000224.3440294,
+    "ast_hash": "d0926f893b353911fc459fd8fe3a62dc",
     "semantic_hash": ""
   }
 }

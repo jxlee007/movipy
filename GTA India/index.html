@@ -215,6 +215,28 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #BC1818;
     }
+
+    /* GTA Radio HUD Visualizer */
+    #radio-widget {
+      border: 3px solid #000;
+      box-shadow: 5px 5px 0px #000;
+    }
+    #radio-widget.playing .eq-bar:nth-child(1) {
+      animation: eqBounce 0.42s ease-in-out infinite alternate;
+    }
+    #radio-widget.playing .eq-bar:nth-child(2) {
+      animation: eqBounce 0.32s ease-in-out infinite alternate 0.08s;
+    }
+    #radio-widget.playing .eq-bar:nth-child(3) {
+      animation: eqBounce 0.48s ease-in-out infinite alternate 0.16s;
+    }
+    #radio-widget.playing .eq-bar:nth-child(4) {
+      animation: eqBounce 0.38s ease-in-out infinite alternate 0.12s;
+    }
+    @keyframes eqBounce {
+      0% { height: 2px; }
+      100% { height: 13px; }
+    }
   </style>
 </head>
 
@@ -509,6 +531,72 @@
   </div>
 
 
+
+
+
+
+  <!-- ========================================================================
+       GTA RADIO HUD WIDGET (Fixed Bottom-Right)
+       ======================================================================== -->
+  <div id="radio-widget" class="fixed bottom-4 right-4 z-40 bg-zinc-950/95 border-3 border-black p-3 shadow-[6px_6px_0px_#000] w-72 sm:w-80 backdrop-blur-md transition-all duration-200">
+    <!-- Top Header / Station Display -->
+    <div class="flex items-center justify-between pb-2 mb-2 border-b-2 border-zinc-800">
+      <div class="flex items-center gap-2 overflow-hidden">
+        <span class="text-base select-none">📻</span>
+        <div class="truncate">
+          <div id="radio-station-name" class="font-display font-black text-xs text-smog-gold uppercase tracking-wider truncate">
+            RADIO MIRCHI 98.3 FM
+          </div>
+          <div id="radio-genre" class="text-[9px] font-mono text-zinc-400 uppercase font-bold">
+            DESI SYNTH-POP
+          </div>
+        </div>
+      </div>
+      
+      <!-- Minimize & Equalizer -->
+      <div class="flex items-center gap-2">
+        <!-- Visualizer Equalizer -->
+        <div class="flex items-end gap-0.5 h-3.5 w-6 px-0.5 py-0.5 bg-black border border-zinc-800" id="radio-eq" title="Audio Visualizer">
+          <span class="eq-bar w-1 bg-smog-gold h-1"></span>
+          <span class="eq-bar w-1 bg-smog-gold h-2"></span>
+          <span class="eq-bar w-1 bg-smog-gold h-1"></span>
+          <span class="eq-bar w-1 bg-smog-gold h-3"></span>
+        </div>
+        <!-- Collapse Button -->
+        <button onclick="toggleRadioCollapse()" id="radio-toggle-btn" class="text-zinc-400 hover:text-white font-mono font-bold text-xs px-1 border border-zinc-800 hover:border-zinc-500" title="Minimize / Expand">
+          −
+        </button>
+      </div>
+    </div>
+
+    <!-- Radio Controls Bar (Collapsible Body) -->
+    <div id="radio-body" class="space-y-2">
+      <!-- Playback Controls -->
+      <div class="flex items-center justify-between gap-1 font-mono">
+        <button onclick="prevStation()" class="btn-gta text-[10px] px-2 py-1.5 bg-zinc-900 border-zinc-700 text-zinc-300 hover:text-black hover:border-black" title="Previous Station [">
+          ⏮
+        </button>
+
+        <button onclick="toggleRadioPlay()" id="radio-play-btn" class="btn-gta flex-grow text-xs py-1.5 bg-smog-gold text-black border-black hover:bg-white hover:text-black font-black" title="Toggle Play/Pause (Shortcut: R)">
+          ▶ PLAY [R]
+        </button>
+
+        <button onclick="nextStation()" class="btn-gta text-[10px] px-2 py-1.5 bg-zinc-900 border-zinc-700 text-zinc-300 hover:text-black hover:border-black" title="Next Station ]">
+          ⏭
+        </button>
+
+        <button onclick="toggleRadioMute()" id="radio-mute-btn" class="btn-gta text-xs px-2 py-1.5 bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-black hover:border-black" title="Mute/Unmute">
+          🔊
+        </button>
+      </div>
+
+      <!-- Station Status & Hint -->
+      <div class="flex items-center justify-between text-[9px] font-mono text-zinc-500 px-0.5">
+        <span id="radio-status" class="text-zinc-500 font-bold uppercase">⏸ PAUSED</span>
+        <span class="text-zinc-400">SHORTCUT: <kbd class="text-smog-gold font-bold">R</kbd> • <kbd class="text-zinc-300">[</kbd> <kbd class="text-zinc-300">]</kbd></span>
+      </div>
+    </div>
+  </div>
 
 
 
@@ -1446,20 +1534,6 @@
       }
     }
 
-    // Keyboard Shortcuts (Esc closes modal, Enter continues)
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closeModal();
-        hideMissionPassedModal();
-      }
-      if (e.key === 'Enter') {
-        const overlay = document.getElementById('mission-passed-overlay');
-        if (overlay.style.display === 'block') {
-          hideMissionPassedModal();
-        }
-      }
-    });
-
     // Close modal on outer click
     document.getElementById('asset-modal').addEventListener('click', (e) => {
       if (e.target.id === 'asset-modal') closeModal();
@@ -1501,11 +1575,448 @@
       parent.addEventListener('mouseleave', () => scrambleTo(originalText));
     }
 
+
+    // ==========================================================================
+    // 8. GTA RADIO PLAYER & PROCEDURAL WEB AUDIO SYNTHESIZER
+    // ==========================================================================
+    const RADIO_STATIONS = [
+      {
+        id: 'mirchi',
+        name: 'RADIO MIRCHI 98.3 FM',
+        genre: 'DESI SYNTH-POP / DISCO',
+        bpm: 126
+      },
+      {
+        id: 'vrock',
+        name: 'V-ROCK BHARAT 106.6',
+        genre: '80S HEAVY METAL / DESI ROCK',
+        bpm: 138
+      },
+      {
+        id: 'desibeats',
+        name: 'DESI BEATS 104.2 FM',
+        genre: 'URBAN 808 & DHOLAK GROOVE',
+        bpm: 96
+      },
+      {
+        id: 'acpd',
+        name: 'ACPD DISPATCH SCANNER',
+        genre: 'POLICE FREQUENCY 91.1 MHZ',
+        bpm: 76
+      }
+    ];
+
+    let currentRadioIndex = 0;
+    let isRadioPlaying = false;
+    let isRadioMuted = false;
+    let radioMasterGain = null;
+    let radioSchedulerTimer = null;
+    let radioCurrentStep = 0;
+    let radioNextStepTime = 0;
+    let distortionCurve = null;
+
+    function getRadioMasterGain() {
+      const ctx = getAudioContext();
+      if (!radioMasterGain) {
+        radioMasterGain = ctx.createGain();
+        radioMasterGain.gain.setValueAtTime(isRadioMuted ? 0 : 0.35, ctx.currentTime);
+        radioMasterGain.connect(ctx.destination);
+      }
+      return radioMasterGain;
+    }
+
+    // GTA Radio Tuning Static White Noise Burst
+    function playTuningStatic() {
+      if (isRadioMuted) return;
+      try {
+        const ctx = getAudioContext();
+        const bufferSize = ctx.sampleRate * 0.15;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(2800, ctx.currentTime);
+        filter.frequency.linearRampToValueAtTime(1000, ctx.currentTime + 0.15);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.3, ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start();
+      } catch (e) {}
+    }
+
+    // Helper: Distorted waveshaper curve for rock guitar
+    function getDistortionCurve() {
+      if (distortionCurve) return distortionCurve;
+      const k = 45;
+      const n_samples = 44100;
+      const curve = new Float32Array(n_samples);
+      const deg = Math.PI / 180;
+      for (let i = 0; i < n_samples; ++i) {
+        const x = (i * 2) / n_samples - 1;
+        curve[i] = ((3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x));
+      }
+      distortionCurve = curve;
+      return curve;
+    }
+
+    // Drum & Instrument Synthesizers
+    function playKick(time) {
+      const ctx = getAudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(140, time);
+      osc.frequency.exponentialRampToValueAtTime(32, time + 0.12);
+      gain.gain.setValueAtTime(0.7, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+      osc.connect(gain);
+      gain.connect(getRadioMasterGain());
+      osc.start(time);
+      osc.stop(time + 0.15);
+    }
+
+    function playSnare(time, isRock = false) {
+      const ctx = getAudioContext();
+      // Noise component
+      const bufferSize = ctx.sampleRate * 0.14;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = isRock ? 'highpass' : 'bandpass';
+      filter.frequency.setValueAtTime(isRock ? 1200 : 2200, time);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.35, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + (isRock ? 0.18 : 0.13));
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(getRadioMasterGain());
+      noise.start(time);
+
+      // Body tone
+      const osc = ctx.createOscillator();
+      const oscGain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(isRock ? 220 : 180, time);
+      osc.frequency.exponentialRampToValueAtTime(60, time + 0.08);
+      oscGain.gain.setValueAtTime(0.4, time);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, time + 0.09);
+      osc.connect(oscGain);
+      oscGain.connect(getRadioMasterGain());
+      osc.start(time);
+      osc.stop(time + 0.1);
+    }
+
+    function playHiHat(time, isOpen = false) {
+      const ctx = getAudioContext();
+      const dur = isOpen ? 0.14 : 0.04;
+      const bufferSize = ctx.sampleRate * dur;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.setValueAtTime(8000, time);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(isOpen ? 0.22 : 0.14, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(getRadioMasterGain());
+      noise.start(time);
+    }
+
+    function playSynthTone(time, freq, dur, wave = 'sawtooth', cutoff = 1600, vol = 0.22) {
+      const ctx = getAudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freq, time);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(cutoff, time);
+      filter.frequency.exponentialRampToValueAtTime(cutoff * 0.4, time + dur);
+      gain.gain.setValueAtTime(0.001, time);
+      gain.gain.linearRampToValueAtTime(vol, time + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(getRadioMasterGain());
+      osc.start(time);
+      osc.stop(time + dur + 0.05);
+    }
+
+    function playDistortedRockNote(time, freq, dur) {
+      const ctx = getAudioContext();
+      const osc = ctx.createOscillator();
+      const shaper = ctx.createWaveShaper();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, time);
+      shaper.curve = getDistortionCurve();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(2200, time);
+      gain.gain.setValueAtTime(0.18, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+      osc.connect(shaper);
+      shaper.connect(filter);
+      filter.connect(gain);
+      gain.connect(getRadioMasterGain());
+      osc.start(time);
+      osc.stop(time + dur + 0.02);
+    }
+
+    function play808Bass(time, freq, dur) {
+      const ctx = getAudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * 1.2, time);
+      osc.frequency.exponentialRampToValueAtTime(freq, time + 0.04);
+      gain.gain.setValueAtTime(0.5, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+      osc.connect(gain);
+      gain.connect(getRadioMasterGain());
+      osc.start(time);
+      osc.stop(time + dur);
+    }
+
+    // Step Sequencer Logic for the 4 Stations
+    function scheduleRadioStep(station, step, time) {
+      // 1. Radio Mirchi 98.3 (Bollywood Synth-Pop / 126 BPM)
+      if (station.id === 'mirchi') {
+        if (step === 0 || step === 4 || step === 8 || step === 12) playKick(time);
+        if (step === 4 || step === 12) playSnare(time);
+        if (step % 2 === 1) playHiHat(time, step === 14);
+
+        // Desi Pentatonic Bass arpeggio (C2, Eb2, G2, Bb2)
+        const bassNotes = [65.41, 77.78, 98.00, 116.54];
+        const bFreq = bassNotes[(step % 4)];
+        if (step % 2 === 0) playSynthTone(time, bFreq, 0.12, 'sawtooth', 850, 0.28);
+
+        // Catchy Lead Melody Hook (Indian Dorian Scale)
+        const leadPattern = [
+          261.63, 0, 311.13, 0,  392.00, 0, 466.16, 523.25,
+          466.16, 0, 392.00, 0,  349.23, 311.13, 293.66, 261.63
+        ];
+        const mFreq = leadPattern[step];
+        if (mFreq > 0) playSynthTone(time, mFreq, 0.16, 'sawtooth', 2200, 0.22);
+      }
+
+      // 2. V-Rock Bharat (80s Heavy Metal / 138 BPM)
+      else if (station.id === 'vrock') {
+        if (step === 0 || step === 3 || step === 8 || step === 10) playKick(time);
+        if (step === 4 || step === 12) playSnare(time, true);
+        playHiHat(time, step % 4 === 2);
+
+        // Heavy Distorted Power Chord Riff (E2 - G2 - A2 - Bb2 - B2)
+        const riffScale = [82.41, 82.41, 98.00, 82.41, 110.00, 82.41, 116.54, 123.47];
+        const rFreq = riffScale[step % 8];
+        playDistortedRockNote(time, rFreq, 0.11);
+        if (step === 0 || step === 8) {
+          playDistortedRockNote(time, rFreq * 1.5, 0.2); // Power chord 5th harmony
+        }
+      }
+
+      // 3. Desi Beats 104.2 (Urban 808 & Dholak Groove / 96 BPM)
+      else if (station.id === 'desibeats') {
+        if (step === 0 || step === 7 || step === 10) playKick(time);
+        if (step === 4 || step === 12) playSnare(time);
+        if (step % 2 === 1) playHiHat(time, step === 15);
+
+        // 808 Sub glide
+        if (step === 0) play808Bass(time, 55.00, 0.55); // A1
+        else if (step === 7) play808Bass(time, 49.00, 0.4); // G1
+        else if (step === 10) play808Bass(time, 43.65, 0.45); // F1
+
+        // Dholak / Tabla syncopated clicks & rimshots
+        if (step === 2 || step === 6 || step === 11 || step === 14) {
+          playSynthTone(time, 440, 0.04, 'triangle', 900, 0.18);
+        }
+
+        // Minor flute pluck lead
+        const leadP = [0, 220, 0, 261.63, 0, 329.63, 0, 293.66, 0, 220, 0, 246.94, 0, 261.63, 0, 196];
+        if (leadP[step]) playSynthTone(time, leadP[step], 0.18, 'sine', 1400, 0.25);
+      }
+
+      // 4. ACPD Dispatch Scanner (Police Radio / 76 BPM)
+      else if (station.id === 'acpd') {
+        // Continuous walkie static pulse
+        if (step % 4 === 0) {
+          playHiHat(time, true);
+        }
+        // Random scanner beeps & squelches
+        if (step === 0 && Math.random() < 0.6) {
+          const chirpTones = [880, 1200, 740, 960];
+          const tone = chirpTones[Math.floor(Math.random() * chirpTones.length)];
+          playSynthTone(time, tone, 0.06, 'sine', 3000, 0.12);
+          playSynthTone(time + 0.07, tone * 0.75, 0.08, 'sine', 3000, 0.1);
+        } else if (step === 8 && Math.random() < 0.4) {
+          playSynthTone(time, 1320, 0.09, 'square', 1800, 0.08);
+        }
+      }
+    }
+
+    // Audio Scheduler Loop
+    function runRadioScheduler() {
+      if (!isRadioPlaying) return;
+      const ctx = getAudioContext();
+      const station = RADIO_STATIONS[currentRadioIndex];
+      const stepDuration = (60 / station.bpm) / 4; // 16th note in seconds
+
+      while (radioNextStepTime < ctx.currentTime + 0.22) {
+        scheduleRadioStep(station, radioCurrentStep, radioNextStepTime);
+        radioCurrentStep = (radioCurrentStep + 1) % 16;
+        radioNextStepTime += stepDuration;
+      }
+      radioSchedulerTimer = setTimeout(runRadioScheduler, 40);
+    }
+
+    // Radio Control Functions
+    function toggleRadioPlay() {
+      const widget = document.getElementById('radio-widget');
+      const playBtn = document.getElementById('radio-play-btn');
+      const statusEl = document.getElementById('radio-status');
+
+      if (isRadioPlaying) {
+        // PAUSE
+        isRadioPlaying = false;
+        clearTimeout(radioSchedulerTimer);
+        if (widget) widget.classList.remove('playing');
+        if (playBtn) {
+          playBtn.innerHTML = '▶ PLAY [R]';
+          playBtn.className = "btn-gta flex-grow text-xs py-1.5 bg-smog-gold text-black border-black hover:bg-white hover:text-black font-black";
+        }
+        if (statusEl) {
+          statusEl.innerText = '⏸ PAUSED';
+          statusEl.className = 'text-zinc-500 font-bold uppercase';
+        }
+      } else {
+        // PLAY
+        const ctx = getAudioContext();
+        if (ctx.state === 'suspended') ctx.resume();
+        // Resuming playback does not play station tuning static
+
+        isRadioPlaying = true;
+        radioCurrentStep = 0;
+        radioNextStepTime = ctx.currentTime + 0.12;
+        runRadioScheduler();
+
+        if (widget) widget.classList.add('playing');
+        if (playBtn) {
+          playBtn.innerHTML = '⏸ PAUSE [R]';
+          playBtn.className = "btn-gta flex-grow text-xs py-1.5 bg-crimson-red text-white border-black hover:bg-smog-gold hover:text-black font-black";
+        }
+        if (statusEl) {
+          statusEl.innerText = '● ON AIR';
+          statusEl.className = 'text-vinewood-green font-bold uppercase animate-pulse';
+        }
+      }
+    }
+
+    function updateRadioUI() {
+      const st = RADIO_STATIONS[currentRadioIndex];
+      const nameEl = document.getElementById('radio-station-name');
+      const genreEl = document.getElementById('radio-genre');
+      if (nameEl) nameEl.innerText = st.name;
+      if (genreEl) genreEl.innerText = st.genre;
+    }
+
+    function nextStation() {
+      playClickSound();
+      playTuningStatic();
+      currentRadioIndex = (currentRadioIndex + 1) % RADIO_STATIONS.length;
+      updateRadioUI();
+      if (isRadioPlaying) {
+        const ctx = getAudioContext();
+        radioCurrentStep = 0;
+        radioNextStepTime = ctx.currentTime + 0.14;
+      }
+    }
+
+    function prevStation() {
+      playClickSound();
+      playTuningStatic();
+      currentRadioIndex = (currentRadioIndex - 1 + RADIO_STATIONS.length) % RADIO_STATIONS.length;
+      updateRadioUI();
+      if (isRadioPlaying) {
+        const ctx = getAudioContext();
+        radioCurrentStep = 0;
+        radioNextStepTime = ctx.currentTime + 0.14;
+      }
+    }
+
+    function toggleRadioMute() {
+      isRadioMuted = !isRadioMuted;
+      const btn = document.getElementById('radio-mute-btn');
+      if (radioMasterGain) {
+        const ctx = getAudioContext();
+        radioMasterGain.gain.setValueAtTime(isRadioMuted ? 0 : 0.35, ctx.currentTime);
+      }
+      if (btn) btn.innerText = isRadioMuted ? '🔇' : '🔊';
+    }
+
+    function toggleRadioCollapse() {
+      const body = document.getElementById('radio-body');
+      const btn = document.getElementById('radio-toggle-btn');
+      if (!body || !btn) return;
+      if (body.classList.contains('hidden')) {
+        body.classList.remove('hidden');
+        btn.innerText = '−';
+      } else {
+        body.classList.add('hidden');
+        btn.innerText = '+';
+      }
+    }
+
+    // Keyboard Shortcuts (Esc, Enter, R, [, ])
+    window.addEventListener('keydown', (e) => {
+      // Ignore if typing inside input or textarea
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        toggleRadioPlay();
+      } else if (e.key === '[') {
+        e.preventDefault();
+        prevStation();
+      } else if (e.key === ']') {
+        e.preventDefault();
+        nextStation();
+      } else if (e.key === 'Escape') {
+        closeModal();
+        hideMissionPassedModal();
+      } else if (e.key === 'Enter') {
+        const overlay = document.getElementById('mission-passed-overlay');
+        if (overlay && overlay.style.display === 'block') {
+          hideMissionPassedModal();
+        }
+      }
+    });
+
     // Initial render
     document.addEventListener('DOMContentLoaded', () => {
       renderGrid();
       setupCryptAnimation('nav-crypt-text', 'INDIA', 'BHARAT');
       setupCryptAnimation('hero-crypt-text', 'INDIA', 'BHARAT');
+      updateRadioUI();
     });
   </script>
 

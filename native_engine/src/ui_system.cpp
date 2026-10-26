@@ -1,14 +1,43 @@
 #include "../include/ui_system.h"
 #include "../include/save_system.h"
+#include "../include/economy_system.h"
+#include "../include/mission_system.h"
 #include <cstdio>
 #include <cmath>
+#include <cstring>
+#include <cstdlib>
+
+#if defined(__EMSCRIPTEN__)
+#include <emscripten.h>
+
+EM_JS(void, JS_ToggleSmartphone, (int open), {
+    if (window.ArgonSmartphone && typeof window.ArgonSmartphone.setOpen === 'function') {
+        window.ArgonSmartphone.setOpen(!!open);
+    }
+});
+
+EM_JS(void, JS_SyncSmartphoneState, (const char* jsonStr), {
+    if (window.ArgonSmartphone && typeof window.ArgonSmartphone.syncState === 'function') {
+        window.ArgonSmartphone.syncState(UTF8ToString(jsonStr));
+    }
+});
+#else
+static inline void JS_ToggleSmartphone(int open) { (void)open; }
+static inline void JS_SyncSmartphoneState(const char* jsonStr) { (void)jsonStr; }
+#endif
 
 namespace RetroEngine {
 
 static GameUIState s_lastSettingsCaller = GameUIState::TitleScreen;
+static GameEngineState* s_pEngineState = nullptr;
+static std::array<CommodityRecord, COMMODITY_COUNT>* s_pCommodities = nullptr;
+static std::array<MissionRecord, MAX_MISSIONS>* s_pMissions = nullptr;
+
+SmartphoneUIState UISystem::s_smartphoneState{};
 
 void UISystem::Init() {
     // Zero dynamic allocations
+    InitSmartphone();
 }
 
 void UISystem::DrawUI(GameEngineState& state,
@@ -18,12 +47,21 @@ void UISystem::DrawUI(GameEngineState& state,
                       const std::array<VehicleInstance, MAX_VEHICLES>& vehicles,
                       const std::array<BuildingInstance, MAX_BUILDINGS>& buildings,
                       size_t buildingCount) {
+    s_pEngineState = &state;
+    s_pCommodities = const_cast<std::array<CommodityRecord, COMMODITY_COUNT>*>(&commodities);
+    s_pMissions = const_cast<std::array<MissionRecord, MAX_MISSIONS>*>(&missions);
+
     switch (state.uiState) {
         case GameUIState::TitleScreen:
             DrawTitleScreen(state);
             break;
         case GameUIState::Gameplay:
             DrawGameplayHUD(state, vehicles, buildings, buildingCount);
+            break;
+        case GameUIState::Smartphone:
+            // Render gameplay HUD with dark cinematic scrim behind HTML smartphone
+            DrawGameplayHUD(state, vehicles, buildings, buildingCount);
+            DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Color{5, 8, 15, 140});
             break;
         case GameUIState::PauseMenu:
             DrawPauseMenu(state, commodities, weapons, missions);
@@ -379,4 +417,273 @@ void UISystem::DrawRadarMinimap(const GameEngineState& state,
     DrawTriangleLines(v1, v2, v3, Color{10, 10, 15, 255});
 }
 
+// ============================================================================
+// RETRO SMARTPHONE INTERFACE (ARGON CYBERCELL 2001) BRIDGE IMPLEMENTATION
+// ============================================================================
+
+static int ExtractIntParam(const char* json, const char* key, int defaultVal = 0) {
+    if (!json || !key) return defaultVal;
+    const char* p = std::strstr(json, key);
+    if (!p) return defaultVal;
+    p += std::strlen(key);
+    while (*p == ' ' || *p == ':' || *p == '"') ++p;
+    return std::atoi(p);
+}
+
+static float ExtractFloatParam(const char* json, const char* key, float defaultVal = 0.0f) {
+    if (!json || !key) return defaultVal;
+    const char* p = std::strstr(json, key);
+    if (!p) return defaultVal;
+    p += std::strlen(key);
+    while (*p == ' ' || *p == ':' || *p == '"') ++p;
+    return static_cast<float>(std::atof(p));
+}
+
+static int ResolveCommodityIndex(const char* json) {
+    if (!json) return -1;
+    if (std::strstr(json, "miami_snow") || std::strstr(json, "snow")) return 0;
+    if (std::strstr(json, "starfish_dust") || std::strstr(json, "dust")) return 1;
+    if (std::strstr(json, "voodoo_herb") || std::strstr(json, "herb")) return 2;
+    if (std::strstr(json, "synth_tabs") || std::strstr(json, "synth")) return 3;
+    if (std::strstr(json, "cohiba_crates") || std::strstr(json, "cohiba")) return 4;
+    if (std::strstr(json, "gold_bullion") || std::strstr(json, "gold")) return 5;
+    return -1;
+}
+
+void UISystem::InitSmartphone() {
+    s_smartphoneState.isOpen = false;
+    s_smartphoneState.activeScreen = 0;
+    s_smartphoneState.notificationsOpen = false;
+    s_smartphoneState.unreadNotifications = 3;
+    s_smartphoneState.isDirty = true;
+    s_smartphoneState.lastSyncedCash = 0;
+    s_smartphoneState.lastSyncedHeat = 0;
+}
+
+void UISystem::ToggleSmartphone(GameEngineState& state) {
+    if (state.uiState == GameUIState::Smartphone) {
+        s_smartphoneState.isOpen = true;
+        JS_ToggleSmartphone(1);
+        if (s_pCommodities && s_pMissions) {
+            SyncSmartphoneState(state, *s_pCommodities, *s_pMissions, true);
+        }
+    } else {
+        s_smartphoneState.isOpen = false;
+        JS_ToggleSmartphone(0);
+    }
+}
+
+void UISystem::SyncSmartphoneState(const GameEngineState& state,
+                                   const std::array<CommodityRecord, COMMODITY_COUNT>& commodities,
+                                   const std::array<MissionRecord, MAX_MISSIONS>& missions,
+                                   bool forceSync) {
+    bool dirty = forceSync || s_smartphoneState.isDirty ||
+                 (state.playerCash != s_smartphoneState.lastSyncedCash) ||
+                 (state.wantedStars != s_smartphoneState.lastSyncedHeat);
+
+    if (!dirty) return;
+
+    int briefcaseUsed = 0;
+    int vaultUsed = 0;
+    for (size_t i = 0; i < COMMODITY_COUNT; ++i) {
+        briefcaseUsed += commodities[i].briefcaseQty;
+        vaultUsed += commodities[i].vaultQty;
+    }
+
+    static const char* COMM_IDS[COMMODITY_COUNT] = {
+        "miami_snow", "starfish_dust", "voodoo_herb", "synth_tabs", "cohiba_crates", "gold_bullion"
+    };
+    static const char* COMM_NAMES[COMMODITY_COUNT] = {
+        "Miami Snow", "Starfish Dust", "Haitian Voodoo Herb", "Vice Synth-Tabs", "Cuban Cohiba Crates", "Gold Bullion"
+    };
+    static const int COMM_AVG[COMMODITY_COUNT] = {
+        1800, 950, 420, 620, 310, 3200
+    };
+    static const char* COMM_TAGS[COMMODITY_COUNT] = {
+        "FIRE SALE", "STEADY", "STEADY", "DUMP", "SURGE", "STEADY"
+    };
+
+    // Static 4KB JSON serialization buffer (zero heap allocation)
+    static char s_jsonBuffer[4096];
+    int offset = std::snprintf(s_jsonBuffer, sizeof(s_jsonBuffer),
+        "{"
+        "\"player\":{\"cash\":%d,\"heat\":%u,\"turf\":\"OCEAN BEACH / 86.5\",\"time\":\"14:37\"},"
+        "\"inventory\":{\"briefcaseUsed\":%d,\"briefcaseCap\":50,\"vaultUsed\":%d,\"vaultCap\":500},"
+        "\"commodities\":[",
+        state.playerCash,
+        static_cast<unsigned int>(state.wantedStars),
+        briefcaseUsed,
+        vaultUsed
+    );
+
+    for (size_t i = 0; i < COMMODITY_COUNT; ++i) {
+        float diffPct = ((float)commodities[i].marketPrice - (float)COMM_AVG[i]) / (float)COMM_AVG[i] * 100.0f;
+        offset += std::snprintf(s_jsonBuffer + offset, sizeof(s_jsonBuffer) - offset,
+            "{\"id\":\"%s\",\"name\":\"%s\",\"price\":%d,\"avg\":%d,\"diff\":%.1f,\"owned\":%d,\"vault\":%d,\"tag\":\"%s\"}%s",
+            COMM_IDS[i],
+            COMM_NAMES[i],
+            commodities[i].marketPrice,
+            COMM_AVG[i],
+            diffPct,
+            commodities[i].briefcaseQty,
+            commodities[i].vaultQty,
+            COMM_TAGS[i],
+            (i + 1 < COMMODITY_COUNT) ? "," : ""
+        );
+    }
+
+    int activeM = state.activeMissionIndex >= 0 ? state.activeMissionIndex : 0;
+    float mDist = 5.2f;
+    if (activeM < static_cast<int>(MAX_MISSIONS)) {
+        float dx = missions[activeM].targetX - state.playerX;
+        float dz = missions[activeM].targetZ - state.playerZ;
+        mDist = std::hypot(dx, dz) * 0.001f;
+    }
+
+    offset += std::snprintf(s_jsonBuffer + offset, sizeof(s_jsonBuffer) - offset,
+        "],"
+        "\"mission\":{\"id\":%d,\"title\":\"Narco Bust\",\"boss\":\"KEN ROSENBERG / 03\",\"distance\":%.1f,\"reward\":5000,\"xp\":5,\"status\":\"%s\"},"
+        "\"notifications\":["
+        "{\"id\":1,\"type\":\"alert\",\"title\":\"HEAT LEVEL %d\",\"time\":\"JUST NOW\",\"body\":\"Wanted level is %d star(s). Avoid ACPD patrol units.\"},"
+        "{\"id\":2,\"type\":\"market\",\"title\":\"MARKET REPORT\",\"time\":\"15 MIN AGO\",\"body\":\"Miami Snow is moving across Ocean Beach turf.\"},"
+        "{\"id\":3,\"type\":\"info\",\"title\":\"STARFISH VAULT\",\"time\":\"1 HR AGO\",\"body\":\"Safehouse vault storage link active at 86.5 MHz.\"}"
+        "]}",
+        activeM + 1,
+        mDist,
+        (state.activeMissionIndex >= 0) ? "active" : "available",
+        state.wantedStars,
+        state.wantedStars
+    );
+
+    JS_SyncSmartphoneState(s_jsonBuffer);
+
+    s_smartphoneState.lastSyncedCash = state.playerCash;
+    s_smartphoneState.lastSyncedHeat = state.wantedStars;
+    s_smartphoneState.isDirty = false;
+}
+
+void UISystem::HandleSmartphoneAction(const char* actionJson, GameEngineState& state,
+                                      std::array<CommodityRecord, COMMODITY_COUNT>& commodities,
+                                      std::array<MissionRecord, MAX_MISSIONS>& missions) {
+    if (!actionJson) return;
+
+    if (std::strstr(actionJson, "\"action\":\"buy\"") || std::strstr(actionJson, "\"action\": \"buy\"")) {
+        int idx = ResolveCommodityIndex(actionJson);
+        int qty = ExtractIntParam(actionJson, "\"qty\"", 1);
+        if (qty <= 0) qty = 1;
+        if (idx >= 0 && idx < static_cast<int>(COMMODITY_COUNT)) {
+            bool success = EconomySystem::BuyCommodity(idx, qty, state, commodities);
+            if (success) {
+                std::snprintf(state.calloutHeader, sizeof(state.calloutHeader), "PURCHASE SUCCESS");
+                std::snprintf(state.calloutSub, sizeof(state.calloutSub), "ADDED TO BRIEFCASE");
+                state.calloutTimer = 2.0f;
+                state.calloutColorR = 56; state.calloutColorG = 242; state.calloutColorB = 140;
+            } else {
+                std::snprintf(state.calloutHeader, sizeof(state.calloutHeader), "PURCHASE FAILED");
+                std::snprintf(state.calloutSub, sizeof(state.calloutSub), "INSUFFICIENT FUNDS OR CAP");
+                state.calloutTimer = 2.0f;
+                state.calloutColorR = 255; state.calloutColorG = 0; state.calloutColorB = 110;
+            }
+            s_smartphoneState.isDirty = true;
+        }
+    }
+    else if (std::strstr(actionJson, "\"action\":\"sell\"") || std::strstr(actionJson, "\"action\": \"sell\"")) {
+        int idx = ResolveCommodityIndex(actionJson);
+        int qty = ExtractIntParam(actionJson, "\"qty\"", 1);
+        if (qty <= 0) qty = 1;
+        if (idx >= 0 && idx < static_cast<int>(COMMODITY_COUNT)) {
+            bool success = EconomySystem::SellCommodity(idx, qty, state, commodities);
+            if (success) {
+                std::snprintf(state.calloutHeader, sizeof(state.calloutHeader), "SALE COMPLETE");
+                std::snprintf(state.calloutSub, sizeof(state.calloutSub), "CASH CREDITED");
+                state.calloutTimer = 2.0f;
+                state.calloutColorR = 0; state.calloutColorG = 229; state.calloutColorB = 255;
+            }
+            s_smartphoneState.isDirty = true;
+        }
+    }
+    else if (std::strstr(actionJson, "\"action\":\"vault_transfer\"") || std::strstr(actionJson, "\"action\": \"vault_transfer\"")) {
+        int idx = ResolveCommodityIndex(actionJson);
+        int qty = ExtractIntParam(actionJson, "\"qty\"", 1);
+        if (qty <= 0) qty = 1;
+        if (idx >= 0 && idx < static_cast<int>(COMMODITY_COUNT)) {
+            bool toVault = std::strstr(actionJson, "to_vault") != nullptr;
+            if (toVault) {
+                int vaultUsed = 0;
+                for (size_t i = 0; i < COMMODITY_COUNT; ++i) vaultUsed += commodities[i].vaultQty;
+                int freeVault = std::max(0, 500 - vaultUsed);
+                int moveCount = std::min({qty, freeVault, (int)commodities[idx].briefcaseQty});
+                if (moveCount > 0) {
+                    commodities[idx].briefcaseQty = static_cast<int16_t>(commodities[idx].briefcaseQty - moveCount);
+                    commodities[idx].vaultQty = static_cast<int16_t>(commodities[idx].vaultQty + moveCount);
+                    std::snprintf(state.calloutHeader, sizeof(state.calloutHeader), "VAULT DEPOSIT");
+                    std::snprintf(state.calloutSub, sizeof(state.calloutSub), "TRANSFERRED TO VAULT");
+                    state.calloutTimer = 2.0f;
+                    state.calloutColorR = 255; state.calloutColorG = 214; state.calloutColorB = 10;
+                }
+            } else {
+                int caseUsed = 0;
+                for (size_t i = 0; i < COMMODITY_COUNT; ++i) caseUsed += commodities[i].briefcaseQty;
+                int freeCase = std::max(0, 50 - caseUsed);
+                int moveCount = std::min({qty, freeCase, (int)commodities[idx].vaultQty});
+                if (moveCount > 0) {
+                    commodities[idx].vaultQty = static_cast<int16_t>(commodities[idx].vaultQty - moveCount);
+                    commodities[idx].briefcaseQty = static_cast<int16_t>(commodities[idx].briefcaseQty + moveCount);
+                    std::snprintf(state.calloutHeader, sizeof(state.calloutHeader), "VAULT WITHDRAW");
+                    std::snprintf(state.calloutSub, sizeof(state.calloutSub), "TRANSFERRED TO CASE");
+                    state.calloutTimer = 2.0f;
+                    state.calloutColorR = 0; state.calloutColorG = 229; state.calloutColorB = 255;
+                }
+            }
+            s_smartphoneState.isDirty = true;
+        }
+    }
+    else if (std::strstr(actionJson, "\"action\":\"set_gps\"") || std::strstr(actionJson, "\"action\": \"set_gps\"")) {
+        float x = ExtractFloatParam(actionJson, "\"x\"", 0.0f);
+        float z = ExtractFloatParam(actionJson, "\"z\"", 0.0f);
+        (void)x; (void)z;
+        std::snprintf(state.calloutHeader, sizeof(state.calloutHeader), "GPS WAYPOINT");
+        std::snprintf(state.calloutSub, sizeof(state.calloutSub), "BEACON LOCKED");
+        state.calloutTimer = 2.5f;
+        state.calloutColorR = 0; state.calloutColorG = 229; state.calloutColorB = 255;
+    }
+    else if (std::strstr(actionJson, "\"action\":\"mission_action\"") || std::strstr(actionJson, "\"action\": \"mission_action\"")) {
+        int mId = ExtractIntParam(actionJson, "\"missionId\"", 1) - 1;
+        if (mId >= 0 && mId < static_cast<int>(MAX_MISSIONS)) {
+            state.activeMissionIndex = mId;
+            missions[mId].state = static_cast<uint8_t>(MissionState::Active);
+            std::snprintf(state.calloutHeader, sizeof(state.calloutHeader), "MISSION ACCEPTED");
+            std::snprintf(state.calloutSub, sizeof(state.calloutSub), "DRIVE TO OBJECTIVE");
+            state.calloutTimer = 3.0f;
+            state.calloutColorR = 255; state.calloutColorG = 214; state.calloutColorB = 10;
+            s_smartphoneState.isDirty = true;
+        }
+    }
+    else if (std::strstr(actionJson, "\"action\":\"close_phone\"") || std::strstr(actionJson, "\"action\": \"close_phone\"")) {
+        state.uiState = GameUIState::Gameplay;
+        ToggleSmartphone(state);
+    }
+
+    SyncSmartphoneState(state, commodities, missions, true);
+}
+
 } // namespace RetroEngine
+
+// ============================================================================
+// EXTERN "C" DISPATCHER FOR JAVASCRIPT / EMSCRIPTEN BRIDGE
+// ============================================================================
+extern "C" {
+#if defined(__EMSCRIPTEN__)
+EMSCRIPTEN_KEEPALIVE
+#endif
+void DispatchSmartphoneAction(const char* actionJson) {
+    if (RetroEngine::s_pEngineState && RetroEngine::s_pCommodities && RetroEngine::s_pMissions) {
+        RetroEngine::UISystem::HandleSmartphoneAction(
+            actionJson,
+            *RetroEngine::s_pEngineState,
+            *RetroEngine::s_pCommodities,
+            *RetroEngine::s_pMissions
+        );
+    }
+}
+}

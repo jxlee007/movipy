@@ -294,6 +294,38 @@ void VehicleSystem::UpdateTrafficCar(float dt, VehicleInstance& v,
                                      const std::array<VehicleInstance, MAX_VEHICLES>& vehicles) {
     if (waypointCount == 0) return;
 
+    // Player distance check & dynamic respawn pooling (keeps city lively)
+    const auto& player = vehicles[0];
+    if (player.active) {
+        float distToPlayer = std::hypot(v.posX - player.posX, v.posZ - player.posZ);
+        if (distToPlayer > 150.0f) {
+            float fwdX = -std::sin(player.rotationY);
+            float fwdZ =  std::cos(player.rotationY);
+            float targetSpawnX = player.posX + fwdX * 75.0f;
+            float targetSpawnZ = player.posZ + fwdZ * 75.0f;
+
+            size_t bestWp = 0;
+            float bestDistSq = 1e9f;
+            for (size_t w = 0; w < waypointCount; ++w) {
+                float dX = waypoints[w].posX - targetSpawnX;
+                float dZ = waypoints[w].posZ - targetSpawnZ;
+                float dSq = dX * dX + dZ * dZ;
+                if (dSq < bestDistSq) {
+                    bestDistSq = dSq;
+                    bestWp = w;
+                }
+            }
+            v.posX = waypoints[bestWp].posX;
+            v.posZ = waypoints[bestWp].posZ;
+            v.currentWaypointIndex = static_cast<uint32_t>(bestWp);
+            v.rotationY = std::atan2(waypoints[bestWp].dirX, waypoints[bestWp].dirZ);
+            v.forwardSpeed = waypoints[bestWp].speedLimit;
+            v.health = v.maxHealth;
+            v.isWrecked = 0;
+            return;
+        }
+    }
+
     const RoadWaypoint& wp = waypoints[v.currentWaypointIndex % waypointCount];
     float dx = wp.posX - v.posX;
     float dz = wp.posZ - v.posZ;

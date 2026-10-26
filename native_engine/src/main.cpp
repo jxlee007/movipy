@@ -158,6 +158,19 @@ static void UpdateDrawFrame() {
                 g_state.calloutColorR = 255; g_state.calloutColorG = 100; g_state.calloutColorB = 0;
             }
         }
+        // Toggle Retro Smartphone CyberCell 2001 via [P]
+        if (IsKeyPressed(KEY_P)) {
+            g_state.uiState = GameUIState::Smartphone;
+            UISystem::ToggleSmartphone(g_state);
+        }
+    } else if (g_state.uiState == GameUIState::Smartphone) {
+        // Toggle or close smartphone via [P] or [ESCAPE]
+        if (IsKeyPressed(KEY_P) || IsKeyPressed(KEY_ESCAPE)) {
+            g_state.uiState = GameUIState::Gameplay;
+            UISystem::ToggleSmartphone(g_state);
+        }
+        // Push delta state sync if values changed
+        UISystem::SyncSmartphoneState(g_state, g_commodities, g_missions);
     } else if (g_state.uiState == GameUIState::PauseMenu) {
         // ESC resumes gameplay from Pause menu
         if (IsKeyPressed(KEY_ESCAPE)) {
@@ -174,7 +187,9 @@ static void UpdateDrawFrame() {
     BeginDrawing();
     ClearBackground(Color{25, 12, 40, 255}); // 1980s Deep Vice Violet
 
-    bool renderWorld3D = (g_state.uiState == GameUIState::Gameplay || g_state.uiState == GameUIState::PauseMenu);
+    bool renderWorld3D = (g_state.uiState == GameUIState::Gameplay ||
+                          g_state.uiState == GameUIState::PauseMenu ||
+                          g_state.uiState == GameUIState::Smartphone);
     if (renderWorld3D) {
         BeginMode3D(g_camera);
 

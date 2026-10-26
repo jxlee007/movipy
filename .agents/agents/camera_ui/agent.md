@@ -1,3 +1,8 @@
+---
+name: camera_ui
+description: "Expert subagent for Grand Theft Argon camera system (third-person locked follow, raycast occlusion) and Raylib UI state machines."
+---
+
 # AGENT 3: Camera System + UI Menus
 
 **Status: ACTIVE**  
@@ -23,7 +28,7 @@ Refactor the camera and UI rendering systems to eliminate screen clutter and imp
 
 ## 🎯 SCOPE (What You're Building)
 
-### File 1: `include/camera_system.h` [MODIFY]
+### File 1: `native_engine/include/camera_system.h` [MODIFY]
 
 **Current State**: Camera mode exists but lacks locked follow logic.
 
@@ -51,11 +56,11 @@ Refactor the camera and UI rendering systems to eliminate screen clutter and imp
    };
    ```
 
-**Reference**: `include/engine_types.h` lines ~3100-3120 (existing CameraRig struct)
+**Reference**: `native_engine/include/engine_types.h` (existing CameraRig struct)
 
 ---
 
-### File 2: `src/camera_system.cpp` [MODIFY]
+### File 2: `native_engine/src/camera_system.cpp` [MODIFY]
 
 **Current State**: Orbit logic exists, locked mode missing.
 
@@ -171,11 +176,11 @@ static float RaycastOcclusionDistance(float fromX, float fromY, float fromZ,
 }
 ```
 
-**Reference**: `src/camera_system.cpp` (existing Update() skeleton at line ~3200)
+**Reference**: `native_engine/src/camera_system.cpp` (Update() implementation)
 
 ---
 
-### File 3: `include/ui_system.h` [MODIFY]
+### File 3: `native_engine/include/ui_system.h` [MODIFY]
 
 **Current State**: Function declarations exist, but add PauseMenu.
 
@@ -188,7 +193,7 @@ private:
 
 ---
 
-### File 4: `src/ui_system.cpp` [MAJOR REFACTOR]
+### File 4: `native_engine/src/ui_system.cpp` [MAJOR REFACTOR]
 
 **Current State**: All UI screens render simultaneously (cluttered).
 
@@ -311,9 +316,9 @@ static void DrawPauseMenu(GameEngineState& state) {
 }
 ```
 
-#### C. Update main.cpp Game Loop
+#### C. Update native_engine/src/main.cpp Game Loop
 ```cpp
-// In UpdateDrawFrame() in main.cpp:
+// In UpdateDrawFrame() in native_engine/src/main.cpp:
 
 // Pause menu toggle (ESC key)
 if (g_state.uiState == GameUIState::Gameplay && IsKeyPressed(KEY_ESCAPE)) {
@@ -335,7 +340,7 @@ if (g_state.uiState == GameUIState::Gameplay || g_state.uiState == GameUIState::
 UISystem::DrawUI(g_state, g_commodities, g_weapons, g_missions, g_vehicles, g_buildings, g_buildingCount);
 ```
 
-**Reference**: `src/ui_system.cpp` (current stubs at line ~3400)
+**Reference**: `native_engine/src/ui_system.cpp`
 
 ---
 
@@ -387,11 +392,11 @@ UISystem::DrawUI(g_state, g_commodities, g_weapons, g_missions, g_vehicles, g_bu
 ## 📦 DELIVERABLES
 
 **Files to submit**:
-1. `include/camera_system.h` (updated)
-2. `src/camera_system.cpp` (updated)
-3. `include/ui_system.h` (updated)
-4. `src/ui_system.cpp` (updated)
-5. `include/engine_types.h` (updated: CameraMode, GameUIState, CameraRig)
+1. `native_engine/include/camera_system.h` (updated)
+2. `native_engine/src/camera_system.cpp` (updated)
+3. `native_engine/include/ui_system.h` (updated)
+4. `native_engine/src/ui_system.cpp` (updated)
+5. `native_engine/include/engine_types.h` (updated: CameraMode, GameUIState, CameraRig)
 
 **Commit message**:
 ```

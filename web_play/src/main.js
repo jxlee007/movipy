@@ -48,6 +48,7 @@ export class ViceCityChinatownEngine {
       interact: false,
       fire: false,
       mouseDown: false,
+      rightMouseDown: false,
       throwSecondary: false,
       nextWeapon: false,
       prevWeapon: false,
@@ -960,7 +961,7 @@ export class ViceCityChinatownEngine {
       }
 
       // Cycle Camera Angle (C)
-      if (code === 'KeyC' && !wasDown) {
+      if ((code === 'KeyC' || code === 'KeyV') && !wasDown) {
         const mode = this.world.cycleCameraMode();
         this.vfxHud.addCallout('CAMERA RIG', mode.toUpperCase().replace(/_/g, ' '), '#00f0ff');
       }
@@ -1009,6 +1010,7 @@ export class ViceCityChinatownEngine {
         this.inputState.fire = true;
         this._updateMouseWorldAim(e.clientX, e.clientY);
       } else if (e.button === 2) {
+        this.inputState.rightMouseDown = true;
         this.inputState.cycleTarget = true;
       }
     });
@@ -1017,6 +1019,8 @@ export class ViceCityChinatownEngine {
       if (e.button === 0) {
         this.inputState.mouseDown = false;
         this.inputState.fire = false;
+      } else if (e.button === 2) {
+        this.inputState.rightMouseDown = false;
       }
     });
 
@@ -1026,6 +1030,10 @@ export class ViceCityChinatownEngine {
       'wheel',
       (e) => {
         if (this.economySystem.isModalOpen()) return;
+        if (e.shiftKey) {
+          this.world.adjustCameraZoom(e.deltaY > 0 ? 1.5 : -1.5);
+          return;
+        }
         this.combatSystem.cycleWeapon(e.deltaY > 0 ? 1 : -1);
       },
       { passive: true }
@@ -1463,6 +1471,13 @@ export class ViceCityChinatownEngine {
           activeVeh.type === 'skimmer_plane' ||
           activeVeh.type === 'maverick_heli')
     );
+    const isBike = Boolean(
+      activeVeh && (activeVeh.type === 'pcj600' || activeVeh.type === 'faggio' || activeVeh.isBike)
+    );
+    const isCar = Boolean(activeVeh && !isBike && !isAircraft);
+    const isAiming = Boolean(
+      this.inputState.rightMouseDown || (this.combatSystem?.lockedTarget && !activeVeh)
+    );
     const targetState = {
       position: {
         x: playerState.x,
@@ -1476,7 +1491,11 @@ export class ViceCityChinatownEngine {
       },
       heading: activeVeh ? activeVeh.rotationY : playerState.rotationY || 0,
       isCombat: Boolean(playerState.isCombat),
+      inVehicle: Boolean(activeVeh),
       isAircraft,
+      isCar,
+      isBike,
+      isAiming,
       driftFactor: activeVeh && activeVeh.isDrifting ? activeVeh.driftAngle || 0.35 : 0,
     };
     this.world.update(safeDt, targetState);

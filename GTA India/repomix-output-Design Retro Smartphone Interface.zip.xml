@@ -1,0 +1,1135 @@
+<repomix><file_summary>This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+The content has been processed where content has been formatted for parsing in xml style.<purpose>This file contains a packed representation of the entire repository&apos;s contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.</purpose><file_format>The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Repository files, each consisting of:
+  - File path as an attribute
+  - Full contents of the file</file_format><usage_guidelines>- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.</usage_guidelines><notes>- Some files may have been excluded based on .gitignore rules and Repomix&apos;s configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Content has been formatted for parsing in xml style
+- Files are sorted by Git change count (files with more changes are at the bottom)</notes></file_summary><directory_structure>.figma/
+  make/
+    analyze-routes
+    deploy
+    deploy-preview
+    dev
+    dev.json
+    format
+    install
+    langserver
+    site.json
+public/
+  favicon.svg
+src/
+  App.tsx
+  index.css
+  main.tsx
+  vite-env.d.ts
+.gitattributes
+.gitignore
+.mise.toml
+AGENTS.md
+CLAUDE.md
+index.html
+package.json
+tsconfig.json
+vite.config.ts</directory_structure><files>This section contains the contents of the repository&apos;s files.<file path=".figma/make/analyze-routes">#!/usr/bin/env bash
+set -euo pipefail
+
+exec figma-analyze routes &quot;$@&quot;</file><file path=".figma/make/deploy">#!/usr/bin/env bash
+set -euo pipefail
+pnpm run build
+figma make deploy --build-dir dist</file><file path=".figma/make/deploy-preview">#!/usr/bin/env bash
+set -euo pipefail
+# Build in development mode to emit sourcemaps.
+pnpm run build --mode development
+figma make deploy-preview --build-dir dist</file><file path=".figma/make/dev">#!/usr/bin/env bash
+set -euo pipefail
+
+pnpm run dev</file><file path=".figma/make/dev.json">{
+  // Files whose changes trigger the install script + dev server restart.
+  // Glob syntax: doublestar (supports **, *, ?, [abc], {a,b}). Paths are
+  // repo-relative and case-sensitive. `.mise.toml` and the scripts under
+  // `.figma/make/` are always watched regardless of these lists.
+  //
+  // Each key accepts a shorthand array of globs:
+  //   &quot;installOn&quot;: [&quot;package.json&quot;]
+  // or an object with includes/excludes:
+  //   &quot;installOn&quot;: { &quot;includes&quot;: [&quot;**/*.json&quot;], &quot;excludes&quot;: [&quot;test/**&quot;] }
+  //
+  // Only list files that affect the *toolchain or dependency tree* here —
+  // NOT application source files. Vite&apos;s dev server already watches
+  // application code (src/**/*) and config (vite.config.ts) via its own HMR
+  // pipeline, so including them here would cause a redundant full restart.
+  &quot;installOn&quot;: [
+    &quot;package.json&quot;
+  ],
+  // Files whose changes trigger only a dev server restart (no install).
+  &quot;restartOn&quot;: []
+}</file><file path=".figma/make/format">#!/usr/bin/env bash
+set -euo pipefail
+
+pnpm run format -- &quot;$@&quot;</file><file path=".figma/make/install">#!/usr/bin/env bash
+set -euo pipefail
+
+pnpm install --prefer-offline --no-frozen-lockfile</file><file path=".figma/make/langserver">#!/usr/bin/env bash
+set -euo pipefail
+exec pnpm dlx --package=@vtsls/language-server@^0.3.0 vtsls --stdio</file><file path=".figma/make/site.json">{
+  &quot;description&quot;: &quot;An in-game smartphone interface for GTA Argon players to manage trades, missions, challenges, safehouse storage, settings, and notifications in one clear, immersive hub.&quot;,
+  &quot;robots&quot;: {
+    &quot;index&quot;: false
+  },
+  &quot;accessibility&quot;: {
+    &quot;addBypassLinks&quot;: false,
+    &quot;ignoreReducedMotion&quot;: false
+  }
+}</file><file path="public/favicon.svg">&lt;svg width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 16 16&quot; fill=&quot;none&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;&gt;
+&lt;path d=&quot;M0 2C0 0.895431 0.895431 0 2 0H14C15.1046 0 16 0.895431 16 2V14C16 15.1046 15.1046 16 14 16H2C0.895431 16 0 15.1046 0 14V2Z&quot; fill=&quot;#2C2C2C&quot;/&gt;
+&lt;path d=&quot;M9.50049 8.00043C9.77637 8.00071 10.0012 8.22457 9.99463 8.50043C9.96213 9.8546 9.7985 11.0857 9.54346 12.0209C9.40139 12.5418 9.22308 13.0001 9.00439 13.3393C8.80014 13.656 8.47201 14.0002 8.00049 14.0004C7.52881 14.0004 7.20092 13.6561 6.99658 13.3393C6.77785 13.0001 6.59961 12.5419 6.45752 12.0209C6.41638 11.8701 6.37825 11.7109 6.34229 11.5453C6.27454 11.2324 6.52935 10.9512 6.84912 10.9682C7.07892 10.9808 7.27644 11.1479 7.32666 11.3725C7.35676 11.5072 7.38904 11.6361 7.42236 11.7582C7.55165 12.2322 7.69634 12.58 7.83643 12.7973C7.91904 12.9251 8.08204 12.9253 8.16455 12.7973C8.3046 12.58 8.44937 12.2321 8.57861 11.7582C8.80619 10.9237 8.96224 9.78447 8.99463 8.50043C9.00164 8.22442 9.22438 8.00043 9.50049 8.00043ZM4.45361 6.34222C4.76614 6.27474 5.04808 6.52962 5.03174 6.84906C5.01983 7.07908 4.85213 7.27706 4.62744 7.32758C4.49318 7.35763 4.36448 7.39007 4.24268 7.42328C3.76898 7.5525 3.42095 7.69733 3.20361 7.83734C3.07577 7.91994 3.07564 8.08295 3.20361 8.16547C3.42098 8.30545 3.76908 8.45035 4.24268 8.57953C5.06635 8.8041 6.1872 8.95849 7.45068 8.99359H7.50732C7.78036 8.99773 8.00026 9.22052 8.00049 9.49359C8.00049 9.77226 7.77223 9.99805 7.49365 9.99457L7.42529 9.99359C6.10096 9.95695 4.89787 9.79462 3.97998 9.54437C3.45924 9.40235 3.00083 9.2239 2.66162 9.00531C2.3449 8.80105 1.99975 8.47295 1.99951 8.0014C1.99951 7.5297 2.34485 7.20184 2.66162 6.9975C3.00082 6.77886 3.45918 6.60048 3.97998 6.45844C4.13019 6.41748 4.28885 6.37812 4.45361 6.34222ZM8.50439 6.00726C9.85692 6.04001 11.0867 6.20364 12.021 6.45844C12.5418 6.60051 13.0002 6.77882 13.3394 6.9975C13.656 7.20186 14.0005 7.52988 14.0005 8.0014C14.0003 8.47278 13.656 8.80103 13.3394 9.00531C13.0002 9.22394 12.5417 9.40232 12.021 9.54437C11.8706 9.58539 11.7114 9.62294 11.5464 9.65863C11.2335 9.72604 10.9518 9.47149 10.9683 9.15179C10.9802 8.92168 11.1476 8.72417 11.3726 8.67426C11.5071 8.64445 11.6363 8.61279 11.7583 8.57953C12.2319 8.45031 12.5801 8.30547 12.7974 8.16547C12.9254 8.08263 12.9253 7.92026 12.7974 7.83734C12.5801 7.6973 12.232 7.55253 11.7583 7.42328C10.9347 7.19865 9.81387 7.04436 8.55029 7.00922L8.49658 7.00824C8.22144 7.00417 8.00049 6.77955 8.00049 6.50433C8.00059 6.22632 8.22643 6.00054 8.50439 6.00726ZM8.00049 2.00043C8.47201 2.00068 8.80014 2.34484 9.00439 2.66156C9.22308 3.0008 9.40139 3.45901 9.54346 3.97992C9.58443 4.13018 9.623 4.28869 9.65869 4.45355C9.72599 4.76622 9.47034 5.04793 9.15088 5.03168C8.92087 5.01966 8.72334 4.85222 8.67334 4.62738C8.64352 4.49302 8.61184 4.36445 8.57861 4.24261C8.44937 3.76878 8.3046 3.4209 8.16455 3.20355C8.08171 3.07508 7.91936 3.07524 7.83643 3.20355C7.69634 3.42086 7.55165 3.76869 7.42236 4.24261C7.19477 5.07713 7.03874 6.21632 7.00635 7.50043C6.99935 7.77627 6.77636 8.00015 6.50049 8.00043C6.22437 8.00043 5.99976 7.77646 6.00635 7.50043C6.03885 6.1462 6.20246 4.91521 6.45752 3.97992C6.59961 3.45895 6.77785 3.0008 6.99658 2.66156C7.20092 2.3448 7.52881 2.00044 8.00049 2.00043Z&quot; fill=&quot;white&quot;/&gt;
+&lt;/svg&gt;</file><file path="src/App.tsx">import { useEffect, useState, type ReactNode } from &apos;react&apos;
+
+type Screen = &apos;home&apos; | &apos;trade&apos; | &apos;vault&apos; | &apos;rampage&apos; | &apos;missions&apos; | &apos;settings&apos; | &apos;call&apos; | &apos;map&apos;
+type IconName = &apos;home&apos; | &apos;briefcase&apos; | &apos;vault&apos; | &apos;bolt&apos; | &apos;mission&apos; | &apos;message&apos; | &apos;settings&apos; | &apos;call&apos; | &apos;map&apos; | &apos;signal&apos; | &apos;battery&apos; | &apos;back&apos; | &apos;close&apos; | &apos;pin&apos; | &apos;chevron&apos;
+
+const paths: Record&lt;IconName, ReactNode&gt; = {
+  home: &lt;&gt;&lt;path d=&quot;M3 10.5 12 3l9 7.5&quot;/&gt;&lt;path d=&quot;M5.5 9.5V21h13V9.5M9.5 21v-7h5v7&quot;/&gt;&lt;/&gt;,
+  briefcase: &lt;&gt;&lt;rect x=&quot;3&quot; y=&quot;7&quot; width=&quot;18&quot; height=&quot;13&quot; rx=&quot;2&quot;/&gt;&lt;path d=&quot;M8 7V4h8v3M3 12h18M10 12v2h4v-2&quot;/&gt;&lt;/&gt;,
+  vault: &lt;&gt;&lt;rect x=&quot;3&quot; y=&quot;3&quot; width=&quot;18&quot; height=&quot;18&quot; rx=&quot;2&quot;/&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;4&quot;/&gt;&lt;path d=&quot;M12 8v4l3 2M6 6h.01M6 18h.01&quot;/&gt;&lt;/&gt;,
+  bolt: &lt;path d=&quot;m13 2-8 12h7l-1 8 8-12h-7l1-8Z&quot;/&gt;,
+  mission: &lt;&gt;&lt;rect x=&quot;5&quot; y=&quot;4&quot; width=&quot;14&quot; height=&quot;17&quot; rx=&quot;1&quot;/&gt;&lt;path d=&quot;M9 4V2h6v2M8 9h8M8 13h8M8 17h5&quot;/&gt;&lt;/&gt;,
+  message: &lt;&gt;&lt;rect x=&quot;3&quot; y=&quot;5&quot; width=&quot;18&quot; height=&quot;14&quot; rx=&quot;2&quot;/&gt;&lt;path d=&quot;m4 7 8 6 8-6&quot;/&gt;&lt;/&gt;,
+  settings: &lt;&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;3&quot;/&gt;&lt;path d=&quot;M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.1A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.6-1H3v-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6V3h4v.1A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.6 1h.1v4H21a1.7 1.7 0 0 0-1.6 1Z&quot;/&gt;&lt;/&gt;,
+  call: &lt;path d=&quot;M6.6 3h3l1.5 5-2.2 1.3a15 15 0 0 0 5.8 5.8L16 13l5 1.5v3c0 1.9-1.6 3.5-3.5 3.3C10 20 4 14 3.2 6.5 3 4.6 4.6 3 6.6 3Z&quot;/&gt;,
+  map: &lt;&gt;&lt;path d=&quot;m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z&quot;/&gt;&lt;path d=&quot;M9 3v15M15 6v15&quot;/&gt;&lt;/&gt;,
+  signal: &lt;path d=&quot;M4 18v2M8 14v6M12 10v10M16 6v14M20 2v18&quot;/&gt;,
+  battery: &lt;&gt;&lt;rect x=&quot;3&quot; y=&quot;7&quot; width=&quot;17&quot; height=&quot;10&quot; rx=&quot;1&quot;/&gt;&lt;path d=&quot;M20 10h2v4h-2M6 10h10v4H6z&quot;/&gt;&lt;/&gt;,
+  back: &lt;path d=&quot;m15 18-6-6 6-6&quot;/&gt;,
+  close: &lt;path d=&quot;m6 6 12 12M18 6 6 18&quot;/&gt;,
+  pin: &lt;&gt;&lt;path d=&quot;M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z&quot;/&gt;&lt;circle cx=&quot;12&quot; cy=&quot;10&quot; r=&quot;2.5&quot;/&gt;&lt;/&gt;,
+  chevron: &lt;path d=&quot;m9 18 6-6-6-6&quot;/&gt;,
+}
+
+function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+  return &lt;svg className=&quot;icon&quot; width={size} height={size} viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; strokeWidth=&quot;1.7&quot; strokeLinecap=&quot;round&quot; strokeLinejoin=&quot;round&quot; aria-hidden&gt;{paths[name]}&lt;/svg&gt;
+}
+
+function Button({ children, onClick, variant = &apos;secondary&apos;, className = &apos;&apos; }: { children: ReactNode; onClick?: () =&gt; void; variant?: &apos;primary&apos; | &apos;secondary&apos; | &apos;danger&apos;; className?: string }) {
+  return &lt;button className={`button ${variant} ${className}`} onClick={onClick}&gt;{children}&lt;/button&gt;
+}
+
+const apps: { screen: Screen; name: string; sub: string; icon: IconName; badge?: number }[] = [
+  { screen: &apos;trade&apos;, name: &apos;Commodities&apos;, sub: &apos;Trade&apos;, icon: &apos;briefcase&apos; },
+  { screen: &apos;vault&apos;, name: &apos;Safe house&apos;, sub: &apos;Transfer&apos;, icon: &apos;vault&apos; },
+  { screen: &apos;rampage&apos;, name: &apos;Rampages&apos;, sub: &apos;Challenges&apos;, icon: &apos;bolt&apos; },
+  { screen: &apos;missions&apos;, name: &apos;Missions&apos;, sub: &apos;3 available&apos;, icon: &apos;mission&apos; },
+  { screen: &apos;settings&apos;, name: &apos;Settings&apos;, sub: &apos;System&apos;, icon: &apos;settings&apos; },
+]
+
+function StatusBar({ onClick, count, open }: { onClick: () =&gt; void; count: number; open: boolean }) {
+  return &lt;button className={`statusbar ${open ? &apos;open&apos; : &apos;&apos;}`} onClick={onClick} aria-label={open ? &apos;Close notifications&apos; : &apos;Open notifications&apos;}&gt;&lt;span&gt;14:37&lt;/span&gt;&lt;span className=&quot;network&quot;&gt;{count &gt; 0 ? `${count} NOTIFICATIONS` : &apos;ARGON//NET&apos;}&lt;/span&gt;&lt;span className=&quot;status-icons&quot;&gt;{count &gt; 0 &amp;&amp; &lt;i/&gt;}&lt;Icon name=&quot;signal&quot; size={14}/&gt;&lt;Icon name=&quot;battery&quot; size={18}/&gt;&lt;/span&gt;&lt;/button&gt;
+}
+
+function Header({ title, back, close }: { title: string; back?: () =&gt; void; close?: () =&gt; void }) {
+  return &lt;div className=&quot;app-header&quot;&gt;{back ? &lt;button className=&quot;icon-button&quot; onClick={back} aria-label=&quot;Back&quot;&gt;&lt;Icon name=&quot;back&quot; size={22}/&gt;&lt;/button&gt; : &lt;span className=&quot;header-mark&quot;&gt;A/86&lt;/span&gt;}&lt;strong&gt;{title}&lt;/strong&gt;{close ? &lt;button className=&quot;icon-button&quot; onClick={close} aria-label=&quot;Close&quot;&gt;&lt;Icon name=&quot;close&quot; size={20}/&gt;&lt;/button&gt; : &lt;span className=&quot;header-spacer&quot;/&gt;}&lt;/div&gt;
+}
+
+function Home({ open }: { open: (s: Screen) =&gt; void }) {
+  return &lt;div className=&quot;screen home-screen&quot;&gt;
+    &lt;Header title=&quot;ARGON OS&quot; close={() =&gt; undefined}/&gt;
+    &lt;div className=&quot;home-location&quot;&gt;&lt;span&gt;OCEAN BEACH / 86.5&lt;/span&gt;&lt;b&gt;{apps.length} APPS&lt;/b&gt;&lt;/div&gt;
+    &lt;div className=&quot;app-grid&quot;&gt;{apps.map(app =&gt; &lt;button key={app.screen} className=&quot;app-tile&quot; onClick={() =&gt; open(app.screen)}&gt;
+      &lt;span className={`app-icon ${app.screen}`}&gt;&lt;Icon name={app.icon} size={27}/&gt;{app.badge &amp;&amp; &lt;b&gt;{app.badge}&lt;/b&gt;}&lt;/span&gt;
+      &lt;strong&gt;{app.name}&lt;/strong&gt;
+    &lt;/button&gt;)}&lt;/div&gt;
+    &lt;div className=&quot;ticker&quot;&gt;&lt;span&gt;MARKET&lt;/span&gt;&lt;b&gt;MIAMI SNOW&lt;/b&gt;&lt;em&gt;+5.5%&lt;/em&gt;&lt;/div&gt;
+  &lt;/div&gt;
+}
+
+function Trade({ back }: { back: () =&gt; void }) {
+  const [qty, setQty] = useState(5)
+  return &lt;div className=&quot;screen&quot;&gt;&lt;Header title=&quot;COMMODITIES&quot; back={back}/&gt;&lt;div className=&quot;inventory-strip&quot;&gt;&lt;span&gt;&lt;small&gt;BRIEFCASE&lt;/small&gt;&lt;b&gt;24 / 50&lt;/b&gt;&lt;/span&gt;&lt;span&gt;&lt;small&gt;VAULT&lt;/small&gt;&lt;b&gt;400 / 500&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div className=&quot;scroll&quot;&gt;
+    &lt;span className=&quot;eyebrow&quot;&gt;WASHINGTON BEACH MARKET&lt;/span&gt;
+    &lt;article className=&quot;card commodity featured&quot;&gt;&lt;div className=&quot;card-title&quot;&gt;&lt;span&gt;&lt;small&gt;FIRE SALE&lt;/small&gt;&lt;h2&gt;Miami Snow&lt;/h2&gt;&lt;/span&gt;&lt;span className=&quot;price&quot;&gt;$475&lt;/span&gt;&lt;/div&gt;&lt;div className=&quot;sparkline&quot;&gt;&lt;svg viewBox=&quot;0 0 240 44&quot; preserveAspectRatio=&quot;none&quot;&gt;&lt;path d=&quot;M0 35 24 30 48 33 72 18 96 22 120 10 144 18 168 9 192 14 216 4 240 8&quot;/&gt;&lt;path className=&quot;fill&quot; d=&quot;M0 35 24 30 48 33 72 18 96 22 120 10 144 18 168 9 192 14 216 4 240 8V44H0Z&quot;/&gt;&lt;/svg&gt;&lt;em&gt;+5.5%&lt;/em&gt;&lt;/div&gt;&lt;div className=&quot;own&quot;&gt;&lt;span&gt;OWNED &lt;b&gt;24 units&lt;/b&gt;&lt;/span&gt;&lt;span&gt;AVG. &lt;b&gt;$450&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div className=&quot;stepper&quot;&gt;&lt;button onClick={() =&gt; setQty(Math.max(1, qty - 1))}&gt;−&lt;/button&gt;&lt;b&gt;{qty}&lt;/b&gt;&lt;button onClick={() =&gt; setQty(qty + 1)}&gt;+&lt;/button&gt;&lt;/div&gt;&lt;div className=&quot;actions&quot;&gt;&lt;Button variant=&quot;primary&quot;&gt;BUY ${qty * 475}&lt;/Button&gt;&lt;Button&gt;SELL&lt;/Button&gt;&lt;Button&gt;MAX&lt;/Button&gt;&lt;/div&gt;&lt;/article&gt;
+    &lt;article className=&quot;card commodity&quot;&gt;&lt;div className=&quot;card-title&quot;&gt;&lt;span&gt;&lt;small&gt;STEADY&lt;/small&gt;&lt;h2&gt;Starfish Dust&lt;/h2&gt;&lt;/span&gt;&lt;span className=&quot;price&quot;&gt;$340&lt;/span&gt;&lt;/div&gt;&lt;div className=&quot;own&quot;&gt;&lt;span&gt;OWNED &lt;b&gt;0 units&lt;/b&gt;&lt;/span&gt;&lt;span className=&quot;positive&quot;&gt;+6.2%&lt;/span&gt;&lt;/div&gt;&lt;div className=&quot;actions&quot;&gt;&lt;Button variant=&quot;primary&quot;&gt;BUY&lt;/Button&gt;&lt;Button&gt;SELL&lt;/Button&gt;&lt;Button&gt;MAX&lt;/Button&gt;&lt;/div&gt;&lt;/article&gt;
+  &lt;/div&gt;&lt;/div&gt;
+}
+
+function Vault({ back }: { back: () =&gt; void }) {
+  const [selected, setSelected] = useState(&apos;snow&apos;)
+  return &lt;div className=&quot;screen&quot;&gt;&lt;Header title=&quot;SAFE HOUSE&quot; back={back}/&gt;&lt;div className=&quot;scroll&quot;&gt;&lt;div className=&quot;section-heading&quot;&gt;&lt;span&gt;&lt;small&gt;STARFISH MANSION&lt;/small&gt;&lt;b&gt;STORAGE LINK&lt;/b&gt;&lt;/span&gt;&lt;span className=&quot;secure&quot;&gt;SECURE&lt;/span&gt;&lt;/div&gt;&lt;div className=&quot;capacity&quot;&gt;&lt;span&gt;BRIEFCASE &lt;b&gt;24/50&lt;/b&gt;&lt;/span&gt;&lt;i&gt;&lt;u/&gt;&lt;/i&gt;&lt;span&gt;VAULT &lt;b&gt;400/500&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div className=&quot;transfer-grid&quot;&gt;
+    &lt;div&gt;&lt;small&gt;ON HAND&lt;/small&gt;&lt;button className={selected === &apos;snow&apos; ? &apos;item active&apos; : &apos;item&apos;} onClick={() =&gt; setSelected(&apos;snow&apos;)}&gt;&lt;span&gt;Miami Snow&lt;small&gt;24 units&lt;/small&gt;&lt;/span&gt;&lt;b&gt;$11.4K&lt;/b&gt;&lt;/button&gt;&lt;button className={selected === &apos;dust&apos; ? &apos;item active&apos; : &apos;item&apos;} onClick={() =&gt; setSelected(&apos;dust&apos;)}&gt;&lt;span&gt;Starfish Dust&lt;small&gt;0 units&lt;/small&gt;&lt;/span&gt;&lt;b&gt;—&lt;/b&gt;&lt;/button&gt;&lt;/div&gt;
+    &lt;div className=&quot;transfer-arrows&quot;&gt;&lt;span&gt;→&lt;/span&gt;&lt;span&gt;←&lt;/span&gt;&lt;/div&gt;
+    &lt;div&gt;&lt;small&gt;IN VAULT&lt;/small&gt;&lt;button className=&quot;item&quot;&gt;&lt;span&gt;Miami Snow&lt;small&gt;120 units&lt;/small&gt;&lt;/span&gt;&lt;b&gt;$57K&lt;/b&gt;&lt;/button&gt;&lt;button className=&quot;item&quot;&gt;&lt;span&gt;Gold Bullion&lt;small&gt;40 units&lt;/small&gt;&lt;/span&gt;&lt;b&gt;$104K&lt;/b&gt;&lt;/button&gt;&lt;/div&gt;
+  &lt;/div&gt;&lt;div className=&quot;move-summary&quot;&gt;&lt;span&gt;&lt;small&gt;SELECTED&lt;/small&gt;&lt;b&gt;{selected === &apos;snow&apos; ? &apos;Miami Snow&apos; : &apos;Starfish Dust&apos;}&lt;/b&gt;&lt;/span&gt;&lt;span&gt;&lt;small&gt;QUANTITY&lt;/small&gt;&lt;b&gt;10&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;Button variant=&quot;primary&quot; className=&quot;wide&quot;&gt;DEPOSIT TO VAULT →&lt;/Button&gt;&lt;/div&gt;&lt;/div&gt;
+}
+
+function Rampage({ back }: { back: () =&gt; void }) {
+  return &lt;div className=&quot;screen&quot;&gt;&lt;Header title=&quot;RAMPAGES&quot; back={back}/&gt;&lt;div className=&quot;scroll&quot;&gt;&lt;div className=&quot;section-heading&quot;&gt;&lt;span&gt;&lt;small&gt;CITY CHALLENGES&lt;/small&gt;&lt;b&gt;3 ACTIVE&lt;/b&gt;&lt;/span&gt;&lt;span className=&quot;rank&quot;&gt;RANK 08&lt;/span&gt;&lt;/div&gt;&lt;article className=&quot;card challenge&quot;&gt;&lt;div className=&quot;challenge-top&quot;&gt;&lt;span className=&quot;number&quot;&gt;01&lt;/span&gt;&lt;span&gt;&lt;small&gt;ACTIVE / 45 SEC&lt;/small&gt;&lt;h2&gt;Ocean Drive&lt;br/&gt;Survival&lt;/h2&gt;&lt;/span&gt;&lt;/div&gt;&lt;div className=&quot;metric&quot;&gt;&lt;span&gt;KILLS &lt;b&gt;8 / 20&lt;/b&gt;&lt;/span&gt;&lt;span&gt;40%&lt;/span&gt;&lt;/div&gt;&lt;div className=&quot;progress&quot;&gt;&lt;i/&gt;&lt;/div&gt;&lt;div className=&quot;reward&quot;&gt;&lt;span&gt;REWARD&lt;/span&gt;&lt;b&gt;$2,500&lt;/b&gt;&lt;/div&gt;&lt;div className=&quot;actions&quot;&gt;&lt;Button variant=&quot;primary&quot;&gt;&lt;Icon name=&quot;pin&quot; size={15}/&gt; SET GPS&lt;/Button&gt;&lt;Button&gt;SKIP&lt;/Button&gt;&lt;/div&gt;&lt;/article&gt;&lt;article className=&quot;card challenge locked&quot;&gt;&lt;div className=&quot;challenge-top&quot;&gt;&lt;span className=&quot;number&quot;&gt;02&lt;/span&gt;&lt;span&gt;&lt;small&gt;LOCKED&lt;/small&gt;&lt;h2&gt;Bank Heist&lt;/h2&gt;&lt;/span&gt;&lt;/div&gt;&lt;p&gt;Complete “Ocean Drive Survival” to unlock.&lt;/p&gt;&lt;/article&gt;&lt;/div&gt;&lt;/div&gt;
+}
+
+function Missions({ back }: { back: () =&gt; void }) {
+  return &lt;div className=&quot;screen&quot;&gt;&lt;Header title=&quot;MISSIONS&quot; back={back}/&gt;&lt;div className=&quot;scroll&quot;&gt;&lt;span className=&quot;eyebrow&quot;&gt;CURRENT BRIEFING&lt;/span&gt;&lt;article className=&quot;mission-hero&quot;&gt;&lt;div className=&quot;mission-map&quot;&gt;&lt;div className=&quot;road r1&quot;/&gt;&lt;div className=&quot;road r2&quot;/&gt;&lt;div className=&quot;map-pin&quot;&gt;&lt;span/&gt;&lt;/div&gt;&lt;span className=&quot;distance&quot;&gt;5.2 KM&lt;/span&gt;&lt;/div&gt;&lt;div className=&quot;mission-copy&quot;&gt;&lt;small&gt;KEN ROSENBERG / 03&lt;/small&gt;&lt;h2&gt;Narco Bust&lt;/h2&gt;&lt;p&gt;Ocean Beach warehouse district&lt;/p&gt;&lt;/div&gt;&lt;div className=&quot;objectives&quot;&gt;&lt;small&gt;OBJECTIVES&lt;/small&gt;&lt;span className=&quot;done&quot;&gt;01 &lt;b&gt;Drive to warehouse&lt;/b&gt;&lt;/span&gt;&lt;span&gt;02 &lt;b&gt;Retrieve the package&lt;/b&gt;&lt;/span&gt;&lt;span&gt;03 &lt;b&gt;Escape the heat&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div className=&quot;mission-reward&quot;&gt;&lt;span&gt;&lt;small&gt;PAYOUT&lt;/small&gt;&lt;b&gt;$5,000&lt;/b&gt;&lt;/span&gt;&lt;span&gt;&lt;small&gt;REP&lt;/small&gt;&lt;b&gt;+5 XP&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div className=&quot;actions&quot;&gt;&lt;Button variant=&quot;primary&quot;&gt;ACCEPT JOB&lt;/Button&gt;&lt;Button variant=&quot;danger&quot;&gt;DECLINE&lt;/Button&gt;&lt;/div&gt;&lt;/article&gt;&lt;div className=&quot;next-jobs&quot;&gt;&lt;span&gt;&lt;small&gt;OTHER AVAILABLE&lt;/small&gt;&lt;b&gt;VICE HARBOR RUN&lt;/b&gt;&lt;/span&gt;&lt;Icon name=&quot;chevron&quot;/&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+}
+
+const initialMessages = [
+  { id: 1, type: &apos;alert&apos;, title: &apos;HEAT INCREASED&apos;, time: &apos;2 MIN AGO&apos;, body: &apos;Wanted level increased to 2 stars. Lose the tail or find a safe house.&apos; },
+  { id: 2, type: &apos;market&apos;, title: &apos;MARKET RISING&apos;, time: &apos;15 MIN AGO&apos;, body: &apos;Miami Snow is moving. Prices are up 5.5% across Ocean Beach.&apos; },
+  { id: 3, type: &apos;info&apos;, title: &apos;SAFEHOUSE ACQUIRED&apos;, time: &apos;1 HR AGO&apos;, body: &apos;Ocean View property is now available as a storage point.&apos; },
+]
+function NotificationShade({ messages, setMessages, close }: { messages: typeof initialMessages; setMessages: (messages: typeof initialMessages) =&gt; void; close: () =&gt; void }) {
+  const [alerts, setAlerts] = useState(false)
+  const visible = alerts ? messages.filter(m =&gt; m.type === &apos;alert&apos;) : messages
+  return &lt;div className=&quot;notification-shade&quot;&gt;&lt;div className=&quot;shade-handle&quot;/&gt;&lt;div className=&quot;shade-heading&quot;&gt;&lt;span&gt;&lt;small&gt;ARGON CONTROL CENTER&lt;/small&gt;&lt;b&gt;Notifications&lt;/b&gt;&lt;/span&gt;&lt;button className=&quot;icon-button&quot; onClick={close} aria-label=&quot;Close notifications&quot;&gt;&lt;Icon name=&quot;close&quot; size={18}/&gt;&lt;/button&gt;&lt;/div&gt;&lt;div className=&quot;quick-controls&quot;&gt;&lt;button&gt;&lt;Icon name=&quot;signal&quot; size={18}/&gt;&lt;span&gt;NETWORK&lt;/span&gt;&lt;/button&gt;&lt;button&gt;&lt;Icon name=&quot;map&quot; size={18}/&gt;&lt;span&gt;GPS ON&lt;/span&gt;&lt;/button&gt;&lt;button&gt;&lt;Icon name=&quot;settings&quot; size={18}/&gt;&lt;span&gt;SYSTEM&lt;/span&gt;&lt;/button&gt;&lt;/div&gt;&lt;div className=&quot;message-tabs&quot;&gt;&lt;button className={!alerts ? &apos;active&apos; : &apos;&apos;} onClick={() =&gt; setAlerts(false)}&gt;ALL &lt;b&gt;{messages.length}&lt;/b&gt;&lt;/button&gt;&lt;button className={alerts ? &apos;active&apos; : &apos;&apos;} onClick={() =&gt; setAlerts(true)}&gt;ALERTS &lt;b&gt;{messages.filter(m =&gt; m.type === &apos;alert&apos;).length}&lt;/b&gt;&lt;/button&gt;&lt;/div&gt;&lt;div className=&quot;shade-messages&quot;&gt;{visible.map((m, i) =&gt; &lt;article className={`message-card ${m.type}`} key={m.id}&gt;&lt;div className=&quot;message-meta&quot;&gt;&lt;span&gt;{String(i + 1).padStart(2, &apos;0&apos;)}&lt;/span&gt;&lt;time&gt;{m.time}&lt;/time&gt;&lt;/div&gt;&lt;h2&gt;{m.title}&lt;/h2&gt;&lt;p&gt;{m.body}&lt;/p&gt;&lt;div className=&quot;actions&quot;&gt;&lt;Button variant={m.type === &apos;alert&apos; ? &apos;danger&apos; : &apos;secondary&apos;} onClick={() =&gt; setMessages(messages.filter(item =&gt; item.id !== m.id))}&gt;DISMISS&lt;/Button&gt;{m.type !== &apos;info&apos; &amp;&amp; &lt;Button variant=&quot;primary&quot;&gt;{m.type === &apos;alert&apos; ? &apos;OPEN MAP&apos; : &apos;VIEW MARKET&apos;}&lt;/Button&gt;}&lt;/div&gt;&lt;/article&gt;)}&lt;/div&gt;&lt;/div&gt;
+}
+
+function Settings({ back }: { back: () =&gt; void }) {
+  const [master, setMaster] = useState(78)
+  const [shade, setShade] = useState(true)
+  return &lt;div className=&quot;screen&quot;&gt;&lt;Header title=&quot;SETTINGS&quot; back={back}/&gt;&lt;div className=&quot;scroll settings&quot;&gt;&lt;section&gt;&lt;div className=&quot;settings-title&quot;&gt;&lt;span&gt;01&lt;/span&gt;&lt;b&gt;AUDIO&lt;/b&gt;&lt;/div&gt;&lt;Range label=&quot;MASTER VOLUME&quot; value={master} setValue={setMaster}/&gt;&lt;Range label=&quot;MUSIC&quot; value={62}/&gt;&lt;Range label=&quot;SFX&quot; value={85}/&gt;&lt;button className=&quot;setting-row&quot;&gt;&lt;span&gt;&lt;small&gt;RADIO STATION&lt;/small&gt;&lt;b&gt;FLASH FM&lt;/b&gt;&lt;/span&gt;&lt;Icon name=&quot;chevron&quot;/&gt;&lt;/button&gt;&lt;/section&gt;&lt;section&gt;&lt;div className=&quot;settings-title&quot;&gt;&lt;span&gt;02&lt;/span&gt;&lt;b&gt;DISPLAY&lt;/b&gt;&lt;/div&gt;&lt;div className=&quot;setting-row&quot;&gt;&lt;span&gt;&lt;small&gt;CEL SHADING&lt;/small&gt;&lt;b&gt;HIGH CONTRAST&lt;/b&gt;&lt;/span&gt;&lt;button className={`toggle ${shade ? &apos;on&apos; : &apos;&apos;}`} onClick={() =&gt; setShade(!shade)}&gt;&lt;i/&gt;&lt;/button&gt;&lt;/div&gt;&lt;Range label=&quot;HUD SCALE&quot; value={65}/&gt;&lt;Range label=&quot;BRIGHTNESS&quot; value={72}/&gt;&lt;/section&gt;&lt;section&gt;&lt;div className=&quot;settings-title&quot;&gt;&lt;span&gt;03&lt;/span&gt;&lt;b&gt;CONTROLS&lt;/b&gt;&lt;/div&gt;&lt;button className=&quot;setting-row&quot;&gt;&lt;span&gt;&lt;small&gt;KEYBOARD&lt;/small&gt;&lt;b&gt;REMAP KEYS&lt;/b&gt;&lt;/span&gt;&lt;Icon name=&quot;chevron&quot;/&gt;&lt;/button&gt;&lt;/section&gt;&lt;/div&gt;&lt;/div&gt;
+}
+
+function Range({ label, value, setValue }: { label: string; value: number; setValue?: (n: number) =&gt; void }) {
+  return &lt;label className=&quot;range&quot;&gt;&lt;span&gt;&lt;small&gt;{label}&lt;/small&gt;&lt;b&gt;{value}%&lt;/b&gt;&lt;/span&gt;&lt;input type=&quot;range&quot; value={value} onChange={e =&gt; setValue?.(Number(e.target.value))}/&gt;&lt;/label&gt;
+}
+
+function SimpleScreen({ type, back }: { type: &apos;call&apos; | &apos;map&apos;; back: () =&gt; void }) {
+  return &lt;div className=&quot;screen&quot;&gt;&lt;Header title={type === &apos;call&apos; ? &apos;CONTACTS&apos; : &apos;CITY MAP&apos;} back={back}/&gt;&lt;div className=&quot;simple-content&quot;&gt;&lt;span className=&quot;simple-icon&quot;&gt;&lt;Icon name={type} size={38}/&gt;&lt;/span&gt;&lt;span className=&quot;eyebrow&quot;&gt;{type === &apos;call&apos; ? &apos;ENCRYPTED LINE&apos; : &apos;ARGON CITY / SECTOR 07&apos;}&lt;/span&gt;&lt;h2&gt;{type === &apos;call&apos; ? &apos;Ken Rosenberg&apos; : &apos;Ocean Beach&apos;}&lt;/h2&gt;&lt;p&gt;{type === &apos;call&apos; ? &apos;Last call · 12 minutes ago&apos; : &apos;Active waypoint · 5.2 km&apos;}&lt;/p&gt;&lt;Button variant=&quot;primary&quot;&gt;{type === &apos;call&apos; ? &apos;PLACE CALL&apos; : &apos;CLEAR WAYPOINT&apos;}&lt;/Button&gt;&lt;/div&gt;&lt;/div&gt;
+}
+
+function BottomNav({ current, open }: { current: Screen; open: (s: Screen) =&gt; void }) {
+  const tabs: { s: Screen; label: string; icon: IconName }[] = [{s:&apos;home&apos;,label:&apos;HOME&apos;,icon:&apos;home&apos;},{s:&apos;call&apos;,label:&apos;CALL&apos;,icon:&apos;call&apos;},{s:&apos;map&apos;,label:&apos;MAP&apos;,icon:&apos;map&apos;},{s:&apos;settings&apos;,label:&apos;SET&apos;,icon:&apos;settings&apos;}]
+  return &lt;nav className=&quot;bottom-nav&quot;&gt;{tabs.map(t =&gt; &lt;button key={t.s} className={current === t.s ? &apos;active&apos; : &apos;&apos;} onClick={() =&gt; open(t.s)}&gt;&lt;Icon name={t.icon} size={18}/&gt;&lt;span&gt;{t.label}&lt;/span&gt;&lt;/button&gt;)}&lt;/nav&gt;
+}
+
+export default function App() {
+  const [screen, setScreen] = useState&lt;Screen&gt;(&apos;home&apos;)
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [messages, setMessages] = useState(initialMessages)
+  const back = () =&gt; setScreen(&apos;home&apos;)
+  useEffect(() =&gt; {
+    const onKey = (e: KeyboardEvent) =&gt; { if (e.key === &apos;Escape&apos;) notificationsOpen ? setNotificationsOpen(false) : back() }
+    window.addEventListener(&apos;keydown&apos;, onKey)
+    return () =&gt; window.removeEventListener(&apos;keydown&apos;, onKey)
+  }, [notificationsOpen])
+  return &lt;main className=&quot;stage&quot;&gt;&lt;div className=&quot;ambient-grid&quot;/&gt;&lt;div className=&quot;hud&quot;&gt;&lt;span&gt;CASH &lt;b&gt;$5,200&lt;/b&gt;&lt;/span&gt;&lt;button onClick={() =&gt; setNotificationsOpen(true)}&gt;&lt;Icon name=&quot;message&quot; size={15}/&gt; &lt;b&gt;{messages.length}&lt;/b&gt;&lt;/button&gt;&lt;span&gt;HEAT &lt;b&gt;★★&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div className=&quot;device-wrap&quot;&gt;&lt;div className=&quot;antenna&quot;/&gt;&lt;div className=&quot;device&quot;&gt;&lt;div className=&quot;speaker&quot;&gt;&lt;i/&gt;&lt;i/&gt;&lt;i/&gt;&lt;i/&gt;&lt;i/&gt;&lt;/div&gt;&lt;div className=&quot;brand&quot;&gt;&lt;span&gt;ARGON&lt;/span&gt;&lt;small&gt;CYBERCELL // 2001&lt;/small&gt;&lt;/div&gt;&lt;div className=&quot;display&quot;&gt;&lt;StatusBar onClick={() =&gt; setNotificationsOpen(!notificationsOpen)} count={messages.length} open={notificationsOpen}/&gt;{screen === &apos;home&apos; &amp;&amp; &lt;Home open={setScreen}/&gt;} {screen === &apos;trade&apos; &amp;&amp; &lt;Trade back={back}/&gt;} {screen === &apos;vault&apos; &amp;&amp; &lt;Vault back={back}/&gt;} {screen === &apos;rampage&apos; &amp;&amp; &lt;Rampage back={back}/&gt;} {screen === &apos;missions&apos; &amp;&amp; &lt;Missions back={back}/&gt;} {screen === &apos;settings&apos; &amp;&amp; &lt;Settings back={back}/&gt;} {(screen === &apos;call&apos; || screen === &apos;map&apos;) &amp;&amp; &lt;SimpleScreen type={screen} back={back}/&gt;}&lt;BottomNav current={screen} open={setScreen}/&gt;{notificationsOpen &amp;&amp; &lt;NotificationShade messages={messages} setMessages={setMessages} close={() =&gt; setNotificationsOpen(false)}/&gt;}&lt;/div&gt;&lt;div className=&quot;hardware-row&quot;&gt;&lt;span/&gt;&lt;button aria-label=&quot;Home&quot; onClick={back}&gt;&lt;i/&gt;&lt;/button&gt;&lt;span/&gt;&lt;/div&gt;&lt;/div&gt;&lt;p className=&quot;hint&quot;&gt;TAP STATUS BAR FOR NOTIFICATIONS · ESC TO CLOSE&lt;/p&gt;&lt;/div&gt;&lt;div className=&quot;side-copy&quot;&gt;&lt;span&gt;ARGON OS / BUILD 07.86&lt;/span&gt;&lt;strong&gt;YOUR CITY.&lt;br/&gt;IN YOUR HAND.&lt;/strong&gt;&lt;p&gt;A connected operating system for the streets of Argon City.&lt;/p&gt;&lt;/div&gt;&lt;/main&gt;
+}</file><file path="src/index.css">@import url(&apos;https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap&apos;);
+@import &apos;tailwindcss&apos;;
+
+:root {
+  --cyan: #00e5ff;
+  --pink: #ff006e;
+  --gold: #ffd60a;
+  --green: #38f28c;
+  --ink: #06090d;
+  --panel: #0b1118;
+  --raised: #111a24;
+  --line: #203041;
+  --muted: #71808f;
+  --white: #f4f7f5;
+  --font-display: &apos;Chakra Petch&apos;, sans-serif;
+  --font-mono: &apos;Space Mono&apos;, monospace;
+}
+
+@layer base {
+  * { box-sizing: border-box; }
+  body { margin: 0; min-width: 320px; min-height: 100vh; background: #030609; color: var(--white); font-family: var(--font-display); }
+  button, input { font: inherit; }
+  button { color: inherit; }
+}
+
+.stage { min-height: 100vh; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 100px; padding: 36px; background: radial-gradient(circle at 50% 45%, #15303a 0, #071015 35%, #030609 68%); }
+.ambient-grid { position: absolute; inset: 0; opacity: .14; background-image: linear-gradient(var(--cyan) 1px, transparent 1px), linear-gradient(90deg, var(--cyan) 1px, transparent 1px); background-size: 48px 48px; mask-image: linear-gradient(to bottom, transparent, #000 25%, #000 75%, transparent); transform: perspective(500px) rotateX(68deg) scale(1.8) translateY(36%); }
+.stage:before { content: &apos;&apos;; position: absolute; inset: 0; pointer-events: none; opacity: .025; background: repeating-linear-gradient(0deg, transparent 0 2px, #fff 3px); }
+.hud { position: absolute; top: 28px; left: 28px; display: flex; gap: 8px; font: 10px var(--font-mono); letter-spacing: .08em; }
+.hud &gt; span, .hud button { min-height: 34px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: #071015cc; }
+.hud button { border-color: var(--pink); cursor: pointer; }
+.hud button b { color: var(--pink); }
+.hud span b { color: var(--cyan); }
+.device-wrap { z-index: 1; position: relative; filter: drop-shadow(0 30px 60px #000); }
+.device { position: relative; width: 388px; height: 720px; padding: 18px 25px 22px; border: 1px solid #4a5661; border-radius: 48px 48px 60px 60px; background: linear-gradient(145deg, #303a43, #10161c 30%, #222c34 65%, #080c0f); box-shadow: inset 0 0 0 2px #080a0c, inset 0 0 0 5px #313d46, inset 6px 0 12px #44505a55, 0 0 0 2px #030405; }
+.device:before, .device:after { content: &apos;&apos;; position: absolute; top: 155px; width: 5px; height: 85px; background: #131a20; border: 1px solid #56616a; }
+.device:before { left: -6px; border-radius: 4px 0 0 4px; }
+.device:after { right: -6px; border-radius: 0 4px 4px 0; }
+.antenna { position: absolute; z-index: -1; top: -40px; right: 48px; width: 30px; height: 74px; border: 2px solid #47535c; border-radius: 8px 8px 4px 4px; background: repeating-linear-gradient(0deg, #0a0e12 0 5px, #303942 6px 8px); }
+.speaker { height: 15px; display: flex; align-items: center; justify-content: center; gap: 7px; }
+.speaker i { width: 22px; height: 3px; border-radius: 3px; background: #080b0e; box-shadow: 0 1px #56616a; }
+.brand { height: 30px; display: flex; justify-content: space-between; align-items: center; color: #d7dde0; }
+.brand span { font-weight: 700; letter-spacing: .18em; }
+.brand small { font: 7px var(--font-mono); letter-spacing: .1em; color: #83909a; }
+.display { position: relative; height: 585px; overflow: hidden; border: 2px solid #020305; border-radius: 13px; background: var(--ink); box-shadow: 0 0 0 4px #10161b, 0 0 0 5px #44505a, inset 0 0 35px #00e5ff0b; }
+.display:after { content: &apos;&apos;; position: absolute; inset: 0; pointer-events: none; border-radius: 11px; box-shadow: inset 0 0 18px #000; }
+.statusbar { width: 100%; height: 30px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 11px; border: 0; border-bottom: 1px solid var(--line); background: #080e14; color: var(--cyan); text-align: left; font: 8px var(--font-mono); letter-spacing: .12em; cursor: pointer; }
+.statusbar.open { background: #111a24; border-bottom-color: var(--cyan); }
+.statusbar .network { color: var(--muted); }
+.status-icons { display: flex; justify-content: flex-end; align-items: center; gap: 7px; }
+.status-icons i { width: 5px; height: 5px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 7px var(--pink); }
+.screen { height: 497px; overflow: hidden; }
+.app-header { height: 50px; padding: 0 11px; display: grid; grid-template-columns: 42px 1fr 42px; align-items: center; border-bottom: 1px solid var(--line); }
+.app-header strong { text-align: center; font: 700 12px var(--font-mono); letter-spacing: .12em; }
+.icon-button { width: 38px; height: 38px; display: grid; place-items: center; border: 0; background: transparent; color: var(--cyan); cursor: pointer; }
+.icon-button:hover { background: var(--raised); }
+.header-mark { color: var(--cyan); font: 700 9px var(--font-mono); }
+.header-spacer { width: 38px; }
+.scroll { height: calc(100% - 50px); overflow-y: auto; padding: 15px 13px 28px; scrollbar-width: thin; scrollbar-color: var(--cyan) var(--ink); }
+.home-screen .app-header { height: 44px; }
+.home-location { height: 38px; padding: 0 15px; display: flex; align-items: center; justify-content: space-between; color: var(--cyan); border-bottom: 1px solid var(--line); font: 7px var(--font-mono); letter-spacing: .13em; }
+.home-location b { color: var(--muted); font-weight: 400; }
+.eyebrow { display: block; color: var(--cyan); font: 7px var(--font-mono); letter-spacing: .13em; }
+.app-grid { display: grid; grid-template-columns: repeat(3, 1fr); padding: 24px 13px 20px; gap: 24px 8px; }
+.app-tile { position: relative; min-width: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; align-items: center; border: 0; background: transparent; cursor: pointer; transition: .15s ease; }
+.app-tile:hover { transform: translateY(-2px); }
+.app-tile:hover .app-icon { background: #132530; box-shadow: 0 0 16px #00e5ff26; }
+.app-tile:active { background: var(--cyan); color: var(--ink); }
+.app-icon { position: relative; width: 58px; height: 58px; display: grid; place-items: center; color: var(--cyan); border: 1px solid currentColor; background: #00e5ff0b; transition: .15s ease; }
+.app-icon.rampage, .app-icon.messages { color: var(--pink); background: #ff006e0b; }
+.app-icon.missions { color: var(--gold); }
+.app-icon.settings { color: var(--muted); }
+.app-icon b { position: absolute; top: -7px; right: -7px; width: 17px; height: 17px; display: grid; place-items: center; background: var(--pink); color: white; font: 7px var(--font-mono); }
+.app-tile &gt; strong { display: block; width: 100%; overflow: hidden; text-align: center; text-overflow: ellipsis; text-transform: uppercase; font: 700 7px var(--font-mono); white-space: nowrap; }
+.ticker { margin: 0 9px; min-height: 29px; padding: 0 8px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); font: 7px var(--font-mono); }
+.ticker span { color: var(--muted); }.ticker b { flex: 1; }.ticker em { color: var(--green); font-style: normal; }
+.bottom-nav { position: absolute; z-index: 2; bottom: 0; left: 0; right: 0; height: 72px; display: grid; grid-template-columns: repeat(4, 1fr); border: 0; background: linear-gradient(transparent, #080e14 34%); }
+.bottom-nav button { position: relative; border: 0; background: transparent; color: var(--muted); display: flex; flex-direction: column; gap: 5px; align-items: center; justify-content: center; cursor: pointer; }
+.bottom-nav button .icon { width: 30px; height: 30px; padding: 5px; border: 0; background: transparent; transition: .15s ease; }
+.bottom-nav button span { font: 6px var(--font-mono); letter-spacing: .08em; }
+.bottom-nav button.active { color: var(--cyan); background: transparent; }
+.bottom-nav button.active .icon { filter: drop-shadow(0 0 5px #00e5ff80); }
+.bottom-nav button:hover .icon { color: var(--cyan); transform: translateY(-1px); }
+.hardware-row { height: 42px; display: grid; grid-template-columns: 1fr 52px 1fr; align-items: end; justify-items: center; }
+.hardware-row &gt; span { width: 62px; height: 4px; border-radius: 4px; background: #080b0e; box-shadow: 0 1px #47535c; }
+.hardware-row button { width: 44px; height: 32px; border: 1px solid #66727b; border-radius: 0 0 16px 16px; background: linear-gradient(#252e35, #0b1014); cursor: pointer; }
+.hardware-row button i { display: inline-block; width: 8px; height: 8px; border: 1px solid var(--cyan); transform: rotate(45deg); }
+.hint { margin: 18px 0 0; text-align: center; color: #6a7882; font: 7px var(--font-mono); letter-spacing: .15em; }
+.inventory-strip { height: 46px; padding: 0 14px; display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
+.inventory-strip span { display: flex; align-items: center; justify-content: space-between; padding-right: 12px; }
+.inventory-strip span + span { padding-left: 12px; border-left: 1px solid var(--line); }
+.inventory-strip small, .section-heading small, .move-summary small, .settings small, .mission-reward small { color: var(--muted); font: 6px var(--font-mono); letter-spacing: .1em; }
+.inventory-strip b { color: var(--cyan); font: 9px var(--font-mono); }
+.screen:has(.inventory-strip) .scroll { height: calc(100% - 96px); }
+.card { padding: 14px; margin-top: 10px; border: 1px solid var(--line); background: var(--panel); }
+.card.featured { border-color: var(--cyan); box-shadow: inset 3px 0 var(--cyan); }
+.card-title { display: flex; justify-content: space-between; align-items: center; }
+.card-title small, .challenge small, .mission-copy small { color: var(--pink); font: 6px var(--font-mono); letter-spacing: .12em; }
+.card h2, .message-card h2, .simple-content h2 { margin: 3px 0; font-size: 17px; line-height: 1; text-transform: uppercase; }
+.price { color: var(--cyan); font: 700 19px var(--font-mono); }
+.sparkline { position: relative; height: 48px; margin: 10px 0; }
+.sparkline svg { width: 100%; height: 100%; overflow: visible; }
+.sparkline path { fill: none; stroke: var(--cyan); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.sparkline .fill { stroke: none; fill: #00e5ff12; }
+.sparkline em { position: absolute; top: 0; right: 0; color: var(--green); font: 7px var(--font-mono); font-style: normal; }
+.own { display: flex; justify-content: space-between; color: var(--muted); font: 7px var(--font-mono); }
+.own b { color: var(--white); }.positive { color: var(--green); }
+.stepper { height: 38px; margin: 10px 0; display: grid; grid-template-columns: 38px 1fr 38px; align-items: center; text-align: center; border: 1px solid var(--line); }
+.stepper button { height: 100%; border: 0; background: var(--raised); color: var(--cyan); font-size: 18px; cursor: pointer; }
+.stepper b { font: 10px var(--font-mono); }
+.actions { display: flex; gap: 6px; margin-top: 10px; }
+.button { min-height: 36px; padding: 0 11px; display: inline-flex; gap: 5px; justify-content: center; align-items: center; border: 1px solid var(--line); background: var(--raised); color: var(--muted); font: 700 7px var(--font-mono); letter-spacing: .08em; cursor: pointer; transition: .12s; }
+.button:hover { filter: brightness(1.3); }.button:active { transform: translateY(1px); }
+.button.primary { flex: 1; border-color: var(--cyan); color: var(--ink); background: var(--cyan); }
+.button.danger { border-color: var(--pink); color: var(--pink); background: #ff006e12; }
+.button.wide { width: 100%; min-height: 44px; }
+.section-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.section-heading b { display: block; margin-top: 3px; font: 700 11px var(--font-mono); }
+.secure, .rank { padding: 5px 7px; color: var(--green); border: 1px solid var(--green); font: 6px var(--font-mono); }
+.rank { color: var(--gold); border-color: var(--gold); }
+.capacity { display: grid; grid-template-columns: 1fr 62px 1fr; gap: 7px; align-items: center; margin-bottom: 16px; font: 6px var(--font-mono); color: var(--muted); }
+.capacity span:last-child { text-align: right; }.capacity b { display: block; color: white; margin-top: 3px; font-size: 9px; }
+.capacity i { height: 4px; background: var(--line); }.capacity u { display: block; width: 60%; height: 100%; background: var(--cyan); }
+.transfer-grid { display: grid; grid-template-columns: 1fr 20px 1fr; gap: 5px; }
+.transfer-grid &gt; div &gt; small { display: block; margin-bottom: 6px; color: var(--muted); font: 6px var(--font-mono); }
+.item { width: 100%; min-height: 76px; padding: 10px; display: flex; flex-direction: column; text-align: left; justify-content: space-between; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
+.item + .item { margin-top: 6px; }.item.active { color: var(--cyan); border-color: var(--cyan); box-shadow: inset 2px 0 var(--cyan); }
+.item span { font-size: 9px; text-transform: uppercase; }.item small { display: block; color: var(--muted); font: 6px var(--font-mono); margin-top: 5px; }
+.item &gt; b { color: var(--white); font: 8px var(--font-mono); }
+.transfer-arrows { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--cyan); font: 12px var(--font-mono); }
+.move-summary { margin: 14px 0 8px; padding: 10px; display: flex; justify-content: space-between; border: 1px solid var(--line); }
+.move-summary b { display: block; margin-top: 3px; font: 8px var(--font-mono); }.move-summary span:last-child { text-align: right; }
+.challenge-top { display: flex; gap: 12px; }.challenge-top .number { color: var(--cyan); font: 24px var(--font-mono); }
+.challenge-top h2 { font-size: 20px; }.metric { margin-top: 16px; display: flex; justify-content: space-between; color: var(--muted); font: 7px var(--font-mono); }
+.metric b { color: white; }.progress { height: 5px; margin-top: 7px; background: var(--line); }.progress i { display: block; width: 40%; height: 100%; background: var(--pink); box-shadow: 0 0 8px var(--pink); }
+.reward { margin-top: 14px; display: flex; justify-content: space-between; font: 7px var(--font-mono); color: var(--muted); }.reward b { color: var(--gold); font-size: 11px; }
+.challenge.locked { opacity: .5; }.challenge p, .simple-content p { color: var(--muted); font: 8px/1.6 var(--font-mono); }
+.mission-hero { margin-top: 8px; border: 1px solid var(--line); background: var(--panel); }
+.mission-map { position: relative; height: 105px; overflow: hidden; background: #111c24; background-image: linear-gradient(34deg, transparent 48%, #223441 49% 52%, transparent 53%), linear-gradient(-22deg, transparent 48%, #223441 49% 52%, transparent 53%); }
+.road { position: absolute; background: #314858; }.road.r1 { width: 150%; height: 13px; left: -20px; top: 45px; transform: rotate(-11deg); }.road.r2 { width: 12px; height: 150%; left: 67%; top: -20px; transform: rotate(20deg); }
+.map-pin { position: absolute; left: 57%; top: 35%; width: 20px; height: 20px; border: 1px solid var(--pink); transform: rotate(45deg); background: #ff006e22; }.map-pin span { display: block; width: 6px; height: 6px; margin: 6px; background: var(--pink); }
+.distance { position: absolute; right: 7px; bottom: 7px; padding: 4px 5px; background: var(--ink); color: var(--cyan); font: 6px var(--font-mono); }
+.mission-copy, .objectives, .mission-reward { padding: 12px; border-top: 1px solid var(--line); }.mission-copy p { margin: 4px 0 0; color: var(--muted); font: 7px var(--font-mono); }
+.objectives &gt; small { display: block; margin-bottom: 8px; color: var(--muted); font: 6px var(--font-mono); }
+.objectives span { display: flex; gap: 10px; padding: 5px 0; color: var(--muted); font: 7px var(--font-mono); }.objectives span b { color: white; font-weight: 400; }.objectives .done, .objectives .done b { color: var(--green); text-decoration: line-through; }
+.mission-reward { display: flex; gap: 45px; }.mission-reward b { display: block; margin-top: 3px; color: var(--gold); font: 11px var(--font-mono); }
+.mission-hero &gt; .actions { padding: 0 12px 12px; }.next-jobs { margin-top: 8px; padding: 11px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--line); }.next-jobs small { color: var(--muted); font: 6px var(--font-mono); }.next-jobs b { display: block; font: 8px var(--font-mono); }
+.message-tabs { height: 40px; display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
+.message-tabs button { border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--muted); font: 7px var(--font-mono); cursor: pointer; }.message-tabs button.active { color: var(--cyan); box-shadow: inset 0 -2px var(--cyan); }.message-tabs b { margin-left: 6px; }
+.messages { height: calc(100% - 90px); }.message-card { position: relative; padding: 13px; margin-bottom: 8px; border: 1px solid var(--line); background: var(--panel); }.message-card.alert { border-left: 3px solid var(--pink); }.message-card.market { border-left: 3px solid var(--green); }.message-card.info { border-left: 3px solid var(--cyan); }
+.message-meta { display: flex; justify-content: space-between; color: var(--muted); font: 6px var(--font-mono); }.message-card.alert .message-meta span { color: var(--pink); }.message-card h2 { margin-top: 10px; font-size: 14px; }.message-card p { margin: 8px 0; color: #9aa7b1; font: 7px/1.6 var(--font-mono); }
+.notification-shade { position: absolute; z-index: 5; top: 30px; left: 0; right: 0; bottom: 0; padding: 6px 12px 24px; overflow: hidden; background: linear-gradient(180deg, #101923 0%, #080d12 65%, #05080b 100%); animation: shade-down .2s ease-out; }
+.shade-handle { width: 34px; height: 3px; margin: 0 auto 9px; border-radius: 3px; background: var(--muted); opacity: .45; }
+.shade-heading { height: 47px; display: flex; justify-content: space-between; align-items: center; }
+.shade-heading small { display: block; color: var(--cyan); font: 6px var(--font-mono); letter-spacing: .12em; }
+.shade-heading b { display: block; margin-top: 3px; font-size: 18px; text-transform: uppercase; }
+.quick-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 7px 0 12px; }
+.quick-controls button { height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 6px; background: var(--raised); color: var(--cyan); cursor: pointer; }
+.quick-controls button span { color: var(--muted); font: 6px var(--font-mono); letter-spacing: .08em; }
+.notification-shade .message-tabs { border: 0; border-radius: 5px; overflow: hidden; background: #05090d; }
+.notification-shade .message-tabs button { border: 0; }
+.shade-messages { height: calc(100% - 158px); padding-top: 10px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--cyan) transparent; }
+.notification-shade .message-card { border-radius: 6px; background: #131c25; }
+@keyframes shade-down { from { transform: translateY(-100%); opacity: .5; } to { transform: translateY(0); opacity: 1; } }
+.settings section { margin-bottom: 18px; }.settings-title { height: 30px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }.settings-title span { color: var(--cyan); font: 7px var(--font-mono); }.settings-title b { font: 9px var(--font-mono); }
+.range { display: block; padding: 11px 0 5px; }.range &gt; span { display: flex; justify-content: space-between; }.range span b { color: var(--cyan); font: 7px var(--font-mono); }
+.range input { width: 100%; height: 22px; margin: 3px 0 0; accent-color: var(--cyan); cursor: pointer; }
+.setting-row { width: 100%; min-height: 47px; padding: 0; display: flex; justify-content: space-between; align-items: center; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: transparent; cursor: pointer; }.setting-row b { display: block; margin-top: 3px; font: 8px var(--font-mono); }
+.toggle { width: 40px; height: 22px; padding: 3px; border: 1px solid var(--line); background: var(--raised); cursor: pointer; }.toggle i { display: block; width: 14px; height: 14px; background: var(--muted); transition: .15s; }.toggle.on { border-color: var(--cyan); }.toggle.on i { transform: translateX(18px); background: var(--cyan); }
+.simple-content { height: calc(100% - 50px); padding: 65px 30px; text-align: center; background: radial-gradient(circle at 50% 30%, #10232c, transparent 38%); }.simple-icon { width: 78px; height: 78px; margin: 0 auto 18px; display: grid; place-items: center; color: var(--cyan); border: 1px solid var(--cyan); transform: rotate(45deg); }.simple-icon .icon { transform: rotate(-45deg); }.simple-content h2 { margin-top: 9px; font-size: 24px; }.simple-content .button { margin-top: 22px; min-width: 150px; }
+.side-copy { z-index: 1; width: 320px; }
+.side-copy &gt; span { color: var(--cyan); font: 8px var(--font-mono); letter-spacing: .18em; }
+.side-copy strong { display: block; margin-top: 15px; font-size: 45px; line-height: .9; letter-spacing: -.04em; text-transform: uppercase; }
+.side-copy strong:after { content: &apos;&apos;; display: block; width: 55px; height: 4px; margin-top: 20px; background: var(--pink); }
+.side-copy p { max-width: 280px; color: var(--muted); font: 9px/1.7 var(--font-mono); }
+
+@media (max-width: 820px) {
+  .stage { padding: 20px 10px; }
+  .side-copy, .hud { display: none; }
+  .device-wrap { transform-origin: center; }
+}
+@media (max-width: 420px), (max-height: 780px) {
+  .device-wrap { transform: scale(.88); }
+  .stage { min-height: 700px; }
+}</file><file path="src/main.tsx">import React from &apos;react&apos;
+import ReactDOM from &apos;react-dom/client&apos;
+import App from &apos;./App&apos;
+import &apos;./index.css&apos;
+
+ReactDOM.createRoot(document.getElementById(&apos;root&apos;)!).render(
+  &lt;React.StrictMode&gt;
+    &lt;App /&gt;
+  &lt;/React.StrictMode&gt;,
+)</file><file path="src/vite-env.d.ts">/// &lt;reference types=&quot;vite/client&quot; /&gt;</file><file path=".gitattributes"># Git LFS Tracking Rules
+# Generated for binary, large, and non-diffable file types
+
+# ---------------------------------------------------------------------------
+# Images &amp; Graphics
+# ---------------------------------------------------------------------------
+*.png                filter=lfs diff=lfs merge=lfs -text
+*.jpg                filter=lfs diff=lfs merge=lfs -text
+*.jpeg               filter=lfs diff=lfs merge=lfs -text
+*.gif                filter=lfs diff=lfs merge=lfs -text
+*.bmp                filter=lfs diff=lfs merge=lfs -text
+*.tiff               filter=lfs diff=lfs merge=lfs -text
+*.tif                filter=lfs diff=lfs merge=lfs -text
+*.ico                filter=lfs diff=lfs merge=lfs -text
+*.webp               filter=lfs diff=lfs merge=lfs -text
+*.psd                filter=lfs diff=lfs merge=lfs -text
+*.ai                 filter=lfs diff=lfs merge=lfs -text
+*.sketch             filter=lfs diff=lfs merge=lfs -text
+
+# ---------------------------------------------------------------------------
+# Video
+# ---------------------------------------------------------------------------
+*.mp4                filter=lfs diff=lfs merge=lfs -text
+*.mov                filter=lfs diff=lfs merge=lfs -text
+*.avi                filter=lfs diff=lfs merge=lfs -text
+*.mkv                filter=lfs diff=lfs merge=lfs -text
+*.wmv                filter=lfs diff=lfs merge=lfs -text
+*.flv                filter=lfs diff=lfs merge=lfs -text
+*.webm               filter=lfs diff=lfs merge=lfs -text
+*.m4v                filter=lfs diff=lfs merge=lfs -text
+*.mpg                filter=lfs diff=lfs merge=lfs -text
+*.mpeg               filter=lfs diff=lfs merge=lfs -text
+
+# ---------------------------------------------------------------------------
+# Audio
+# ---------------------------------------------------------------------------
+*.mp3                filter=lfs diff=lfs merge=lfs -text
+*.wav                filter=lfs diff=lfs merge=lfs -text
+*.flac               filter=lfs diff=lfs merge=lfs -text
+*.aac                filter=lfs diff=lfs merge=lfs -text
+*.ogg                filter=lfs diff=lfs merge=lfs -text
+*.m4a                filter=lfs diff=lfs merge=lfs -text
+*.wma                filter=lfs diff=lfs merge=lfs -text
+*.aiff               filter=lfs diff=lfs merge=lfs -text
+
+# ---------------------------------------------------------------------------
+# 3D &amp; Game Assets
+# ---------------------------------------------------------------------------
+*.fbx                filter=lfs diff=lfs merge=lfs -text
+*.obj                filter=lfs diff=lfs merge=lfs -text
+*.blend              filter=lfs diff=lfs merge=lfs -text
+*.dae                filter=lfs diff=lfs merge=lfs -text
+*.3ds                filter=lfs diff=lfs merge=lfs -text
+*.max                filter=lfs diff=lfs merge=lfs -text
+*.unity              filter=lfs diff=lfs merge=lfs -text
+*.unitypackage       filter=lfs diff=lfs merge=lfs -text
+*.uasset             filter=lfs diff=lfs merge=lfs -text
+*.umap               filter=lfs diff=lfs merge=lfs -text
+
+# ---------------------------------------------------------------------------
+# Archives &amp; Compressed Files
+# ---------------------------------------------------------------------------
+*.zip                filter=lfs diff=lfs merge=lfs -text
+*.tar                filter=lfs diff=lfs merge=lfs -text
+*.gz                 filter=lfs diff=lfs merge=lfs -text
+*.bz2                filter=lfs diff=lfs merge=lfs -text
+*.7z                 filter=lfs diff=lfs merge=lfs -text
+*.rar                filter=lfs diff=lfs merge=lfs -text
+*.tgz                filter=lfs diff=lfs merge=lfs -text
+
+# ---------------------------------------------------------------------------
+# Documents &amp; Fonts
+# ---------------------------------------------------------------------------
+*.pdf                filter=lfs diff=lfs merge=lfs -text
+*.docx               filter=lfs diff=lfs merge=lfs -text
+*.xlsx               filter=lfs diff=lfs merge=lfs -text
+*.pptx               filter=lfs diff=lfs merge=lfs -text
+*.ttf                filter=lfs diff=lfs merge=lfs -text
+*.otf                filter=lfs diff=lfs merge=lfs -text
+*.woff               filter=lfs diff=lfs merge=lfs -text
+*.woff2              filter=lfs diff=lfs merge=lfs -text
+*.eot                filter=lfs diff=lfs merge=lfs -text
+
+# ---------------------------------------------------------------------------
+# Data &amp; Machine Learning
+# ---------------------------------------------------------------------------
+*.parquet            filter=lfs diff=lfs merge=lfs -text
+*.hdf5               filter=lfs diff=lfs merge=lfs -text
+*.h5                 filter=lfs diff=lfs merge=lfs -text
+*.pkl                filter=lfs diff=lfs merge=lfs -text
+*.pickle             filter=lfs diff=lfs merge=lfs -text
+*.npy                filter=lfs diff=lfs merge=lfs -text
+*.npz                filter=lfs diff=lfs merge=lfs -text
+*.bin                filter=lfs diff=lfs merge=lfs -text
+*.pt                 filter=lfs diff=lfs merge=lfs -text
+*.pth                filter=lfs diff=lfs merge=lfs -text
+*.onnx               filter=lfs diff=lfs merge=lfs -text
+*.pb                 filter=lfs diff=lfs merge=lfs -text
+*.safetensors        filter=lfs diff=lfs merge=lfs -text
+*.gguf               filter=lfs diff=lfs merge=lfs -text
+
+# ---------------------------------------------------------------------------
+# Databases
+# ---------------------------------------------------------------------------
+*.db                 filter=lfs diff=lfs merge=lfs -text
+*.sqlite             filter=lfs diff=lfs merge=lfs -text
+*.sqlite3            filter=lfs diff=lfs merge=lfs -text
+*.mdb                filter=lfs diff=lfs merge=lfs -text
+*.accdb              filter=lfs diff=lfs merge=lfs -text
+
+# ---------------------------------------------------------------------------
+# Executables &amp; Libraries
+# ---------------------------------------------------------------------------
+*.exe                filter=lfs diff=lfs merge=lfs -text
+*.dll                filter=lfs diff=lfs merge=lfs -text
+*.so                 filter=lfs diff=lfs merge=lfs -text
+*.dylib              filter=lfs diff=lfs merge=lfs -text
+*.a                  filter=lfs diff=lfs merge=lfs -text
+*.lib                filter=lfs diff=lfs merge=lfs -text
+*.wasm               filter=lfs diff=lfs merge=lfs -text
+
+# ---------------------------------------------------------------------------
+# Build Artifacts &amp; Packages
+# ---------------------------------------------------------------------------
+*.jar                filter=lfs diff=lfs merge=lfs -text
+*.war                filter=lfs diff=lfs merge=lfs -text
+*.ear                filter=lfs diff=lfs merge=lfs -text
+*.apk                filter=lfs diff=lfs merge=lfs -text
+*.ipa                filter=lfs diff=lfs merge=lfs -text
+*.deb                filter=lfs diff=lfs merge=lfs -text
+*.rpm                filter=lfs diff=lfs merge=lfs -text
+*.dmg                filter=lfs diff=lfs merge=lfs -text
+*.iso                filter=lfs diff=lfs merge=lfs -text
+*.img                filter=lfs diff=lfs merge=lfs -text
+
+# ---------------------------------------------------------------------------
+# CAD &amp; Scientific
+# ---------------------------------------------------------------------------
+*.dwg                filter=lfs diff=lfs merge=lfs -text
+*.dxf                filter=lfs diff=lfs merge=lfs -text
+*.step               filter=lfs diff=lfs merge=lfs -text
+*.stp                filter=lfs diff=lfs merge=lfs -text
+*.iges               filter=lfs diff=lfs merge=lfs -text
+*.stl                filter=lfs diff=lfs merge=lfs -text
+*.nc                 filter=lfs diff=lfs merge=lfs -text
+*.mat                filter=lfs diff=lfs merge=lfs -text</file><file path=".gitignore">node_modules/
+dist/
+build/
+.cache/
+.env*
+.vite/
+vite.config.*.timestamp-*
+*.tsbuildinfo
+*-debug.log*
+logs/
+*.log
+.claude-replay.*
+.tmp-*
+/.figma/design-context/
+
+# Platform-managed agentplat state, not project source. In the
+# client-initiated single-repo workspace layout (make&apos;s `Path: &quot;.&quot;` spec) the
+# repo root IS the workspace root, so these land inside this repo rather than
+# beside it.
+/.plugins/
+/.opencode-skills/</file><file path=".mise.toml">[tools]
+node = &quot;22&quot;
+&quot;npm:pnpm&quot; = &quot;10.34.3&quot;</file><file path="AGENTS.md"># figma-make-app
+
+React + Vite + Tailwind CSS project running inside Figma Make.
+
+## Development Server
+
+A Vite development server is **already running** on `$PORT` (default 8443). You don&apos;t need to start it manually.
+
+- Preview URL: The user can access the running app through the preview panel
+- Hot reload: Changes to source files are reflected immediately
+
+## Project Structure
+
+This is the canonical project structure. Start with task-relevant files below. Only follow imports or inspect other files when required, when a documented path is missing, or when the repository contradicts this guide.
+
+- `src/main.tsx` - React entrypoint; imports `src/index.css` and mounts `src/App.tsx` into the `#root` element
+- `src/App.tsx` - Primary application component and the usual starting point for UI work
+- `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
+- `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
+- `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
+- `vite.config.ts` - Vite configuration with React, Tailwind CSS v4, and Figma Make plugins plus the `@` alias for `src`
+- `.mise.toml` - Toolchain versions for Node.js and pnpm
+
+## Dependencies
+
+- Runtime: React 19 and React DOM 19
+- Styling: Tailwind CSS v4 with the `@tailwindcss/vite` plugin
+- Build tooling: Vite 8, TypeScript 5.7, and `@vitejs/plugin-react`
+- Formatting: oxfmt
+
+## Styling
+
+This project uses **Tailwind CSS v4** through the `@tailwindcss/vite` plugin configured in `vite.config.ts`. `src/index.css` imports Tailwind with `@import &apos;tailwindcss&apos;;`. Use Tailwind utility classes directly in JSX and put global CSS or Tailwind v4 theme customization in `src/index.css`. This scaffold does not need a Tailwind config file or PostCSS config.
+
+`src/main.tsx` imports `src/index.css`, so global font wiring belongs in `src/index.css`. Keep CSS `@import` statements first, then add any `@font-face` rules and font-family defaults there.
+
+Tailwind emits utility classes in `@layer utilities`, and CSS outside any cascade layer overrides every layer regardless of specificity. Put global element styles, such as resets and defaults for `body`, headings, `button`, or `input`, inside `@layer base { ... }` so utility classes on those elements still apply. Tailwind&apos;s Preflight already applies `box-sizing: border-box`, removes default margins, and sets `font: inherit` on form controls, so do not repeat those rules.</file><file path="CLAUDE.md">@AGENTS.md</file><file path="index.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;&lt;!-- figma:lang --&gt;&quot;&gt;
+  &lt;head&gt;
+    &lt;!-- figma:head-start --&gt;
+    &lt;meta charset=&quot;UTF-8&quot; /&gt;
+    &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot; /&gt;
+    &lt;title&gt;&lt;!-- figma:title --&gt;&lt;/title&gt;
+    &lt;!-- figma:head-end --&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;!-- figma:body-start --&gt;
+    &lt;div id=&quot;root&quot;&gt;&lt;/div&gt;
+    &lt;script type=&quot;module&quot; src=&quot;/src/main.tsx&quot;&gt;&lt;/script&gt;
+    &lt;!-- figma:body-end --&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</file><file path="package.json">{
+  &quot;name&quot;: &quot;figma-make-app&quot;,
+  &quot;private&quot;: true,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;type&quot;: &quot;module&quot;,
+  &quot;scripts&quot;: {
+    &quot;dev&quot;: &quot;vite&quot;,
+    &quot;build&quot;: &quot;vite build&quot;,
+    &quot;preview&quot;: &quot;vite preview&quot;,
+    &quot;format&quot;: &quot;oxfmt&quot;
+  },
+  &quot;dependencies&quot;: {
+    &quot;react&quot;: &quot;^19.0.0&quot;,
+    &quot;react-dom&quot;: &quot;^19.0.0&quot;
+  },
+  &quot;devDependencies&quot;: {
+    &quot;@types/node&quot;: &quot;^22.0.0&quot;,
+    &quot;@types/react&quot;: &quot;^19.0.0&quot;,
+    &quot;@types/react-dom&quot;: &quot;^19.0.0&quot;,
+    &quot;@vitejs/plugin-react&quot;: &quot;^6.0.0&quot;,
+    &quot;tailwindcss&quot;: &quot;^4.0.0&quot;,
+    &quot;@tailwindcss/vite&quot;: &quot;^4.0.0&quot;,
+    &quot;oxfmt&quot;: &quot;^0.2.0&quot;,
+    &quot;typescript&quot;: &quot;^5.7.0&quot;,
+    &quot;vite&quot;: &quot;^8.0.5&quot;
+  }
+}</file><file path="tsconfig.json">{
+  &quot;compilerOptions&quot;: {
+    &quot;target&quot;: &quot;ES2020&quot;,
+    &quot;useDefineForClassFields&quot;: true,
+    &quot;lib&quot;: [&quot;ES2020&quot;, &quot;DOM&quot;, &quot;DOM.Iterable&quot;],
+    &quot;module&quot;: &quot;ESNext&quot;,
+    &quot;skipLibCheck&quot;: true,
+    &quot;moduleResolution&quot;: &quot;bundler&quot;,
+    &quot;baseUrl&quot;: &quot;.&quot;,
+    &quot;paths&quot;: {
+      &quot;@/*&quot;: [&quot;./src/*&quot;]
+    },
+    &quot;allowImportingTsExtensions&quot;: true,
+    &quot;resolveJsonModule&quot;: true,
+    &quot;isolatedModules&quot;: true,
+    &quot;noEmit&quot;: true,
+    &quot;jsx&quot;: &quot;react-jsx&quot;,
+    &quot;types&quot;: [&quot;node&quot;],
+    &quot;strict&quot;: true,
+    &quot;noFallthroughCasesInSwitch&quot;: true
+  },
+  &quot;include&quot;: [&quot;src&quot;, &quot;vite.config.ts&quot;]
+}</file><file path="vite.config.ts">import { defineConfig, type HtmlTagDescriptor, type Plugin } from &apos;vite&apos;
+import react from &apos;@vitejs/plugin-react&apos;
+import tailwindcss from &apos;@tailwindcss/vite&apos;
+import fs from &apos;node:fs&apos;
+import path from &apos;node:path&apos;
+
+import siteConfiguration from &apos;./.figma/make/site.json&apos;
+
+
+// Vite config — https://vitejs.dev/config/
+export default defineConfig(({ mode }) =&gt; {
+  // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
+  const emitSourcemaps = mode === &apos;development&apos;
+
+  return {
+    base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : &apos;/&apos;,
+    build: {
+      sourcemap: emitSourcemaps ? &apos;inline&apos; : false,
+      minify: !emitSourcemaps,
+    },
+    plugins: [
+react(),
+      tailwindcss(),
+      figmaSiteConfiguration(siteConfiguration),
+      figmaErrorOverlayReplay(),
+      figmaReactRefreshBoundaryFallback(),
+      figmaMakeKitPlugin({ storiesGlob: &apos;/src/**/*.stories.{ts,tsx,js,jsx}&apos; }),
+      figmaLinkedPackageSourcemaps(),
+    ],
+    resolve: {
+      alias: {
+        &apos;@&apos;: path.resolve(__dirname, &apos;./src&apos;),
+      },
+    },
+    server: {
+      host: process.env.FIGMA_DEV_SERVER_HOST || &apos;0.0.0.0&apos;,
+      port: parseInt(process.env.PORT || &apos;8443&apos;),
+      strictPort: true,
+      watch: {
+        ignored: [
+          &apos;**/.figma/**&apos;,
+],
+      },
+    },
+    preview: {
+      host: process.env.FIGMA_DEV_SERVER_HOST || &apos;0.0.0.0&apos;,
+      port: parseInt(process.env.PORT || &apos;8443&apos;),
+    },
+  }
+})
+
+type FigmaSiteConfiguration = {
+  title?: string
+  description?: string
+  language?: string
+  robots?: {
+    index?: boolean
+  }
+  icons?: {
+    icon?: string
+  }
+  openGraph?: {
+    image?: string
+  }
+  analytics?: {
+    googleAnalyticsId?: string
+  }
+  customScripts?: {
+    headStart?: string
+    headEnd?: string
+    bodyStart?: string
+    bodyEnd?: string
+  }
+  accessibility?: {
+    addBypassLinks?: boolean
+  }
+}
+
+/** Applies /.figma/make/site.json to the generated document shell. */
+function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
+  function sanitizeHtmlValue(value: string | undefined): string {
+    return value?.replace(/[^a-zA-Z0-9_-]/g, &apos;&apos;) || &apos;&apos;
+  }
+  function escapeHtmlText(value: string): string {
+    return value.replace(/&amp;/g, &apos;&amp;amp;&apos;).replace(/&lt;/g, &apos;&amp;lt;&apos;).replace(/&gt;/g, &apos;&amp;gt;&apos;)
+  }
+  function replaceHtmlCommentSlot(html: string, slotName: string, content: string): string {
+    return html.replace(`&lt;!-- ${slotName} --&gt;`, content)
+  }
+
+  const title = config.title ?? &quot;Figma Make App&quot;
+  const description = config.description ?? &apos;&apos;
+  // Imported HTML keeps its own favicon; new Makes default to the Make product icon.
+  const favicon = config.icons?.icon ?? &apos;/favicon.svg&apos;
+  const socialImage = config.openGraph?.image ?? &apos;&apos;
+  const language = sanitizeHtmlValue(config.language) || &apos;en&apos;
+  const googleAnalyticsId = sanitizeHtmlValue(config.analytics?.googleAnalyticsId)
+  const headStart = config.customScripts?.headStart ?? &apos;&apos;
+  const headEnd = config.customScripts?.headEnd ?? &apos;&apos;
+  const bodyStart = config.customScripts?.bodyStart ?? &apos;&apos;
+  const bodyEnd = config.customScripts?.bodyEnd ?? &apos;&apos;
+  const robotsTxt = config.robots?.index === false ? &apos;User-agent: *\nDisallow: /\n&apos; : &apos;&apos;
+
+  return {
+    name: &apos;figma-site-configuration&apos;,
+    configureServer(server) {
+      server.middlewares.use((req, res, next) =&gt; {
+        if (!robotsTxt || req.url?.split(&apos;?&apos;)[0] !== &apos;/robots.txt&apos;) return next()
+
+        res.setHeader(&apos;Content-Type&apos;, &apos;text/plain; charset=utf-8&apos;)
+        res.end(robotsTxt)
+      })
+    },
+    generateBundle() {
+      if (!robotsTxt) return
+
+      this.emitFile({
+        type: &apos;asset&apos;,
+        fileName: &apos;robots.txt&apos;,
+        source: robotsTxt,
+      })
+    },
+    transformIndexHtml: {
+      order: &apos;pre&apos;,
+      handler(html) {
+        let result = html
+        result = replaceHtmlCommentSlot(result, &apos;figma:lang&apos;, language)
+        result = replaceHtmlCommentSlot(result, &apos;figma:title&apos;, escapeHtmlText(title))
+        result = replaceHtmlCommentSlot(result, &apos;figma:head-start&apos;, headStart)
+        result = replaceHtmlCommentSlot(result, &apos;figma:head-end&apos;, headEnd)
+        result = replaceHtmlCommentSlot(result, &apos;figma:body-start&apos;, bodyStart)
+        result = replaceHtmlCommentSlot(result, &apos;figma:body-end&apos;, bodyEnd)
+
+        const tags: HtmlTagDescriptor[] = []
+        if (description) {
+          tags.push({ tag: &apos;meta&apos;, attrs: { name: &apos;description&apos;, content: description }, injectTo: &apos;head&apos; })
+        }
+        if (config.robots?.index === false) {
+          tags.push({ tag: &apos;meta&apos;, attrs: { name: &apos;robots&apos;, content: &apos;noindex, nofollow&apos; }, injectTo: &apos;head&apos; })
+        }
+        if (favicon) {
+          tags.push({ tag: &apos;link&apos;, attrs: { rel: &apos;icon&apos;, href: favicon }, injectTo: &apos;head&apos; })
+        }
+        if (title) {
+          tags.push({ tag: &apos;meta&apos;, attrs: { property: &apos;og:title&apos;, content: title }, injectTo: &apos;head&apos; })
+        }
+        if (description) {
+          tags.push({ tag: &apos;meta&apos;, attrs: { property: &apos;og:description&apos;, content: description }, injectTo: &apos;head&apos; })
+        }
+        if (socialImage) {
+          tags.push(
+            { tag: &apos;meta&apos;, attrs: { property: &apos;og:image&apos;, content: socialImage }, injectTo: &apos;head&apos; },
+            { tag: &apos;meta&apos;, attrs: { name: &apos;twitter:card&apos;, content: &apos;summary_large_image&apos; }, injectTo: &apos;head&apos; },
+            { tag: &apos;meta&apos;, attrs: { name: &apos;twitter:image&apos;, content: socialImage }, injectTo: &apos;head&apos; },
+          )
+        }
+
+        if (googleAnalyticsId) {
+          tags.push(
+            {
+              tag: &apos;script&apos;,
+              attrs: {
+                async: true,
+                src: `https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsId}`,
+              },
+              injectTo: &apos;head&apos;,
+            },
+            {
+              tag: &apos;script&apos;,
+              children: `
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag(&apos;js&apos;, new Date());
+  gtag(&apos;config&apos;, ${JSON.stringify(googleAnalyticsId)});
+`,
+              injectTo: &apos;head&apos;,
+            },
+          )
+        }
+
+        if (config.accessibility?.addBypassLinks) {
+          tags.push(
+            {
+              tag: &apos;style&apos;,
+              children: `
+  .figma-bypass-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 2147483647;
+    transform: translateY(-150%);
+    border-radius: 6px;
+    background: #111827;
+    color: #fff;
+    padding: 8px 12px;
+    font: 600 14px/1.2 system-ui, sans-serif;
+    text-decoration: none;
+  }
+  .figma-bypass-link:focus {
+    transform: translateY(0);
+  }
+`,
+              injectTo: &apos;head&apos;,
+            },
+            {
+              tag: &apos;a&apos;,
+              attrs: { class: &apos;figma-bypass-link&apos;, href: &apos;#root&apos; },
+              children: &apos;Skip to content&apos;,
+              injectTo: &apos;body-prepend&apos;,
+            },
+          )
+        }
+
+        return {
+          html: result,
+          tags,
+        }
+      },
+    },
+  }
+}
+
+/**
+ * Replay the most recent build error to clients that connect after
+ * it was first broadcast. Vite buffers an error payload only while
+ * no clients are connected and clears the buffer on the first
+ * reconnect (see `bufferedMessage` in `createWebSocketServer`), so
+ * if the preview iframe reloads after Vite already delivered an
+ * error to a live socket, the new socket misses the payload and
+ * the overlay stays hidden even though the build is still broken.
+ * We intercept `ws.send` to remember the latest error and replay
+ * it on every new connection; the cache clears on a successful
+ * `update` or `full-reload` so a stale overlay can&apos;t survive a
+ * fixed build.
+ */
+function figmaErrorOverlayReplay(): Plugin {
+  return {
+    name: &apos;figma-error-overlay-replay&apos;,
+    apply: &apos;serve&apos;,
+    configureServer(server) {
+      let lastError: object | null = null
+
+      const origSend = server.ws.send.bind(server.ws) as (...args: any[]) =&gt; void
+      server.ws.send = ((...args: any[]) =&gt; {
+        const payload = args[0]
+        if (payload &amp;&amp; typeof payload === &apos;object&apos; &amp;&amp; !Array.isArray(payload)) {
+          const type = (payload as { type?: string }).type
+          if (type === &apos;error&apos;) {
+            lastError = payload as object
+          } else if (type === &apos;update&apos; || type === &apos;full-reload&apos;) {
+            lastError = null
+          }
+        }
+        return origSend(...args)
+      }) as typeof server.ws.send
+
+      server.ws.on(&apos;connection&apos;, (socket) =&gt; {
+        if (lastError !== null) {
+          socket.send(JSON.stringify(lastError))
+        }
+      })
+    },
+  }
+}
+
+/**
+ * Reload when a module that previously defined a React Refresh boundary stops
+ * defining one. This happens when an agent moves a component into a new file
+ * and replaces the old module with a re-export:
+ *
+ *   export { default } from &apos;./app/App&apos;
+ *
+ * Vite otherwise accepts the update using the previous module&apos;s HMR boundary,
+ * but the re-export-only transform no longer registers a replacement for the
+ * mounted component family. React reports a successful refresh while leaving
+ * the old tree mounted until the page is reloaded.
+ */
+function figmaReactRefreshBoundaryFallback(): Plugin {
+  type ModuleNode = import(&apos;vite&apos;).ModuleNode
+  const hadRefreshBoundary = new Map&lt;string, boolean&gt;()
+  const lostRefreshBoundaries = new Set&lt;string&gt;()
+  let sendFullReload: (() =&gt; void) | null = null
+
+  return {
+    name: &apos;figma-react-refresh-boundary-fallback&apos;,
+    apply: &apos;serve&apos;,
+    enforce: &apos;post&apos;,
+    configureServer(server) {
+      sendFullReload = () =&gt; server.ws.send({ type: &apos;full-reload&apos;, path: &apos;*&apos; })
+    },
+    handleHotUpdate({ modules, server, timestamp }) {
+      if (lostRefreshBoundaries.size === 0) return
+
+      const visited = new Set&lt;ModuleNode&gt;()
+      const pending = [...modules]
+      while (pending.length &gt; 0) {
+        const current = pending.pop()
+        if (!current || visited.has(current)) continue
+        visited.add(current)
+
+        const moduleId = current.id?.split(&apos;?&apos;)[0]
+        if (moduleId &amp;&amp; lostRefreshBoundaries.has(moduleId)) {
+          const invalidated = new Set&lt;ModuleNode&gt;()
+          for (const updatedModule of modules) {
+            server.moduleGraph.invalidateModule(updatedModule, invalidated, timestamp, true)
+          }
+          sendFullReload?.()
+          return []
+        }
+
+        pending.push(...current.importers)
+      }
+    },
+    transform(code, id) {
+      if (!/\.[jt]sx?(?:\?|$)/.test(id) || id.includes(&apos;/node_modules/&apos;)) return null
+
+      const moduleId = id.split(&apos;?&apos;)[0] ?? id
+      const hasRefreshBoundary = code.includes(&apos;registerExportsForReactRefresh&apos;)
+      const previousHadRefreshBoundary = hadRefreshBoundary.get(moduleId)
+      hadRefreshBoundary.set(moduleId, hasRefreshBoundary)
+
+      if (hasRefreshBoundary) lostRefreshBoundaries.delete(moduleId)
+      if (previousHadRefreshBoundary &amp;&amp; !hasRefreshBoundary) {
+        lostRefreshBoundaries.add(moduleId)
+        queueMicrotask(() =&gt; sendFullReload?.())
+      }
+
+      return null
+    },
+  }
+}
+
+/**
+ * Serves a blank render-target page at /.figma/make/kit.html that
+ * the Figma preview script drives directly. The page exposes a
+ * registry of every file matching `storiesGlob` on
+ * window.__FIGMA__.stories so the design surface can dynamically
+ * import + mount each entry into its own grid view.
+ *
+ * Dev-only: `apply: &apos;serve&apos;` gates the plugin to `vite dev`. Prod
+ * builds (`vite build`) skip it entirely so the route doesn&apos;t leak
+ * into shipped bundles.
+ */
+function figmaMakeKitPlugin(options: { storiesGlob: string | string[] }): Plugin {
+  const storiesGlob = Array.isArray(options.storiesGlob) ? options.storiesGlob : [options.storiesGlob]
+  const ROUTE = &apos;/.figma/make/kit.html&apos;
+  const VIRTUAL_ID = &apos;virtual:figma-stories&apos;
+  const RESOLVED_ID = &apos;\0&apos; + VIRTUAL_ID
+  const STORIES_MODULE = `export const stories = import.meta.glob(${JSON.stringify(storiesGlob)})`
+  const HTML_BOOTSTRAP = `&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;UTF-8&quot; /&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot; /&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=&quot;figma-make-kit-root&quot;&gt;&lt;/div&gt;
+&lt;script type=&quot;module&quot;&gt;
+  import { stories } from &apos;virtual:figma-stories&apos;
+  window.__FIGMA__ = Object.assign(window.__FIGMA__ ?? {}, { stories })
+  window.dispatchEvent(new CustomEvent(&apos;figma.ready&apos;))
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;`
+
+  return {
+    name: &apos;figma-make-kit&apos;,
+    apply: &apos;serve&apos;,
+    resolveId(id) {
+      if (id === VIRTUAL_ID) return RESOLVED_ID
+      return null
+    },
+    load(id) {
+      if (id !== RESOLVED_ID) return null
+      return STORIES_MODULE
+    },
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) =&gt; {
+        const url = req.url || &apos;&apos;
+        if (url.split(&apos;?&apos;)[0] !== ROUTE) return next()
+
+        try {
+          res.setHeader(&apos;Content-Type&apos;, &apos;text/html&apos;)
+          res.end(await server.transformIndexHtml(url, HTML_BOOTSTRAP))
+        } catch (err) {
+          next(err as Error)
+        }
+      })
+    },
+  }
+}
+
+/**
+ * Reports the sources of dependencies linked from outside node_modules (pnpm
+ * or npm workspaces, `file:`, `link:`) under `node_modules/&lt;name&gt;/`, the way
+ * installed packages appear in sourcemaps. Vite otherwise reports their real
+ * path, such as `libraries/&lt;name&gt;/`.
+ */
+function figmaLinkedPackageSourcemaps(): Plugin {
+  const packageJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, &apos;package.json&apos;), &apos;utf8&apos;))
+  const linkedPackages = Object.keys({ ...packageJson.dependencies, ...packageJson.devDependencies }).flatMap((name) =&gt; {
+    const installedDir = path.resolve(__dirname, &apos;node_modules&apos;, name)
+    try {
+      const realDir = fs.realpathSync(installedDir)
+      return realDir.split(path.sep).includes(&apos;node_modules&apos;) ? [] : [{ installedDir, realDir }]
+    } catch {
+      return []
+    }
+  })
+  const sourceMappingUrl = /\/\/# sourceMappingURL=(\S+)\s*$/
+
+  function installedPath(file: string) {
+    const linked = linkedPackages.find(({ realDir }) =&gt; file.startsWith(realDir + path.sep))
+    return linked &amp;&amp; path.join(linked.installedDir, path.relative(linked.realDir, file))
+  }
+  function readSourceMap(file: string, code: string) {
+    const url = sourceMappingUrl.exec(code)?.[1]
+    try {
+      if (url?.startsWith(&apos;data:&apos;)) {
+        return { map: JSON.parse(Buffer.from(url.split(&apos;,&apos;)[1], &apos;base64&apos;).toString()), mapDir: path.dirname(file) }
+      }
+      if (url) {
+        const mapFile = path.resolve(path.dirname(file), url)
+        return { map: JSON.parse(fs.readFileSync(mapFile, &apos;utf8&apos;)), mapDir: path.dirname(mapFile) }
+      }
+    } catch {}
+    // Without a usable input map, map every line to itself.
+    const mappings = code.split(&apos;\n&apos;).map((_, i) =&gt; (i ? &apos;AACA&apos; : &apos;AAAA&apos;))
+    const map = { version: 3, sources: [file], sourcesContent: [code], names: [], mappings: mappings.join(&apos;;&apos;) }
+    return { map, mapDir: path.dirname(file) }
+  }
+
+  return {
+    name: &apos;figma-linked-package-sourcemaps&apos;,
+    enforce: &apos;pre&apos;,
+    load(id) {
+      // Leave queried imports such as ?raw and ?url to Vite&apos;s own loaders.
+      if (id.includes(&apos;?&apos;) || !/\.[cm]?[jt]sx?$/.test(id) || !installedPath(id)) return null
+
+      const code = fs.readFileSync(id, &apos;utf8&apos;)
+      const { map, mapDir } = readSourceMap(id, code)
+      const sourceRoot = path.resolve(mapDir, map.sourceRoot ?? &apos;&apos;)
+      map.sources = map.sources.map((source: string) =&gt; {
+        const original = path.resolve(sourceRoot, source)
+        return installedPath(original) ?? original
+      })
+      delete map.sourceRoot
+      return { code: code.replace(sourceMappingUrl, &apos;&apos;), map }
+    },
+  }
+}</file></files></repomix>
