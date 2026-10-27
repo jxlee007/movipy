@@ -1,9 +1,9 @@
 import * as THREE from '../assets/vendor/three.module.js';
-import { ViceCityWorld } from './world_cel_camera.js';
-import { VehicleTrafficPoliceSystem } from './vehicles_traffic_police.js';
-import { CombatWeaponsSystem } from './combat_weapons_targeting.js';
-import { MiniGamesAndEconomySystem } from './minigames_pda_economy.js';
-import { VFXHudAndAudioSystem } from './vfx_hud_audio.js';
+import { ViceCityWorld } from './world/index.js';
+import { VehicleTrafficPoliceSystem } from './vehicles/index.js';
+import { CombatWeaponsSystem } from './combat/index.js';
+import { MiniGamesAndEconomySystem, FullMapWindow } from './ui/index.js';
+import { VFXHudAndAudioSystem } from './ui/index.js';
 
 export class ViceCityChinatownEngine {
   constructor() {
@@ -66,17 +66,24 @@ export class ViceCityChinatownEngine {
 
     // 3. Instantiate Agent 1: Argon City World, Cel-Shading & Camera Rig
     this.world = new ViceCityWorld(this.renderer);
+    this.wasmEngine = this.world.wasmCameraBridge;
 
     // 4. Instantiate Agent 6: VFX, Grand Theft Argon Comic HUD & Spatial Audio Engine
     this.vfxHud = new VFXHudAndAudioSystem(this.world.scene, this.world.camera, this.world, {
-      onOpenPager: () => this.economySystem?.togglePDA(),
-      onTogglePager: () => this.economySystem?.togglePDA(),
+      onOpenPager: () => this.economySystem?.openPhone('home'),
+      onTogglePager: () => this.economySystem?.togglePhone(),
       onSelectWeapon: (weaponId) => this.combatSystem?.selectWeapon(weaponId),
       onCycleThrowable: () => this.combatSystem?.cycleThrowable(),
-      onCycleRadio: () => {
-        const st = this.vfxHud.cycleRadioStation();
+      onCycleRadio: (st) => {
         if (st && st.id === 'flash_fm') this.vfxHud.playVoice('dj_flash_intro');
         else if (st && st.id === 'wave_103') this.vfxHud.playVoice('dj_wave_intro');
+        this.economySystem?.onRadioStateChanged?.(st, this.vfxHud.audio.isRadioPaused());
+      },
+      onToggleRadioPlayPause: (isPaused, st) => {
+        this.economySystem?.onRadioStateChanged?.(st, isPaused);
+      },
+      onRadioStateChanged: (st, isPaused) => {
+        this.economySystem?.onRadioStateChanged?.(st, isPaused);
       },
     });
 
@@ -240,6 +247,10 @@ export class ViceCityChinatownEngine {
       this.combatSystem,
       this.vehicleSystem,
       {
+        audioEngine: this.vfxHud?.audio,
+        onNotification: (notif) => {
+          this.economySystem?.addNotification(notif);
+        },
         onCallout: (text, subtext = '', color = '#00f0ff') => {
           this.vfxHud.addCallout(text, subtext, color);
         },
@@ -261,6 +272,48 @@ export class ViceCityChinatownEngine {
         },
       }
     );
+
+    // 7b. Instantiate Agent 7: Interactive Full Archipelago Map Window
+    this.mapWindow = new FullMapWindow({
+      callbacks: {
+        onClose: () => {
+          this.vfxHud.playSFX('ui_close', { volume: 0.4 });
+        },
+        onWaypointChange: (wp) => {
+          if (wp) {
+            this.economySystem?.setWaypoint(wp.x, wp.z, wp.label, wp.color);
+            this.vfxHud.addCallout('GPS LOCKED', wp.label, '#00e5ff');
+          } else {
+            this.economySystem?.clearWaypoint();
+          }
+        },
+        onTeleport: (x, z) => {
+          this.combatSystem.teleportPlayer(x, 0.5, z);
+          this.vfxHud.addCallout('WARPED TO LOCATION', `X: ${x.toFixed(0)} | Z: ${z.toFixed(0)}`, '#ffd60a');
+          this.vfxHud.playSFX('powerup', { volume: 0.6 });
+        },
+        onPlaySFX: (sfxId, opts) => {
+          this.vfxHud.playSFX(sfxId, opts);
+        },
+      },
+    });
+
+    if (this.economySystem?.callbacks) {
+      this.economySystem.callbacks.onOpenFullMap = () => {
+        const origX = this.vfxHud?.hitRegions?.minimap?.cx || 108;
+        const origY = this.vfxHud?.hitRegions?.minimap?.cy || (window.innerHeight - 108);
+        this.mapWindow.open({ originX: origX, originY: origY });
+      };
+    }
+
+    if (this.vfxHud?.callbacks) {
+      this.vfxHud.callbacks.onOpenPager = () => this.economySystem?.openPhone('home');
+      this.vfxHud.callbacks.onTogglePager = () => this.economySystem?.togglePhone();
+      this.vfxHud.callbacks.onNotification = (notif) => this.economySystem?.addNotification(notif);
+      this.vfxHud.callbacks.onRadioStateChanged = (st, isPaused) => this.economySystem?.onRadioStateChanged?.(st, isPaused);
+      this.vfxHud.callbacks.onOpenFullMap = (origin) => this.mapWindow.open(origin);
+      this.vfxHud.callbacks.onToggleFullMap = (origin) => this.mapWindow.toggle(origin);
+    }
 
     // 8. Setup Initial Player Spawn on Ocean Drive in Sunset Red Striped Cheetah
     this._setupInitialHeroScenario();
@@ -297,7 +350,7 @@ export class ViceCityChinatownEngine {
     // Reuse the Sunset Red w/ White Racing Stripes 1986 Cheetah spawned by VehicleTrafficPoliceSystem
     let heroCar = allVehicles.find((v) => v.type === 'cheetah' && v.striped);
     if (!heroCar) {
-      heroCar = this.vehicleSystem.spawnVehicle('cheetah', 83.2, -26, Math.PI, {
+      heroCar = this.vehicleSystem.spawnVehicle('cheetah', 0.0, 25.0, 0, {
         colorHex: 0xe6192e,
         striped: true,
         requiresHotwire: false,
@@ -306,9 +359,9 @@ export class ViceCityChinatownEngine {
         isParked: false,
       });
     } else {
-      heroCar.x = 83.2;
-      heroCar.z = -26;
-      heroCar.rotationY = Math.PI;
+      heroCar.x = 0.0;
+      heroCar.z = 25.0;
+      heroCar.rotationY = 0;
       heroCar.isParked = false;
       heroCar.isTraffic = false;
     }
@@ -333,8 +386,8 @@ export class ViceCityChinatownEngine {
     this.vehicleSystem.clearWanted();
 
     // Snap camera immediately to Ocean Drive hero car with oblique Grand Theft Argon angle
-    this.world.cameraFocus.set(80.5, 0.8, -26);
-    this.world.cameraCurrentPos.set(87.0, 25.5, -14);
+    this.world.cameraFocus.set(0.0, 0.8, 25.0);
+    this.world.cameraCurrentPos.set(0.0, 25.5, 12.0);
     this.world.updateCamera(0.016, {
       position: { x: heroCar.x, y: 0, z: heroCar.z },
       velocity: { x: 0, y: 0, z: 0 },
@@ -856,6 +909,10 @@ export class ViceCityChinatownEngine {
     }
   }
 
+  isAnyModalOpen() {
+    return Boolean(this.economySystem?.isModalOpen() || this.mapWindow?.isOpen);
+  }
+
   _bindEvents() {
     window.addEventListener('resize', () => {
       this.world.resize(window.innerWidth, window.innerHeight);
@@ -888,8 +945,17 @@ export class ViceCityChinatownEngine {
         return;
       }
 
-      // If a mini-game or PDA modal is open, let Escape close it or Space advance mini-game
-      if (this.economySystem.isModalOpen()) {
+      // Full Archipelago Map View Toggle (M)
+      if (code === 'KeyM' && !wasDown) {
+        this._clearAllKeys();
+        const origX = this.vfxHud?.hitRegions?.minimap?.cx || 108;
+        const origY = this.vfxHud?.hitRegions?.minimap?.cy || (window.innerHeight - 108);
+        this.mapWindow.toggle({ originX: origX, originY: origY });
+        return;
+      }
+
+      // If a mini-game, smartphone or full map window is open, pause gameplay controls
+      if (this.isAnyModalOpen()) {
         return;
       }
 
@@ -950,13 +1016,16 @@ export class ViceCityChinatownEngine {
         }
       }
 
-      // Cycle Radio Station (R)
+      // Radio Play/Pause (R) or Cycle Station (Shift+R)
       if (code === 'KeyR' && !wasDown) {
-        const station = this.vfxHud.cycleRadioStation();
-        if (station) {
-          this.vfxHud.addCallout(`♪ ${station.name}`, station.genre || 'ARGON RADIO', '#00f0ff');
-          if (station.id === 'flash_fm') this.vfxHud.playVoice('dj_flash_intro');
-          else if (station.id === 'wave_103') this.vfxHud.playVoice('dj_wave_intro');
+        if (e.shiftKey) {
+          const station = this.vfxHud.cycleRadioStation(1);
+          if (station?.id === 'flash_fm') this.vfxHud.playVoice('dj_flash_intro');
+          else if (station?.id === 'wave_103') this.vfxHud.playVoice('dj_wave_intro');
+          this.economySystem?.onRadioStateChanged?.(station, this.vfxHud.audio.isRadioPaused());
+        } else {
+          const res = this.vfxHud.toggleRadioPlayPause();
+          this.economySystem?.onRadioStateChanged?.(res.station, res.paused);
         }
       }
 
@@ -1004,7 +1073,7 @@ export class ViceCityChinatownEngine {
     });
 
     this.renderer.domElement.addEventListener('mousedown', (e) => {
-      if (this.economySystem.isModalOpen()) return;
+      if (this.isAnyModalOpen()) return;
       if (e.button === 0) {
         this.inputState.mouseDown = true;
         this.inputState.fire = true;
@@ -1029,7 +1098,7 @@ export class ViceCityChinatownEngine {
     window.addEventListener(
       'wheel',
       (e) => {
-        if (this.economySystem.isModalOpen()) return;
+        if (this.isAnyModalOpen()) return;
         if (e.shiftKey) {
           this.world.adjustCameraZoom(e.deltaY > 0 ? 1.5 : -1.5);
           return;
@@ -1424,7 +1493,7 @@ export class ViceCityChinatownEngine {
 
     // Merge keyboard + virtual touch controls
     const touch = this.vfxHud.getTouchInput() || {};
-    const modalOpen = this.economySystem.isModalOpen();
+    const modalOpen = this.isAnyModalOpen();
 
     this.inputState.forward = !modalOpen && Boolean(this.keys.KeyW || this.keys.ArrowUp || touch.moveY < -0.2);
     this.inputState.backward = !modalOpen && Boolean(this.keys.KeyS || this.keys.ArrowDown || touch.moveY > 0.2);
@@ -1460,6 +1529,11 @@ export class ViceCityChinatownEngine {
 
     // 5. Update Mini-Games, 1986 Pager/PDA, Hidden Tiki Packages & Contraband Economy
     this.economySystem.update(safeDt, playerState, this.inputState);
+    const curDistrict = this.world.getDistrictAt
+      ? this.world.getDistrictAt(playerState.x, playerState.z)
+      : (playerState.district || 'OCEAN BEACH');
+    this.economySystem.setLiveLocation(curDistrict, playerState.x, playerState.z);
+    this.mapWindow?.setPlayerState(playerState.x, playerState.z, playerState.heading || playerState.rotationY || 0);
 
     // 6. Update Contextual Prompt
     this._updateContextPrompt(playerState);
@@ -1527,6 +1601,7 @@ export class ViceCityChinatownEngine {
     // 8. Update VFX, Grand Theft Argon Comic HUD & Spatial Audio Engine
     const wantedState = this.vehicleSystem.getWantedHUDState();
     const economyState = this.economySystem.getEconomyHUDState();
+    this.wasmEngine?.updateEconomy(this.elapsedTime);
     const hudGameState = this._buildHudGameState(
       playerState,
       wantedState,
@@ -1556,7 +1631,22 @@ export class ViceCityChinatownEngine {
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-  window.__VICE_CITY__ = new ViceCityChinatownEngine();
-window.__GRAND_THEFT_ARGON__ = window.__VICE_CITY__;
-});
+function initGame() {
+  if (!window.__VICE_CITY__) {
+    try {
+      window.__VICE_CITY__ = new ViceCityChinatownEngine();
+      window.__GRAND_THEFT_ARGON__ = window.__VICE_CITY__;
+      console.log('🎮 Grand Theft Argon initialized successfully!');
+    } catch (err) {
+      console.error('Fatal initialization error in ViceCityChinatownEngine:', err);
+    }
+  }
+}
+
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', initGame);
+  } else {
+    initGame();
+  }
+}

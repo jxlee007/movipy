@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "native_engine/include/combat_system.h": {
-    "mtime": 1792930582.961457,
-    "seen": 1792954890.8765059,
-    "ast_hash": "4bc4e80a60c15cc0384c9dd0ae1b924c",
+    "mtime": 1793003137.3073502,
+    "seen": 1793003577.993942,
+    "ast_hash": "28397576d479375c4393c793acc226e5",
     "semantic_hash": ""
   },
   "native_engine/include/economy_system.h": {
@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "native_engine/include/engine_types.h": {
-    "mtime": 1792999777.0826333,
-    "seen": 1793000224.3436964,
-    "ast_hash": "276a3813de925fb32a1f6de735464312",
+    "mtime": 1793003131.7788239,
+    "seen": 1793003577.993953,
+    "ast_hash": "3b271bbfc21557e7b234e09ccb207659",
     "semantic_hash": ""
   },
   "native_engine/include/mission_system.h": {
@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "native_engine/src/combat_system.cpp": {
-    "mtime": 1792930591.6492999,
-    "seen": 1792954890.8765059,
-    "ast_hash": "84cf629afcd7dd6c720bd3228737187f",
+    "mtime": 1793003178.6340265,
+    "seen": 1793003577.9939969,
+    "ast_hash": "947c3b0ec87073eeddf03506ec636ae8",
     "semantic_hash": ""
   },
   "native_engine/src/economy_system.cpp": {
@@ -120,15 +120,15 @@
     "semantic_hash": ""
   },
   "native_engine/src/world_proc_gen.cpp": {
-    "mtime": 1792930416.6960006,
-    "seen": 1792954890.8765059,
-    "ast_hash": "f67a31cb2b35b1d5ca9e3d7fac52dd46",
+    "mtime": 1793037795.768674,
+    "seen": 1793038115.765576,
+    "ast_hash": "c87ba678ab35ade135737c6e6732d7db",
     "semantic_hash": ""
   },
   "native_engine/src/world_system.cpp": {
-    "mtime": 1792930437.68972,
-    "seen": 1792954890.8765059,
-    "ast_hash": "16d35ccaab0e6e82f1789ce536258ed9",
+    "mtime": 1793037912.7060182,
+    "seen": 1793038115.765576,
+    "ast_hash": "8ae2e25a9dab7081742f4669c1453c63",
     "semantic_hash": ""
   },
   "native_engine/tools/image_edge_proc.cpp": {
@@ -156,57 +156,57 @@
     "semantic_hash": ""
   },
   "web_play/bundle.js": {
-    "mtime": 1793000059.5191202,
-    "seen": 1793000224.3439455,
-    "ast_hash": "c1bdc6ab6c20ea13a543ef5536a133b4",
+    "mtime": 1793037963.891794,
+    "seen": 1793038115.765576,
+    "ast_hash": "0280ba3b2434c7e9e43c8009ea0e5085",
     "semantic_hash": ""
   },
   "web_play/package.json": {
-    "mtime": 1792934504.206419,
-    "seen": 1792954890.8765059,
-    "ast_hash": "cf06c93e70e197872df1361a5f25df97",
+    "mtime": 1793037869.6733074,
+    "seen": 1793038115.765576,
+    "ast_hash": "f801fb9ab1d6dee5bab3100747602d53",
     "semantic_hash": ""
   },
   "web_play/server.js": {
-    "mtime": 1792988829.9972365,
-    "seen": 1792991603.078176,
-    "ast_hash": "4a1ae8ca2886d42213375238f73c8906",
+    "mtime": 1793014541.6256588,
+    "seen": 1793038115.765576,
+    "ast_hash": "5f37c5634f560c74178a1945ff2dc887",
     "semantic_hash": ""
   },
   "web_play/src/combat_weapons_targeting.js": {
-    "mtime": 1792934503.6282678,
-    "seen": 1792954890.8765059,
-    "ast_hash": "cf656a102b549ab4ff53a59fd0797cfc",
+    "mtime": 1793004533.7623315,
+    "seen": 1793004680.2655587,
+    "ast_hash": "da7355edcc203e12e9d360980fddfaf2",
     "semantic_hash": ""
   },
   "web_play/src/main.js": {
-    "mtime": 1792997219.3790681,
-    "seen": 1792997395.5522795,
-    "ast_hash": "90dfbcd3a0ebf9cb985ca224def93a04",
+    "mtime": 1793037455.9366941,
+    "seen": 1793038115.765576,
+    "ast_hash": "b2561dd1155cbd847ed1e05bcc424c2d",
     "semantic_hash": ""
   },
   "web_play/src/minigames_pda_economy.js": {
-    "mtime": 1792934503.6412547,
-    "seen": 1792954890.8765059,
-    "ast_hash": "5b991e5b53af868072df1905a0d6e4ea",
+    "mtime": 1793004533.7633307,
+    "seen": 1793004680.2655785,
+    "ast_hash": "8381b63f86fed333398c0f872aae8f3b",
     "semantic_hash": ""
   },
   "web_play/src/vehicles_traffic_police.js": {
-    "mtime": 1792934503.6547093,
-    "seen": 1792954890.8765059,
-    "ast_hash": "ec1267fcf91e0ea9ae6ebd1ba3c8d35b",
+    "mtime": 1793004533.7647073,
+    "seen": 1793004680.2671754,
+    "ast_hash": "d27b2acb02b5667a47e1432093c52c31",
     "semantic_hash": ""
   },
   "web_play/src/vfx_hud_audio.js": {
-    "mtime": 1792991139.412537,
-    "seen": 1792991603.0782516,
-    "ast_hash": "b9a710e1fddb315cfdfe000e127f5f02",
+    "mtime": 1793004533.7657125,
+    "seen": 1793004680.2671857,
+    "ast_hash": "63885cdbfc004231e3c7acfabbe34393",
     "semantic_hash": ""
   },
   "web_play/src/world_cel_camera.js": {
-    "mtime": 1792998564.7402022,
-    "seen": 1792998855.9072516,
-    "ast_hash": "a807bdaae40220064bedf605b9578907",
+    "mtime": 1793004533.7613332,
+    "seen": 1793004680.267372,
+    "ast_hash": "8592d61d2245a9f6404908853a4e8f3f",
     "semantic_hash": ""
   },
   ".agents/agents/camera_ui/agent.md": {
@@ -258,9 +258,9 @@
     "semantic_hash": ""
   },
   "GTA India/index.html": {
-    "mtime": 1792991290.676225,
-    "seen": 1792991603.0783556,
-    "ast_hash": "436567b97607f5d211fcd77c511c54e4",
+    "mtime": 1793036193.672403,
+    "seen": 1793038115.766589,
+    "ast_hash": "17abefb4950ffbb5671aa23856f8174d",
     "semantic_hash": ""
   },
   "GTA India/inspo assets/lucrative locations gta SA.txt": {
@@ -312,9 +312,9 @@
     "semantic_hash": ""
   },
   "web_play/index.html": {
-    "mtime": 1792934504.2044559,
-    "seen": 1792954890.8765059,
-    "ast_hash": "68aa0be042f6a3fb74bd2d2a5de16ce8",
+    "mtime": 1793011385.200951,
+    "seen": 1793038115.766589,
+    "ast_hash": "e29db14955177d7b9938373de0b91ab7",
     "semantic_hash": ""
   },
   "GTA India/inspo assets/5 star situation.jpg": {
@@ -654,9 +654,9 @@
     "semantic_hash": ""
   },
   "web_play/src/wasm_camera_bridge.js": {
-    "mtime": 1793000001.3278265,
-    "seen": 1793000224.3440216,
-    "ast_hash": "5f863a7b2f512eabab4bbb828d7b7874",
+    "mtime": 1793005750.7202656,
+    "seen": 1793038115.766589,
+    "ast_hash": "ec0d1d354ffaa06f0b277b29fad722a8",
     "semantic_hash": ""
   },
   "native_engine/src/ai_mission_wasm_api.cpp": {
@@ -672,9 +672,525 @@
     "semantic_hash": ""
   },
   "web_play/src/wasm_engine_bridge.js": {
-    "mtime": 1792999978.5628772,
-    "seen": 1793000224.3440294,
-    "ast_hash": "d0926f893b353911fc459fd8fe3a62dc",
+    "mtime": 1793005750.7398894,
+    "seen": 1793038115.766589,
+    "ast_hash": "5ffe3968f67cd8afb6ebb37251d89f50",
+    "semantic_hash": ""
+  },
+  "web_play/src/audio/audio_engine.js": {
+    "mtime": 1793007255.915517,
+    "seen": 1793038115.765576,
+    "ast_hash": "977976aa7d8371ecf41ea822c0159c88",
+    "semantic_hash": ""
+  },
+  "web_play/src/audio/catalog.js": {
+    "mtime": 1793002196.9554741,
+    "seen": 1793002791.0351012,
+    "ast_hash": "ea8e4c8a0db25c37b13e1a0f46ea04e2",
+    "semantic_hash": ""
+  },
+  "web_play/src/audio/index.js": {
+    "mtime": 1793002196.97174,
+    "seen": 1793002791.0351095,
+    "ast_hash": "13a682552e89b9e2d166caea0571b6d2",
+    "semantic_hash": ""
+  },
+  "web_play/src/combat/combat_system.js": {
+    "mtime": 1793015955.6284091,
+    "seen": 1793038115.765576,
+    "ast_hash": "921249befb81b0665434ed2ceae6a83c",
+    "semantic_hash": ""
+  },
+  "web_play/src/combat/index.js": {
+    "mtime": 1793004533.7557821,
+    "seen": 1793004680.2655497,
+    "ast_hash": "c29bfc9dbd7f56c8c8c0c8812384ec13",
+    "semantic_hash": ""
+  },
+  "web_play/src/ui/hud_system.js": {
+    "mtime": 1793037264.5058799,
+    "seen": 1793038115.765576,
+    "ast_hash": "6b08470d56563f7efe110a6f04914e61",
+    "semantic_hash": ""
+  },
+  "web_play/src/ui/index.js": {
+    "mtime": 1793015796.5582285,
+    "seen": 1793038115.765576,
+    "ast_hash": "6a78702a1a89d139933ac572d2387d58",
+    "semantic_hash": ""
+  },
+  "web_play/src/ui/smartphone.js": {
+    "mtime": 1793016062.0740142,
+    "seen": 1793038115.765576,
+    "ast_hash": "e3e960e6bf20c1350d2bbc5436d1955c",
+    "semantic_hash": ""
+  },
+  "web_play/src/vehicles/index.js": {
+    "mtime": 1793004533.7562926,
+    "seen": 1793004680.265618,
+    "ast_hash": "192fe0751bb7dc8ab8c9cb7aab86baa4",
+    "semantic_hash": ""
+  },
+  "web_play/src/vehicles/vehicle_system.js": {
+    "mtime": 1793037427.042624,
+    "seen": 1793038115.765576,
+    "ast_hash": "c8ce37e5f324fb548ba41c5cdb4d765a",
+    "semantic_hash": ""
+  },
+  "web_play/src/wasm/index.js": {
+    "mtime": 1793004533.760333,
+    "seen": 1793004680.267194,
+    "ast_hash": "f6831a9871de6be2b496342405e7e60b",
+    "semantic_hash": ""
+  },
+  "web_play/src/wasm/wasm_engine_bridge.js": {
+    "mtime": 1793037774.93171,
+    "seen": 1793038115.766589,
+    "ast_hash": "ea36f1362e188e705908c16f3d89d6bb",
+    "semantic_hash": ""
+  },
+  "web_play/src/world/index.js": {
+    "mtime": 1793004533.7454002,
+    "seen": 1793004680.2673488,
+    "ast_hash": "a4ccc96fa8b75e087d7a645c83c73042",
+    "semantic_hash": ""
+  },
+  "web_play/src/world/world_system.js": {
+    "mtime": 1793037625.2248187,
+    "seen": 1793038115.766589,
+    "ast_hash": "eed3ab9507fbd3e30111d93a1b06e659",
+    "semantic_hash": ""
+  },
+  "native_engine/src/combat_wasm_api.cpp": {
+    "mtime": 1793003194.884453,
+    "seen": 1793003577.9940012,
+    "ast_hash": "86f37f1ea3719b134cd9b10d35278ae9",
+    "semantic_hash": ""
+  },
+  "native_engine/src/vfx_wasm_api.cpp": {
+    "mtime": 1793003243.976038,
+    "seen": 1793003577.9940436,
+    "ast_hash": "c81d2a9b94d28d51bb07bdacdca722be",
+    "semantic_hash": ""
+  },
+  "native_engine/src/world_wasm_api.cpp": {
+    "mtime": 1793003225.638564,
+    "seen": 1793003577.9940543,
+    "ast_hash": "750275c6baff22a1cf758ef97799edb5",
+    "semantic_hash": ""
+  },
+  "web_play/scratch/test_map_window.mjs": {
+    "mtime": 1793016314.207849,
+    "seen": 1793038115.765576,
+    "ast_hash": "95b584110fd16cdadfebab89cfc750e5",
+    "semantic_hash": ""
+  },
+  "web_play/scratch/test_phone_radio_sync.mjs": {
+    "mtime": 1793014176.436991,
+    "seen": 1793038115.765576,
+    "ast_hash": "59f83f363a62beff94e54556714c781e",
+    "semantic_hash": ""
+  },
+  "web_play/src/ui/map_coords.js": {
+    "mtime": 1793037212.405747,
+    "seen": 1793038115.765576,
+    "ast_hash": "5820abda01432841b0251675ae535b06",
+    "semantic_hash": ""
+  },
+  "web_play/src/ui/map_window.js": {
+    "mtime": 1793037322.082518,
+    "seen": 1793038115.765576,
+    "ast_hash": "2a8acf56460567b081df9e7f50d68793",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/gta_india_diorama_map.jpg": {
+    "mtime": 1793035844.5901022,
+    "seen": 1793038115.766589,
+    "ast_hash": "764c66ab7ed17b85017f29b050f53f72",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/123-isometric .jpg": {
+    "mtime": 1793035462.7238076,
+    "seen": 1793038115.766589,
+    "ast_hash": "a823cf37d346a9c36fad79406c2ad733",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/123.png": {
+    "mtime": 1793029204.0912695,
+    "seen": 1793038115.766589,
+    "ast_hash": "612563da7c10b46e10f0193d0eca061a",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/Bandra Promenade & Sea Link Approach - 19.0544 - 72.8200 .jpg": {
+    "mtime": 1793020283.9324436,
+    "seen": 1793038115.766589,
+    "ast_hash": "a23b353cecf08dcb127971d09b824bd6",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/Bengaluru Central Tech Corridor (MG Road) - 12.9716, 77.5946 .jpg": {
+    "mtime": 1793019799.2405317,
+    "seen": 1793038115.766589,
+    "ast_hash": "31b1a70ac621536efb24e8c9483e7a11",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/Bihar State Highway Bypass 25.5941, 85.1376 .png": {
+    "mtime": 1793021528.6795175,
+    "seen": 1793038115.766589,
+    "ast_hash": "54cf8c3600e50c0726ede57945d7b6d7",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/Chhatrapati Shivaji Maharaj Terminus (CSMT)  - 18.9400, 72.8350.jpg": {
+    "mtime": 1793021067.1200194,
+    "seen": 1793038115.766589,
+    "ast_hash": "178f9589023be9a1c14888c6da1418a0",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/Cyber City & Tech Parks (Gurgaon) - 28.4950, 77.0895 .jpg": {
+    "mtime": 1793020544.8672872,
+    "seen": 1793038115.766589,
+    "ast_hash": "e8da3480cd4fea005dc0a8a8936edacb",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/Delhi International Airport (T3 Area) 28.5562, 77.1000.png": {
+    "mtime": 1793021468.3342617,
+    "seen": 1793038115.766589,
+    "ast_hash": "de81ae4b172dbc3795987893f830d997",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/Dharavi Slum Cluster - 19.0400 - 72.8500.jpg": {
+    "mtime": 1793019892.0058017,
+    "seen": 1793038115.766589,
+    "ast_hash": "ece56f5b82a286c19b6546fc154418fb",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/Ghazipur Landfill Sector 28.6253 - 77.3276.jpg": {
+    "mtime": 1793020984.672049,
+    "seen": 1793038115.766589,
+    "ast_hash": "5ffb585efcea2712daeb6e3a0854d113",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/Girgaon Chowpatty Lalbaug - 18.9548, 72.8125 .jpg": {
+    "mtime": 1793020090.2993765,
+    "seen": 1793038115.766589,
+    "ast_hash": "841597eac17590b92868b8a8280415d3",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/Jaipur Heritage Palace  - Hawa Mahal area - 26.9239, 75.8267.jpg": {
+    "mtime": 1793020777.1259124,
+    "seen": 1793038115.766589,
+    "ast_hash": "b7a3fb7a5b7b07d73a85136f08564af4",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/Juhu Coastal District - 19.0988 - 72.8264 .jpg": {
+    "mtime": 1793020446.4651003,
+    "seen": 1793038115.766589,
+    "ast_hash": "b14caaa7563b2e4d230a465134b93f3d",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/Mumbai Bandra East - BKC  - 19.0760 - 72.8777.jpg": {
+    "mtime": 1793019734.235239,
+    "seen": 1793038115.766589,
+    "ast_hash": "a3749c35664b4e38ac05ff552dd8d3a4",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/Old Delhi Chandni Chowk - 28.6562, 77.2300.jpg": {
+    "mtime": 1793020692.832455,
+    "seen": 1793038115.766589,
+    "ast_hash": "e5b309bfa7afff6b132f4b65773cb537",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/Shivaji Park Precinct - 19.0269, 72.8381.jpg": {
+    "mtime": 1793019979.4295607,
+    "seen": 1793038115.766589,
+    "ast_hash": "b5cf23d9a4ec7f6405a79f48a4d28e9d",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/Vadodara Industrial Edge - Chemical Effluent Nala - 22.324643 - 73.195576 .jpg": {
+    "mtime": 1793019625.7925048,
+    "seen": 1793038115.766589,
+    "ast_hash": "fca6c3b96e90171283f32278c0f33bce",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/Varanasi River Ghats 25.3076 - 83.0084 .jpg": {
+    "mtime": 1793020851.3778303,
+    "seen": 1793038115.766589,
+    "ast_hash": "a011c2110cc6f12b7514786fd5d56aa5",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/Vidhan Sabha - Secretariat Boulevard - 28.6143, 77.2088.jpg": {
+    "mtime": 1793020632.8816285,
+    "seen": 1793038115.766589,
+    "ast_hash": "aa8d194f5c24d41091810f87f83e7900",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/gta_india_diorama_map.jpg": {
+    "mtime": 1793035844.5901022,
+    "seen": 1793038115.766589,
+    "ast_hash": "764c66ab7ed17b85017f29b050f53f72",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/radio/emotion_983.mp3": {
+    "mtime": 1793006959.9597838,
+    "seen": 1793038115.766589,
+    "ast_hash": "a14c76611cf8c06087859f5079c4fc00",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/radio/flash_fm.mp3": {
+    "mtime": 1793006959.9786475,
+    "seen": 1793038115.766589,
+    "ast_hash": "8f691210e34a43199ca15a298096b50e",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/radio/v_rock.mp3": {
+    "mtime": 1793006959.998572,
+    "seen": 1793038115.766589,
+    "ast_hash": "731f0517d6eb4abe51093005f60bbf13",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/radio/wave_103.mp3": {
+    "mtime": 1793006960.0182757,
+    "seen": 1793038115.766589,
+    "ast_hash": "4b8310fda2957ac73ebe88685dfaad50",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/cartel_taunt.mp3": {
+    "mtime": 1793006960.021278,
+    "seen": 1793038115.766589,
+    "ast_hash": "73f92b735bd9ea14fc9b75976c27da55",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/dispatch_boat.mp3": {
+    "mtime": 1793006960.025803,
+    "seen": 1793038115.766589,
+    "ast_hash": "1f66987d5b61d388eaba0ba89da55fd7",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/dispatch_ocean_drive.mp3": {
+    "mtime": 1793006960.0286794,
+    "seen": 1793038115.766589,
+    "ast_hash": "1022299ea0f93e6fa073275e707cbd27",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/dispatch_swat.mp3": {
+    "mtime": 1793006960.0316951,
+    "seen": 1793038115.766589,
+    "ast_hash": "5ac6ed7a5c7d869ac197cd38319175e6",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/dj_flash_intro.mp3": {
+    "mtime": 1793006960.034025,
+    "seen": 1793038115.766589,
+    "ast_hash": "cf621f5285498058556811d7d2d533fa",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/dj_wave_intro.mp3": {
+    "mtime": 1793006960.0370555,
+    "seen": 1793038115.766589,
+    "ast_hash": "577e6c1a932c5afe264e77b372522bad",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/ped_chat.mp3": {
+    "mtime": 1793006960.039066,
+    "seen": 1793038115.766589,
+    "ast_hash": "f19305e4505ca6ac5065db774b3c3066",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/ped_chat_01.mp3": {
+    "mtime": 1793006960.043611,
+    "seen": 1793038115.766589,
+    "ast_hash": "f19305e4505ca6ac5065db774b3c3066",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/ped_chat_02.mp3": {
+    "mtime": 1793006960.045628,
+    "seen": 1793038115.766589,
+    "ast_hash": "a731d94663f10b865bb44f54e428f87d",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/ped_chat_03.mp3": {
+    "mtime": 1793006960.0486462,
+    "seen": 1793038115.766589,
+    "ast_hash": "6722c9eccc52c015eff288e0db28d82a",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/ped_chat_04.mp3": {
+    "mtime": 1793006960.0506449,
+    "seen": 1793038115.766589,
+    "ast_hash": "60d9cacb7f13b444d06adf72a53461e4",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/ped_chat_05.mp3": {
+    "mtime": 1793006960.0540287,
+    "seen": 1793038115.766589,
+    "ast_hash": "45406690dd05663dfaf3d73df1329c87",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/ped_chat_06.mp3": {
+    "mtime": 1793006960.0560608,
+    "seen": 1793038115.766589,
+    "ast_hash": "234bb053bd5bde301775a7328cd299ce",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/ped_insult.mp3": {
+    "mtime": 1793006960.0590801,
+    "seen": 1793038115.766589,
+    "ast_hash": "6aa3600dd9c6cc0ff81f748d2826562b",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/ped_insult_01.mp3": {
+    "mtime": 1793006960.0620809,
+    "seen": 1793038115.7675853,
+    "ast_hash": "6aa3600dd9c6cc0ff81f748d2826562b",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/ped_insult_02.mp3": {
+    "mtime": 1793006960.0630789,
+    "seen": 1793038115.7675853,
+    "ast_hash": "9f50032e2dd005d43cbce0fc902a4281",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/ped_insult_03.mp3": {
+    "mtime": 1793006960.0650423,
+    "seen": 1793038115.7675853,
+    "ast_hash": "12207d1eb328d0db31730d174bf6b346",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/ped_panic.mp3": {
+    "mtime": 1793006960.0680764,
+    "seen": 1793038115.7675853,
+    "ast_hash": "08bcee0b4d98523808d8eaf455e247d8",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/ped_panic_01.mp3": {
+    "mtime": 1793006960.0690718,
+    "seen": 1793038115.7675853,
+    "ast_hash": "08bcee0b4d98523808d8eaf455e247d8",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/ped_panic_02.mp3": {
+    "mtime": 1793006960.0720837,
+    "seen": 1793038115.7675853,
+    "ast_hash": "9b2867825e484addb4bf5f915490c483",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/ped_panic_03.mp3": {
+    "mtime": 1793006960.074073,
+    "seen": 1793038115.7675853,
+    "ast_hash": "51639d7f82e64acf66f32b94b48a2e0c",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_carjack.mp3": {
+    "mtime": 1793006960.0766184,
+    "seen": 1793038115.7675853,
+    "ast_hash": "d56df9da33f41cc1c27a711352adfbe3",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_carjack_01.mp3": {
+    "mtime": 1793006960.079042,
+    "seen": 1793038115.7675853,
+    "ast_hash": "d56df9da33f41cc1c27a711352adfbe3",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_carjack_02.mp3": {
+    "mtime": 1793006960.080534,
+    "seen": 1793038115.7675853,
+    "ast_hash": "afea54136c877dc0947a212e0b8342e4",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_carjack_03.mp3": {
+    "mtime": 1793006960.0825515,
+    "seen": 1793038115.7675853,
+    "ast_hash": "cd59fd4ade20333ab2f6c2ef22e5a079",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_carjack_04.mp3": {
+    "mtime": 1793006960.085415,
+    "seen": 1793038115.7675853,
+    "ast_hash": "0692c821447cdc760fdec515a6602b85",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_deal.mp3": {
+    "mtime": 1793006960.0874314,
+    "seen": 1793038115.7675853,
+    "ast_hash": "2a22937d7a5b66b44d7542f485b0c00a",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_deal_01.mp3": {
+    "mtime": 1793006960.089427,
+    "seen": 1793038115.7675853,
+    "ast_hash": "2a22937d7a5b66b44d7542f485b0c00a",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_deal_02.mp3": {
+    "mtime": 1793006960.0924366,
+    "seen": 1793038115.7675853,
+    "ast_hash": "0030758ec28a7f620b786c0746be863f",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_escape.mp3": {
+    "mtime": 1793006960.0944328,
+    "seen": 1793038115.7675853,
+    "ast_hash": "d1cddd778fa8c7a5f913ed68454e1837",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_escape_01.mp3": {
+    "mtime": 1793006960.095945,
+    "seen": 1793038115.7675853,
+    "ast_hash": "d1cddd778fa8c7a5f913ed68454e1837",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_escape_02.mp3": {
+    "mtime": 1793006960.0978613,
+    "seen": 1793038115.7675853,
+    "ast_hash": "e6e1c142d051667d78a02a0223cd3c79",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_rampage.mp3": {
+    "mtime": 1793006960.1001515,
+    "seen": 1793038115.7675853,
+    "ast_hash": "3b5b24afbb93534d11206245c0377b0d",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_rampage_01.mp3": {
+    "mtime": 1793006960.1031673,
+    "seen": 1793038115.7675853,
+    "ast_hash": "3b5b24afbb93534d11206245c0377b0d",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_rampage_02.mp3": {
+    "mtime": 1793006960.1056762,
+    "seen": 1793038115.7675853,
+    "ast_hash": "16d92fe284d3c998049401fc2a9d3f2b",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_takedown.mp3": {
+    "mtime": 1793006960.1103265,
+    "seen": 1793038115.7675853,
+    "ast_hash": "8a6789defb6462e005a2dba1912fab44",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_takedown_01.mp3": {
+    "mtime": 1793006960.1103265,
+    "seen": 1793038115.7675853,
+    "ast_hash": "8a6789defb6462e005a2dba1912fab44",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_takedown_02.mp3": {
+    "mtime": 1793006960.1153977,
+    "seen": 1793038115.7675853,
+    "ast_hash": "9a743a126b72e0fe6f774674ba9b14fa",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_takedown_03.mp3": {
+    "mtime": 1793006960.1153977,
+    "seen": 1793038115.7675853,
+    "ast_hash": "7e21e7cdc60e02f1bd46fa5057458a9c",
+    "semantic_hash": ""
+  },
+  "web_play/assets/audio/voice/protag_takedown_04.mp3": {
+    "mtime": 1793006960.1230636,
+    "seen": 1793038115.7675853,
+    "ast_hash": "3546c8eaf2e08a45a1beee921b68301f",
     "semantic_hash": ""
   }
 }

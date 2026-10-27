@@ -1,7 +1,6 @@
 // ============================================================================
-// Grand Theft Argon - WebAssembly Camera Engine Bridge
-// Bridges Three.js Web Play to C++20 SSOT Camera System
-// (Re-exports unified WasmEngineBridge for seamless backward compatibility)
+// Grand Theft Argon - WebAssembly Camera Engine Bridge (Root Facade)
 // ============================================================================
 
-export { WasmEngineBridge as WasmCameraBridge, WasmEngineBridge } from './wasm_engine_bridge.js';
+export { WasmEngineBridge as WasmCameraBridge, WasmEngineBridge } from './wasm/index.js';
+export { WasmEngineBridge as default } from './wasm/index.js';

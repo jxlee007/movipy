@@ -206,14 +206,19 @@ struct VehicleInstance {
 
 struct NPCInstance {
     uint8_t  active{0};
-    uint8_t  state{0}; // 0 = idle, 1 = wandering, 2 = fleeing, 3 = attacking
-    uint8_t  isCop{0};
+    uint8_t  state{0}; // 0 = idle, 1 = wandering, 2 = fleeing, 3 = attacking, 4 = dead
+    uint8_t  faction{0}; // 0 = civilian, 1 = acpd, 2 = cartel, 3 = cubans, 4 = sharks
     uint8_t  equippedWeapon{0};
     float    posX{0.0f}, posY{0.0f}, posZ{0.0f};
-    float    vx{0.0f}, vz{0.0f};
+    float    vx{0.0f}, vy{0.0f}, vz{0.0f};
     float    rotationY{0.0f};
     int16_t  health{100};
+    int16_t  maxHealth{100};
     float    stateTimer{0.0f};
+    float    shootCooldown{0.0f};
+    float    spawnX{0.0f}, spawnZ{0.0f};
+    float    respawnTimer{0.0f};
+    uint8_t  isCop{0};
 };
 
 struct ProjectileInstance {

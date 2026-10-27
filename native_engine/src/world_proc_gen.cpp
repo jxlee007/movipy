@@ -109,13 +109,12 @@ void WorldProcGen::GenerateDistrict(const GenerationParams& params,
 
             uint32_t blockSeed = HashCoords(bx, bz, params.seed);
 
-            // Determine district type based on radial distance from center
-            float distFromCenter = std::sqrt(blockCenterX * blockCenterX + blockCenterZ * blockCenterZ);
+            // Determine district type based on coordinates in Bharat Diorama
             uint8_t district = 0;
-            if (blockCenterX > 150.0f) district = 3;       // Ocean Beach (Pastel Art Deco)
-            else if (distFromCenter < 250.0f) district = 0; // Downtown Core (Towers)
-            else if (blockCenterZ < -150.0f) district = 1;  // Port Marina (Warehouses)
-            else district = 2;                             // Little Haiti (Mid-rise)
+            if (blockCenterX > 30.0f && blockCenterZ < 0.0f) district = 1;       // Taj Riverfront & Antilia
+            else if (blockCenterX < -30.0f && blockCenterZ < 0.0f) district = 2; // Jaipur Royal Palace / Fort
+            else if (blockCenterX < -30.0f && blockCenterZ > 0.0f) district = 3; // Old Heritage Colonial Quarter
+            else district = 0;                                                    // Central Vista & Central Chowk
 
             // Subdivide each block into 2 to 4 parcel lots
             int lotsPerBlock = 2 + (blockSeed % 3);

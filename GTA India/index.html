@@ -237,6 +237,207 @@
       0% { height: 2px; }
       100% { height: 13px; }
     }
+
+    /* Tactical Radar Map Atlas Styles */
+    .map-composite-box {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      grid-auto-rows: minmax(135px, 1fr);
+      gap: 2px;
+      background-color: #000;
+      border: 3px solid #000;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.8), 8px 8px 0px #000;
+      position: relative;
+      overflow: clip;
+    }
+
+    .map-tile-cell {
+      position: relative;
+      overflow: clip;
+      cursor: pointer;
+      background: #000;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), z-index 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    .map-tile-cell:hover {
+      z-index: 20;
+      box-shadow: 0 0 20px rgba(0, 255, 204, 0.8), inset 0 0 10px rgba(245, 194, 66, 0.5);
+      outline: 2px solid #00ffcc;
+    }
+
+    .map-radar-sweep {
+      position: absolute;
+      inset-inline-start: -100%;
+      inset-block-start: 0;
+      inline-size: 80%;
+      block-size: 100%;
+      background: linear-gradient(90deg, transparent 0%, rgba(0, 255, 204, 0.08) 75%, rgba(0, 255, 204, 0.35) 98%, #00ffcc 100%);
+      pointer-events: none;
+      z-index: 15;
+      animation: radarSweep 7s linear infinite;
+    }
+
+    @keyframes radarSweep {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(250%); }
+    }
+
+    .map-grid-overlay {
+      background-size: 40px 40px;
+      background-image: 
+        linear-gradient(to right, rgba(0, 255, 204, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 255, 204, 0.06) 1px, transparent 1px);
+      pointer-events: none;
+    }
+
+    /* Radar Modes */
+    .filter-mode-radar img {
+      filter: sepia(1) hue-rotate(85deg) saturate(3) contrast(1.25) brightness(0.9);
+    }
+    .filter-mode-cyber img {
+      filter: sepia(0.8) hue-rotate(150deg) saturate(2.2) contrast(1.3) brightness(0.95);
+    }
+
+    /* 3D Isometric Tabletop Diorama Styles */
+    .diorama-viewport {
+      perspective: 1400px;
+      perspective-origin: 50% 35%;
+      background: radial-gradient(circle at 50% 25%, #F1F5F9 0%, #E2E8F0 45%, #94A3B8 100%);
+      border: 4px solid #000;
+      box-shadow: 10px 10px 0px #000;
+      position: relative;
+      overflow: clip;
+      padding: 1.5rem 1rem 2.5rem 1rem;
+      min-block-size: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.4s ease;
+    }
+
+    .diorama-slab-wrapper {
+      transform-style: preserve-3d;
+      transition: transform 0.15s ease-out;
+      width: 100%;
+      max-width: 1080px;
+      position: relative;
+    }
+
+    .diorama-slab {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1024 / 571;
+      border: 5px solid #FFFFFF;
+      background: #FFFFFF;
+      box-shadow: 
+        0 35px 65px -15px rgba(15, 23, 42, 0.45),
+        0 20px 35px -20px rgba(15, 23, 42, 0.35),
+        0 0 0 2px rgba(0, 0, 0, 0.8),
+        8px 8px 0px #000;
+      overflow: clip;
+      cursor: crosshair;
+    }
+
+    /* Weather Header Style matching user reference */
+    .diorama-weather-banner {
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-weight: 500;
+      font-size: 1.85rem;
+      color: #334155;
+      letter-spacing: -0.02em;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      user-select: none;
+      margin-bottom: 1.25rem;
+      text-shadow: 0 1px 2px rgba(255, 255, 255, 0.9);
+      cursor: pointer;
+      transition: transform 0.15s ease, color 0.15s ease;
+    }
+
+    .diorama-weather-banner:hover {
+      color: #0F172A;
+      transform: scale(1.03);
+    }
+
+    /* Floating Volumetric Clouds */
+    .diorama-cloud {
+      position: absolute;
+      pointer-events: none;
+      border-radius: 9999px;
+      filter: blur(14px);
+      opacity: 0.85;
+      background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.65) 45%, rgba(255, 255, 255, 0) 75%);
+      mix-blend-mode: screen;
+      z-index: 25;
+    }
+
+    @keyframes cloudDrift1 {
+      0% { transform: translate(-20%, -5%) scale(0.95); opacity: 0.75; }
+      50% { transform: translate(15%, 8%) scale(1.05); opacity: 0.9; }
+      100% { transform: translate(40%, -8%) scale(0.98); opacity: 0.78; }
+    }
+    @keyframes cloudDrift2 {
+      0% { transform: translate(30%, 8%) scale(1.02); opacity: 0.8; }
+      50% { transform: translate(-5%, -4%) scale(0.94); opacity: 0.88; }
+      100% { transform: translate(-35%, 12%) scale(1.04); opacity: 0.82; }
+    }
+
+    .cloud-layer-1 {
+      animation: cloudDrift1 26s ease-in-out infinite alternate;
+    }
+    .cloud-layer-2 {
+      animation: cloudDrift2 32s ease-in-out infinite alternate;
+    }
+
+    /* Interactive POI Pin Markers on the Diorama */
+    .diorama-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 35;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .diorama-pin:hover {
+      transform: translate(-50%, -50%) scale(1.25);
+      z-index: 55;
+    }
+
+    .diorama-pin-pulse {
+      position: absolute;
+      inset: -5px;
+      border-radius: 9999px;
+      border: 2px solid #F5C242;
+      animation: pinPulse 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+      pointer-events: none;
+    }
+
+    @keyframes pinPulse {
+      0% { transform: scale(0.8); opacity: 1; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+
+    /* Diorama Weather Filters */
+    .weather-monsoon {
+      background: radial-gradient(circle at 50% 25%, #94A3B8 0%, #64748B 50%, #334155 100%) !important;
+    }
+    .weather-monsoon .diorama-slab {
+      filter: contrast(1.15) brightness(0.9) saturate(1.1);
+    }
+    .weather-sunset {
+      background: radial-gradient(circle at 50% 25%, #FDBA74 0%, #FB923C 40%, #7C2D12 100%) !important;
+    }
+    .weather-sunset .diorama-slab {
+      filter: contrast(1.1) brightness(0.95) sepia(0.3) saturate(1.4);
+    }
+    .weather-night {
+      background: radial-gradient(circle at 50% 25%, #1E293B 0%, #0F172A 50%, #020617 100%) !important;
+    }
+    .weather-night .diorama-slab {
+      filter: contrast(1.3) brightness(0.7) hue-rotate(200deg) saturate(1.3);
+    }
   </style>
 </head>
 
@@ -267,11 +468,14 @@
         </div>
       </div>
 
-      <!-- Project Disclaimer / POC Info -->
-      <div class="bg-black/80 border-2 border-zinc-800 px-4 py-2 text-right max-w-md shadow-inner">
-        <p class="text-xs font-mono text-zinc-400 leading-snug">
-          This fan inspired UI and open-world POC is for rapid game development & prototyping.
-        </p>
+      <!-- Quick Jump Buttons & Disclaimer -->
+      <div class="flex items-center gap-2.5">
+        <a href="#tactical-map-section" class="btn-gta text-xs px-3 py-1.5 bg-black border-2 border-smog-gold text-smog-gold hover:bg-smog-gold hover:text-black font-display font-black shadow-[3px_3px_0px_#000]">
+          🗺️ MAP ATLAS
+        </a>
+        <a href="#assets-grid" class="btn-gta text-xs px-3 py-1.5 bg-zinc-900 border-2 border-zinc-700 text-zinc-300 hover:text-white hover:border-zinc-400 font-display font-black shadow-[3px_3px_0px_#000]">
+          📁 50 ASSETS
+        </a>
       </div>
 
     </div>
@@ -343,6 +547,394 @@
         <div class="absolute -bottom-3 right-8 z-20 bg-smog-gold text-black border-4 border-black font-pricedown text-xl px-4 py-1 shadow-[4px_4px_0px_#000] rotate-[-3deg]">
           2015 EDITION
         </div>
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- ========================================================================
+       TACTICAL MAP ATLAS: 17 SECTOR COMPOSITE RECTANGULAR MAP
+       ======================================================================== -->
+  <section id="tactical-map-section" class="relative bg-zinc-950 border-b-4 border-black py-10 px-4 sm:px-6">
+    <div class="max-w-7xl mx-auto space-y-6">
+      
+      <!-- Section Header & Tactical HUD Readout -->
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b-2 border-zinc-800">
+        <div>
+          <div class="inline-flex items-center gap-2 bg-smog-gold text-black text-xs font-mono font-black uppercase px-2.5 py-1 border-2 border-black shadow-[3px_3px_0px_#000] mb-2">
+            <span>🛰️</span> GIS GEOSPATIAL RADAR ATLAS // 17 SECTOR COMPOSITE
+          </div>
+          <h2 class="gta-title text-3xl sm:text-5xl text-white leading-tight">
+            STATE OF <span class="text-smog-gold">BHARAT</span> OPERATIONAL MAP
+          </h2>
+          <p class="text-xs sm:text-sm font-mono text-zinc-400 max-w-2xl mt-1">
+            Seamless rectangular aerial composite combining 17 production locations across the Capital (NCR), Mumbai Coast, Ganga Basin, and Deccan Tech Corridors.
+          </p>
+        </div>
+
+        <!-- Live Coordinate & Sector Tracker Bar -->
+        <div class="bg-black/90 border-2 border-zinc-700 p-3 font-mono shadow-[4px_4px_0px_#000] min-w-[280px]">
+          <div class="flex items-center justify-between text-[10px] text-zinc-400 pb-1 border-b border-zinc-800">
+            <span class="flex items-center gap-1.5 text-cyan-400 font-bold">
+              <span class="inline-block w-2 h-2 bg-cyan-400 animate-ping"></span> GPS HUD TELEMETRY
+            </span>
+            <span class="text-zinc-500 font-bold" id="map-target-status">RADAR LOCKED</span>
+          </div>
+          <div class="pt-1.5 space-y-0.5">
+            <div class="text-xs font-bold text-smog-gold flex items-center justify-between">
+              <span>TARGET SECTOR:</span>
+              <span id="hud-sector-id" class="text-cyan-400">NCR-01</span>
+            </div>
+            <div class="text-sm font-bold text-white truncate" id="hud-sector-title">
+              Delhi International Airport
+            </div>
+            <div class="text-[11px] font-mono text-zinc-400 flex items-center justify-between pt-0.5">
+              <span>COORDS:</span>
+              <span id="hud-sector-coords" class="text-zinc-200 font-bold">28.5562° N, 77.1000° E</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary View Switcher: 3D Isometric Diorama vs Satellite Matrix -->
+      <div class="flex items-center justify-between flex-wrap gap-3 pb-3 border-b-2 border-zinc-800">
+        <div class="flex items-center gap-2">
+          <button onclick="switchMapView('diorama')" id="btn-view-diorama" class="px-4 py-2 text-xs font-display font-black uppercase border-2 border-black bg-smog-gold text-black shadow-[3px_3px_0px_#000] flex items-center gap-2 cursor-pointer">
+            <span>🏛️</span> 3D DIORAMA WORLD SLAB (TABLETOP)
+          </button>
+          <button onclick="switchMapView('satellite')" id="btn-view-satellite" class="px-4 py-2 text-xs font-display font-black uppercase border-2 border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:border-smog-gold flex items-center gap-2 shadow-[3px_3px_0px_#000] cursor-pointer">
+            <span>🛰️</span> SATELLITE 17-SECTOR MATRIX
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs font-mono">
+          <!-- Weather Quick Pill -->
+          <button onclick="cycleWeather()" class="px-3 py-1.5 bg-black border-2 border-zinc-700 text-zinc-300 hover:border-smog-gold hover:text-white flex items-center gap-2 cursor-pointer shadow-[2px_2px_0px_#000]" title="Cycle Weather Simulation">
+            <span>WEATHER:</span>
+            <span id="quick-weather-val" class="text-smog-gold font-bold">Cloudy 20°C ☁️</span>
+          </button>
+          <!-- Clouds Toggle -->
+          <button onclick="toggleDioramaClouds()" id="toggle-clouds-btn" class="px-2.5 py-1.5 bg-zinc-900 border-2 border-zinc-700 text-zinc-300 hover:text-white cursor-pointer">
+            ☁️ CLOUDS: ON
+          </button>
+          <!-- Tilt Toggle -->
+          <button onclick="toggleDioramaTilt()" id="toggle-tilt-btn" class="px-2.5 py-1.5 bg-zinc-900 border-2 border-zinc-700 text-zinc-300 hover:text-white cursor-pointer">
+            📐 3D TILT: ON
+          </button>
+          <!-- Pins Toggle -->
+          <button onclick="toggleDioramaPins()" id="toggle-pins-btn" class="px-2.5 py-1.5 bg-zinc-900 border-2 border-zinc-700 text-cyan-400 hover:text-white cursor-pointer">
+            📍 PINS: ON
+          </button>
+        </div>
+      </div>
+
+      <!-- ====================================================================
+           3D ISOMETRIC DIORAMA VIEW (Exact match to reference diorama render)
+           ==================================================================== -->
+      <div id="diorama-view-container" class="relative">
+        
+        <!-- Viewport with 3D Perspective and Studio Sky Gradient -->
+        <div id="diorama-viewport" class="diorama-viewport">
+          
+          <!-- Weather HUD Header matching reference image: "Cloudy 20°C ☁️" -->
+          <div class="diorama-weather-banner" id="diorama-weather-tag" onclick="cycleWeather()" title="Click to cycle dynamic weather conditions">
+            <span id="weather-condition-text">Cloudy</span>
+            <span id="weather-temp-text">20°C</span>
+            <span id="weather-icon-symbol">☁️</span>
+          </div>
+
+          <!-- 3D Slab Wrapper with Interactive Gyro/Mouse Tilt -->
+          <div id="diorama-slab-wrapper" class="diorama-slab-wrapper">
+            
+            <!-- The Physical 3D Diorama Slab -->
+            <div id="diorama-slab" class="diorama-slab">
+              
+              <!-- Master Diorama Render Image -->
+              <img 
+                src="./inspo assets/gta_india_diorama_map.jpg" 
+                alt="GTA India 3D Isometric Diorama Map" 
+                class="w-full h-full object-cover select-none pointer-events-none"
+                id="diorama-base-img"
+              />
+
+              <!-- Floating Volumetric Cloud Layers (Drifting across Antilia & River) -->
+              <div id="diorama-cloud-layer" class="absolute inset-0 pointer-events-none z-20 overflow-hidden">
+                <!-- Cloud 1: Over Antilia and River Basin (Right side) -->
+                <div class="diorama-cloud cloud-layer-1" style="width: 380px; height: 180px; top: 22%; left: 58%;"></div>
+                <!-- Cloud 2: Over Central Parks & India Gate (Lower Center) -->
+                <div class="diorama-cloud cloud-layer-2" style="width: 320px; height: 140px; top: 60%; left: 35%;"></div>
+                <!-- Cloud 3: Over Jaipur Palace & North West (Upper Left) -->
+                <div class="diorama-cloud cloud-layer-1" style="width: 260px; height: 120px; top: 12%; left: 8%;"></div>
+              </div>
+
+              <!-- Interactive POI Pins positioned on the actual landmarks -->
+              <div id="diorama-pins-layer" class="absolute inset-0 z-30">
+                
+                <!-- 1. Antilia Sky-Mansion (Mumbai Billionaire District) -->
+                <div class="diorama-pin group" style="top: 38%; left: 70%;" onclick="inspectDioramaLandmark('antilia')" title="Antilia Sky-Mansion">
+                  <div class="diorama-pin-pulse border-cyan-400"></div>
+                  <div class="w-7 h-7 bg-black/90 border-2 border-cyan-400 text-cyan-300 rounded-full flex items-center justify-center font-bold text-xs shadow-lg">
+                    🏢
+                  </div>
+                  <!-- Hover Badge -->
+                  <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center pointer-events-none z-40">
+                    <div class="bg-black/95 text-white border-2 border-cyan-400 px-2 py-1 font-mono text-[10px] whitespace-nowrap shadow-xl">
+                      <div class="text-cyan-400 font-bold">[MUM-ANT] ANTILIA SPIRE</div>
+                      <div class="text-[9px] text-zinc-300">18.9680° N, 72.8093° E</div>
+                    </div>
+                    <div class="w-2 h-2 bg-cyan-400 rotate-45 -mt-1"></div>
+                  </div>
+                </div>
+
+                <!-- 2. Taj Mahal & Yamuna Riverfront (Heritage Sector) -->
+                <div class="diorama-pin group" style="top: 24%; left: 61%;" onclick="inspectDioramaLandmark('taj-mahal')" title="Taj Mahal Heritage">
+                  <div class="diorama-pin-pulse border-smog-gold"></div>
+                  <div class="w-7 h-7 bg-black/90 border-2 border-smog-gold text-smog-gold rounded-full flex items-center justify-center font-bold text-xs shadow-lg">
+                    🛕
+                  </div>
+                  <!-- Hover Badge -->
+                  <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center pointer-events-none z-40">
+                    <div class="bg-black/95 text-white border-2 border-smog-gold px-2 py-1 font-mono text-[10px] whitespace-nowrap shadow-xl">
+                      <div class="text-smog-gold font-bold">[AGR-TAJ] TAJ MAHAL HERITAGE</div>
+                      <div class="text-[9px] text-zinc-300">27.1751° N, 78.0421° E</div>
+                    </div>
+                    <div class="w-2 h-2 bg-smog-gold rotate-45 -mt-1"></div>
+                  </div>
+                </div>
+
+                <!-- 3. India Gate & Central Vista (Capital Sector) -->
+                <div class="diorama-pin group" style="top: 67%; left: 51%;" onclick="inspectDioramaLandmark('india-gate')" title="India Gate & Central Vista">
+                  <div class="diorama-pin-pulse border-crimson-red"></div>
+                  <div class="w-7 h-7 bg-black/90 border-2 border-crimson-red text-white rounded-full flex items-center justify-center font-bold text-xs shadow-lg">
+                    🏛️
+                  </div>
+                  <!-- Hover Badge -->
+                  <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center pointer-events-none z-40">
+                    <div class="bg-black/95 text-white border-2 border-crimson-red px-2 py-1 font-mono text-[10px] whitespace-nowrap shadow-xl">
+                      <div class="text-crimson-red font-bold">[DEL-VIST] INDIA GATE & RAJPATH</div>
+                      <div class="text-[9px] text-zinc-300">28.6129° N, 77.2295° E</div>
+                    </div>
+                    <div class="w-2 h-2 bg-crimson-red rotate-45 -mt-1"></div>
+                  </div>
+                </div>
+
+                <!-- 4. City Palace & Amber Fort (Rajasthan Quarter) -->
+                <div class="diorama-pin group" style="top: 21%; left: 28%;" onclick="inspectDioramaLandmark('jaipur-palace')" title="City Palace & Amber Fort">
+                  <div class="diorama-pin-pulse border-amber-500"></div>
+                  <div class="w-7 h-7 bg-black/90 border-2 border-amber-500 text-amber-400 rounded-full flex items-center justify-center font-bold text-xs shadow-lg">
+                    🏰
+                  </div>
+                  <!-- Hover Badge -->
+                  <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center pointer-events-none z-40">
+                    <div class="bg-black/95 text-white border-2 border-amber-500 px-2 py-1 font-mono text-[10px] whitespace-nowrap shadow-xl">
+                      <div class="text-amber-400 font-bold">[RAJ-PAL] CITY PALACE & FORTS</div>
+                      <div class="text-[9px] text-zinc-300">26.9258° N, 75.8236° E</div>
+                    </div>
+                    <div class="w-2 h-2 bg-amber-500 rotate-45 -mt-1"></div>
+                  </div>
+                </div>
+
+                <!-- 5. Old Heritage Town & Terracotta Blocks (West/Colonial Grid) -->
+                <div class="diorama-pin group" style="top: 61%; left: 16%;" onclick="inspectDioramaLandmark('old-heritage')" title="Heritage Fort & Terracotta Chawls">
+                  <div class="diorama-pin-pulse border-vest-blue"></div>
+                  <div class="w-7 h-7 bg-black/90 border-2 border-vest-blue text-blue-300 rounded-full flex items-center justify-center font-bold text-xs shadow-lg">
+                    🏘️
+                  </div>
+                  <!-- Hover Badge -->
+                  <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center pointer-events-none z-40">
+                    <div class="bg-black/95 text-white border-2 border-vest-blue px-2 py-1 font-mono text-[10px] whitespace-nowrap shadow-xl">
+                      <div class="text-blue-300 font-bold">[MUM-CHAWL] OLD HERITAGE QUARTER</div>
+                      <div class="text-[9px] text-zinc-300">19.0400° N, 72.8500° E</div>
+                    </div>
+                    <div class="w-2 h-2 bg-vest-blue rotate-45 -mt-1"></div>
+                  </div>
+                </div>
+
+                <!-- 6. River Expressway Flyover Bridge (Far-Right River Highway) -->
+                <div class="diorama-pin group" style="top: 17%; left: 77%;" onclick="inspectDioramaLandmark('river-bridge')" title="River Expressway Bridge">
+                  <div class="diorama-pin-pulse border-yellow-400"></div>
+                  <div class="w-7 h-7 bg-black/90 border-2 border-yellow-400 text-yellow-300 rounded-full flex items-center justify-center font-bold text-xs shadow-lg">
+                    🌉
+                  </div>
+                  <!-- Hover Badge -->
+                  <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center pointer-events-none z-40">
+                    <div class="bg-black/95 text-white border-2 border-yellow-400 px-2 py-1 font-mono text-[10px] whitespace-nowrap shadow-xl">
+                      <div class="text-yellow-300 font-bold">[HWY-BRG] RIVER SUSPENSION FLYOVER</div>
+                      <div class="text-[9px] text-zinc-300">25.5941° N, 85.1376° E</div>
+                    </div>
+                    <div class="w-2 h-2 bg-yellow-400 rotate-45 -mt-1"></div>
+                  </div>
+                </div>
+
+                <!-- 7. Central Chowk Bazaar (Center Hub) -->
+                <div class="diorama-pin group" style="top: 46%; left: 42%;" onclick="inspectDioramaLandmark('central-chowk')" title="Chowk Bazaar & Green Belt">
+                  <div class="diorama-pin-pulse border-vinewood-green"></div>
+                  <div class="w-7 h-7 bg-black/90 border-2 border-vinewood-green text-green-300 rounded-full flex items-center justify-center font-bold text-xs shadow-lg">
+                    🏪
+                  </div>
+                  <!-- Hover Badge -->
+                  <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center pointer-events-none z-40">
+                    <div class="bg-black/95 text-white border-2 border-vinewood-green px-2 py-1 font-mono text-[10px] whitespace-nowrap shadow-xl">
+                      <div class="text-green-300 font-bold">[DEL-MKT] CHOWK BAZAAR SECTOR</div>
+                      <div class="text-[9px] text-zinc-300">28.6562° N, 77.2300° E</div>
+                    </div>
+                    <div class="w-2 h-2 bg-vinewood-green rotate-45 -mt-1"></div>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- Bottom Diorama Hint -->
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-zinc-500 w-full max-w-[1080px] px-2 select-none">
+            <div class="flex items-center gap-2">
+              <span class="inline-block w-2 h-2 rounded-full bg-vinewood-green"></span>
+              <span>3D ISOMETRIC TILT-SHIFT DIORAMA // INTERACTIVE TABLETOP SLAB</span>
+            </div>
+            <div class="flex items-center gap-4 text-zinc-400">
+              <span>MOUSE MOVE: <strong class="text-zinc-200">3D TILT PARALLAX</strong></span>
+              <span>•</span>
+              <span>CLICK PINS: <strong class="text-zinc-200">LANDMARK INTEL</strong></span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- ====================================================================
+           SATELLITE 17-SECTOR COMPOSITE MATRIX (Collapsible Secondary View)
+           ==================================================================== -->
+      <div id="satellite-view-container" class="hidden space-y-6">
+
+      <!-- Tactical Map Toolbar & Filter Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-black/80 border-2 border-zinc-800 p-2.5 shadow-md">
+        
+        <!-- Region Filter Pills -->
+        <div class="flex flex-wrap items-center gap-1.5" id="map-region-pills">
+          <button onclick="filterMapRegion('all')" data-map-region="all" class="map-region-btn active-map-pill px-2.5 py-1 text-xs font-display font-black uppercase border-2 border-black bg-smog-gold text-black shadow-[2px_2px_0px_#000]">
+            ALL SECTORS (17)
+          </button>
+          <button onclick="filterMapRegion('north')" data-map-region="north" class="map-region-btn px-2.5 py-1 text-xs font-display font-black uppercase border-2 border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:border-smog-gold">
+            NORTH / NCR (5)
+          </button>
+          <button onclick="filterMapRegion('west')" data-map-region="west" class="map-region-btn px-2.5 py-1 text-xs font-display font-black uppercase border-2 border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:border-vest-blue">
+            WEST / MUMBAI & GUJ (8)
+          </button>
+          <button onclick="filterMapRegion('east')" data-map-region="east" class="map-region-btn px-2.5 py-1 text-xs font-display font-black uppercase border-2 border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:border-amber-500">
+            EAST / GANGA (3)
+          </button>
+          <button onclick="filterMapRegion('south')" data-map-region="south" class="map-region-btn px-2.5 py-1 text-xs font-display font-black uppercase border-2 border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:border-vinewood-green">
+            SOUTH / TECH (1)
+          </button>
+        </div>
+
+        <!-- Visual HUD Toggles -->
+        <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+          <!-- Filter Modes (Satellite / Radar Green / Cyber Cyan) -->
+          <div class="flex items-center border border-zinc-700 bg-zinc-900 p-0.5">
+            <button onclick="setMapFilterMode('normal')" id="btn-mode-sat" class="px-2 py-0.5 text-[10px] font-bold uppercase bg-smog-gold text-black" title="Realistic Satellite Colors">
+              🛰️ SAT
+            </button>
+            <button onclick="setMapFilterMode('radar')" id="btn-mode-radar" class="px-2 py-0.5 text-[10px] font-bold uppercase text-zinc-400 hover:text-white" title="GTA CRT Radar Phosphor">
+              🟢 RADAR
+            </button>
+            <button onclick="setMapFilterMode('cyber')" id="btn-mode-cyber" class="px-2 py-0.5 text-[10px] font-bold uppercase text-zinc-400 hover:text-white" title="Synthwave Cyber Cyan">
+              🔷 CYBER
+            </button>
+          </div>
+
+          <!-- Grid Lines Toggle -->
+          <button onclick="toggleMapGrid()" id="toggle-grid-btn" class="btn-gta text-[11px] px-2 py-1 bg-zinc-900 border-zinc-700 text-zinc-300 hover:border-zinc-400" title="Toggle Lat/Lon Grid Lines">
+            📐 GRID: ON
+          </button>
+
+          <!-- Labels Toggle -->
+          <button onclick="toggleMapLabels()" id="toggle-labels-btn" class="btn-gta text-[11px] px-2 py-1 bg-zinc-900 border-zinc-700 text-zinc-300 hover:border-zinc-400" title="Toggle Sector Labels">
+            🏷️ LABELS: ON
+          </button>
+
+          <!-- Radar Sweep Beam Toggle -->
+          <button onclick="toggleRadarSweep()" id="toggle-sweep-btn" class="btn-gta text-[11px] px-2 py-1 bg-zinc-900 border-zinc-700 text-cyan-400 hover:border-cyan-400" title="Toggle Animated Radar Sweep">
+            📡 SWEEP: ON
+          </button>
+        </div>
+
+      </div>
+
+      <!-- ====================================================================
+           THE RECTANGULAR MAP BOX (Clips All 17 Images into One Cohesive Map)
+           ==================================================================== -->
+      <div id="master-map-container" class="relative bg-black border-4 border-black shadow-[10px_10px_0px_#000] overflow-hidden">
+        
+        <!-- Top Coordinate Axis Marks (Longitude) -->
+        <div class="bg-black/90 text-zinc-400 font-mono text-[9px] px-3 py-1 flex justify-between border-b border-zinc-800 select-none">
+          <span>72.82°E [MUMBAI COAST]</span>
+          <span class="hidden sm:inline">73.20°E [GUJARAT]</span>
+          <span>75.82°E [RAJASTHAN]</span>
+          <span class="hidden md:inline">77.10°E [DELHI NCR]</span>
+          <span class="hidden sm:inline">83.00°E [VARANASI]</span>
+          <span>85.14°E [BIHAR BELT]</span>
+        </div>
+
+        <!-- Main Composite Stage (Holds the 17 Clipped Tiles) -->
+        <div id="map-composite-box" class="map-composite-box relative min-h-[580px] sm:min-h-[660px] lg:min-h-[720px] filter-mode-normal">
+          
+          <!-- Animated Radar Sweep Beam -->
+          <div id="radar-sweep-beam" class="map-radar-sweep"></div>
+
+          <!-- Lat/Lon Geometric Coordinate Grid Overlay -->
+          <div id="map-grid-layer" class="map-grid-overlay absolute inset-0 pointer-events-none z-10"></div>
+
+          <!-- Compass Rose HUD Element (Top-Right of Map) -->
+          <div class="absolute top-3 right-3 z-20 pointer-events-none bg-black/85 border-2 border-black p-2 shadow-[3px_3px_0px_#000] flex flex-col items-center select-none backdrop-blur-sm">
+            <div class="w-8 h-8 relative flex items-center justify-center">
+              <svg class="w-full h-full text-zinc-300" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="4,4"/>
+                <polygon points="50,6 57,50 50,42 43,50" fill="#BC1818" />
+                <polygon points="50,94 57,50 50,58 43,50" fill="#555" />
+                <polygon points="6,50 50,57 42,50 50,43" fill="#555" />
+                <polygon points="94,50 50,57 58,50 50,43" fill="#555" />
+                <circle cx="50" cy="50" r="4" fill="#F5C242"/>
+              </svg>
+            </div>
+            <span class="text-[9px] font-mono font-black text-crimson-red mt-0.5">▲ N</span>
+          </div>
+
+          <!-- Scale Ruler HUD Element (Bottom-Left of Map) -->
+          <div class="absolute bottom-3 left-3 z-20 pointer-events-none bg-black/85 border-2 border-black px-2.5 py-1.5 shadow-[3px_3px_0px_#000] font-mono text-[9px] text-zinc-300 select-none backdrop-blur-sm flex items-center gap-2">
+            <span class="text-smog-gold font-bold">1:25,000</span>
+            <div class="inline-flex items-center gap-1">
+              <span class="inline-block w-1 h-2 bg-white"></span>
+              <span class="inline-block w-8 h-0.5 bg-white"></span>
+              <span class="inline-block w-1 h-2 bg-white"></span>
+              <span class="inline-block w-8 h-0.5 bg-zinc-500"></span>
+              <span class="inline-block w-1 h-2 bg-zinc-500"></span>
+            </div>
+            <span>50 KM</span>
+          </div>
+
+        </div>
+
+        <!-- Bottom Status Bar -->
+        <div class="bg-black text-zinc-400 font-mono text-[10px] px-3 py-1.5 flex flex-wrap items-center justify-between border-t border-zinc-800">
+          <div class="flex items-center gap-3">
+            <span class="text-smog-gold font-bold">🗺️ COMPOSITE MATRIX: 17 LOCATIONS</span>
+            <span class="text-zinc-600 hidden sm:inline">|</span>
+            <span class="text-zinc-400 hidden sm:inline">CLICK SECTOR FOR DOSSIER & SATELLITE TELEMETRY</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-vinewood-green font-bold">● ENGINE SYNCHRONIZED</span>
+            <span class="text-zinc-500">VER: 2015-PROTOTYPE</span>
+          </div>
+        </div>
+
+      </div>
+
       </div>
 
     </div>
@@ -508,6 +1100,88 @@
 
 
   <!-- ========================================================================
+       MODAL: TACTICAL MAP SECTOR DOSSIER & SATELLITE TELEMETRY
+       ======================================================================== -->
+  <div id="map-inspect-modal" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="relative bg-zinc-950 border-4 border-black max-w-4xl w-full my-8 shadow-[12px_12px_0px_#000] overflow-hidden">
+      
+      <!-- Top Modal Header -->
+      <div class="bg-black text-white px-5 py-3 border-b-3 border-black flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="bg-cyan-400 text-black px-2 py-0.5 text-xs font-mono font-black" id="map-modal-sector">SECTOR: NCR-01</span>
+          <span class="font-mono text-xs text-smog-gold font-bold" id="map-modal-zone">CAPITAL AVIATION SECTOR</span>
+        </div>
+        <button onclick="closeMapInspectModal()" class="text-zinc-400 hover:text-white font-display font-black text-xl px-2">
+          ✕
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
+        
+        <!-- Big Satellite Image View -->
+        <div class="md:col-span-7 comic-img-wrapper h-[320px] sm:h-[420px] border-4 border-black bg-black relative">
+          <img id="map-modal-img" src="" alt="" class="w-full h-full object-cover filter contrast-125 saturate-125">
+          <div class="absolute bottom-3 left-3 bg-black/85 text-cyan-400 border border-cyan-400/50 px-2.5 py-1 text-[11px] font-mono font-bold shadow">
+            GPS: <span id="map-modal-img-coords" class="text-white">28.5562, 77.1000</span>
+          </div>
+        </div>
+
+        <!-- Dossier & Telemetry Details -->
+        <div class="md:col-span-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="text-xs font-mono text-cyan-400 font-bold uppercase tracking-wider flex items-center gap-1.5" id="map-modal-region">
+              <span>🌐</span> REGION: NORTH / NCR
+            </div>
+            <h2 class="gta-title text-2xl sm:text-3xl text-white mt-1 leading-tight" id="map-modal-title">
+              DELHI INTERNATIONAL AIRPORT
+            </h2>
+            
+            <!-- Description -->
+            <div class="mt-3 p-3 bg-black/80 border-2 border-zinc-800 text-sm text-zinc-300 space-y-2">
+              <div class="text-xs font-mono text-zinc-400 font-bold uppercase">TACTICAL PROFILE:</div>
+              <p id="map-modal-desc" class="text-xs leading-relaxed text-zinc-300 font-mono">
+                Detailed mission instructions and architectural profile.
+              </p>
+            </div>
+
+            <!-- Coordinate Telemetry Grid -->
+            <div class="mt-3 grid grid-cols-2 gap-2 text-[11px] font-mono">
+              <div class="p-2 bg-black border border-zinc-800">
+                <span class="text-zinc-500 block">LATITUDE</span>
+                <span id="map-modal-lat" class="text-smog-gold font-bold">28.5562° N</span>
+              </div>
+              <div class="p-2 bg-black border border-zinc-800">
+                <span class="text-zinc-500 block">LONGITUDE</span>
+                <span id="map-modal-lon" class="text-cyan-400 font-bold">77.1000° E</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Direct Navigation & Action Buttons -->
+          <div class="pt-3 border-t-2 border-zinc-800 space-y-2">
+            <div class="flex gap-2">
+              <a id="map-modal-gmaps-link" href="#" target="_blank" class="btn-gta flex-1 py-2 text-xs text-black bg-smog-gold hover:bg-white text-center">
+                🌍 GOOGLE MAPS
+              </a>
+              <a id="map-modal-osm-link" href="#" target="_blank" class="btn-gta flex-1 py-2 text-xs bg-zinc-900 border-zinc-600 hover:border-cyan-400 text-cyan-300 text-center">
+                🗺️ OPENSTREETMAP
+              </a>
+            </div>
+            <button onclick="closeMapInspectModal()" class="btn-gta w-full py-2 text-xs text-zinc-300 bg-black border-zinc-700 hover:bg-zinc-800">
+              CLOSE TELEMETRY [ESC]
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ========================================================================
        BANNER: THE ICONIC "MISSION PASSED" POPUP
        ======================================================================== -->
   <div id="mission-passed-overlay" class="fixed inset-x-0 top-1/2 -translate-y-1/2 z-50 py-8 bg-smog-gold border-y-8 border-black text-center shadow-[0_0_80px_rgba(0,0,0,0.9)] transition-all duration-300">
@@ -605,6 +1279,240 @@
        DATA REPOSITORY & LOGIC SCRIPT
        ======================================================================== -->
   <script>
+    // --------------------------------------------------------------------------
+    // 0. TACTICAL MAP ATLAS REPOSITORY (17 Sector Locations & GPS Geotags)
+    // --------------------------------------------------------------------------
+    const MAP_ASSETS_DATA = [
+      // ROW 1: NORTH / DELHI NCR (5 items, total 12 cols: 3+2+2+3+2)
+      {
+        id: "map-del-airport",
+        sector: "NCR-01",
+        region: "north",
+        title: "Delhi International Airport (T3 Area)",
+        lat: 28.5562,
+        lon: 77.1000,
+        spanClass: "col-span-12 sm:col-span-3",
+        file: "./inspo assets/map assets/Delhi International Airport (T3 Area) 28.5562, 77.1000.png",
+        zone: "CAPITAL AVIATION SECTOR",
+        desc: "Massive civil aviation runway terminal, multi-tier taxiways, and restricted radar zones.",
+        tagColor: "bg-smog-gold text-black"
+      },
+      {
+        id: "map-del-chandni-chowk",
+        sector: "NCR-02",
+        region: "north",
+        title: "Old Delhi Chandni Chowk",
+        lat: 28.6562,
+        lon: 77.2300,
+        spanClass: "col-span-6 sm:col-span-2",
+        file: "./inspo assets/map assets/Old Delhi Chandni Chowk - 28.6562, 77.2300.jpg",
+        zone: "OLD CITY MARKETPLACE",
+        desc: "Claustrophobic wholesale market lanes, overhead tangled electrical wires, and haveli rooftops.",
+        tagColor: "bg-smog-gold text-black"
+      },
+      {
+        id: "map-del-vidhan-sabha",
+        sector: "NCR-03",
+        region: "north",
+        title: "Vidhan Sabha — Secretariat Boulevard",
+        lat: 28.6143,
+        lon: 77.2088,
+        spanClass: "col-span-6 sm:col-span-2",
+        file: "./inspo assets/map assets/Vidhan Sabha - Secretariat Boulevard - 28.6143, 77.2088.jpg",
+        zone: "MINISTERIAL ENCLAVE",
+        desc: "Symmetrical wide government boulevards, high-security barricades, and VIP convoy corridors.",
+        tagColor: "bg-smog-gold text-black"
+      },
+      {
+        id: "map-del-cyber-city",
+        sector: "NCR-04",
+        region: "north",
+        title: "Cyber City & Tech Parks (Gurgaon)",
+        lat: 28.4950,
+        lon: 77.0895,
+        spanClass: "col-span-6 sm:col-span-3",
+        file: "./inspo assets/map assets/Cyber City & Tech Parks (Gurgaon) - 28.4950, 77.0895 .jpg",
+        zone: "FINANCIAL SKYSCRAPER DISTRICT",
+        desc: "Glass skyscraper commercial corridors, private rapid metro loops, and cyber security towers.",
+        tagColor: "bg-smog-gold text-black"
+      },
+      {
+        id: "map-del-ghazipur",
+        sector: "NCR-05",
+        region: "north",
+        title: "Ghazipur Landfill Sector",
+        lat: 28.6253,
+        lon: 77.3276,
+        spanClass: "col-span-6 sm:col-span-2",
+        file: "./inspo assets/map assets/Ghazipur Landfill Sector 28.6253 - 77.3276.jpg",
+        zone: "INDUSTRIAL WASTE MOUNTAIN",
+        desc: "Colossal trash mountain, hazardous methane smoke plumes, and illegal scrap truck rackets.",
+        tagColor: "bg-crimson-red text-white"
+      },
+
+      // ROW 2: HERITAGE & GANGA HEARTLAND (4 items, total 12 cols: 3+3+3+3)
+      {
+        id: "map-raj-jaipur",
+        sector: "RAJ-01",
+        region: "heritage",
+        title: "Jaipur Heritage Palace (Hawa Mahal Area)",
+        lat: 26.9239,
+        lon: 75.8267,
+        spanClass: "col-span-6 sm:col-span-3",
+        file: "./inspo assets/map assets/Jaipur Heritage Palace  - Hawa Mahal area - 26.9239, 75.8267.jpg",
+        zone: "ROYAL HERITAGE PRECINCT",
+        desc: "Intricately latticed pink sandstone palace facades, courtyards, and ancient bazaars.",
+        tagColor: "bg-amber-600 text-white"
+      },
+      {
+        id: "map-guj-vadodara",
+        sector: "GUJ-01",
+        region: "west",
+        title: "Vadodara Industrial Edge (Chemical Nala)",
+        lat: 22.324643,
+        lon: 73.195576,
+        spanClass: "col-span-6 sm:col-span-3",
+        file: "./inspo assets/map assets/Vadodara Industrial Edge - Chemical Effluent Nala - 22.324643 - 73.195576 .jpg",
+        zone: "TOXIC CANAL WASTELAND",
+        desc: "Contaminated chemical sludge canal with concrete culvert drainage and industrial runoff.",
+        tagColor: "bg-vinewood-green text-white"
+      },
+      {
+        id: "map-vns-ghats",
+        sector: "VNS-01",
+        region: "east",
+        title: "Varanasi River Ghats",
+        lat: 25.3076,
+        lon: 83.0084,
+        spanClass: "col-span-6 sm:col-span-3",
+        file: "./inspo assets/map assets/Varanasi River Ghats 25.3076 - 83.0084 .jpg",
+        zone: "SACRED RIVERFRONT STEPS",
+        desc: "Ancient stone staircase riverbanks, brass temple bells, wooden boats, and burning pyres.",
+        tagColor: "bg-orange-500 text-white"
+      },
+      {
+        id: "map-bih-bypass",
+        sector: "BIH-01",
+        region: "east",
+        title: "Bihar State Highway Bypass",
+        lat: 25.5941,
+        lon: 85.1376,
+        spanClass: "col-span-6 sm:col-span-3",
+        file: "./inspo assets/map assets/Bihar State Highway Bypass 25.5941, 85.1376 .png",
+        zone: "SATIRE HIGHWAY FLYOVER",
+        desc: "Incomplete concrete flyover terminating abruptly in mid-air, doubling as high-speed stunt jump.",
+        tagColor: "bg-yellow-500 text-black"
+      },
+
+      // ROW 3: GREATER MUMBAI COASTAL SECTORS (4 items, total 12 cols: 3+3+3+3)
+      {
+        id: "map-mum-juhu",
+        sector: "MUM-01",
+        region: "west",
+        title: "Juhu Coastal District",
+        lat: 19.0988,
+        lon: 72.8264,
+        spanClass: "col-span-6 sm:col-span-3",
+        file: "./inspo assets/map assets/Juhu Coastal District - 19.0988 - 72.8264 .jpg",
+        zone: "BEACHSIDE MANSION STRIP",
+        desc: "Palm-lined Arabian Sea shoreline, high-end celebrity residences, and sand drift roads.",
+        tagColor: "bg-vest-blue text-white"
+      },
+      {
+        id: "map-mum-bkc",
+        sector: "MUM-02",
+        region: "west",
+        title: "Mumbai Bandra East — BKC",
+        lat: 19.0760,
+        lon: 72.8777,
+        spanClass: "col-span-6 sm:col-span-3",
+        file: "./inspo assets/map assets/Mumbai Bandra East - BKC  - 19.0760 - 72.8777.jpg",
+        zone: "COMMERCIAL BANKING HUB",
+        desc: "Planned commercial complex with expansive multi-lane avenues and corporate consulate glass towers.",
+        tagColor: "bg-vest-blue text-white"
+      },
+      {
+        id: "map-mum-sealink",
+        sector: "MUM-03",
+        region: "west",
+        title: "Bandra Promenade & Sea Link Approach",
+        lat: 19.0544,
+        lon: 72.8200,
+        spanClass: "col-span-6 sm:col-span-3",
+        file: "./inspo assets/map assets/Bandra Promenade & Sea Link Approach - 19.0544 - 72.8200 .jpg",
+        zone: "CABLE-STAYED SEA EXPRESSWAY",
+        desc: "Eight-lane oceanic suspension bridge connecting western suburbs to South Mumbai at 200 km/h.",
+        tagColor: "bg-vest-blue text-white"
+      },
+      {
+        id: "map-mum-dharavi",
+        sector: "MUM-04",
+        region: "west",
+        title: "Dharavi Slum Cluster",
+        lat: 19.0400,
+        lon: 72.8500,
+        spanClass: "col-span-6 sm:col-span-3",
+        file: "./inspo assets/map assets/Dharavi Slum Cluster - 19.0400 - 72.8500.jpg",
+        zone: "HIGH-DENSITY SHANTY MAZE",
+        desc: "Tightly packed multi-story workshops, tin rooftops, and intricate ground-level alley corridors.",
+        tagColor: "bg-stone-600 text-white"
+      },
+
+      // ROW 4: SOUTH MUMBAI & SOUTHERN TECH HUB (4 items, total 12 cols: 2+3+3+4)
+      {
+        id: "map-mum-shivaji-park",
+        sector: "MUM-05",
+        region: "west",
+        title: "Shivaji Park Precinct",
+        lat: 19.0269,
+        lon: 72.8381,
+        spanClass: "col-span-6 sm:col-span-2",
+        file: "./inspo assets/map assets/Shivaji Park Precinct - 19.0269, 72.8381.jpg",
+        zone: "MUNICIPAL CRICKET COMMONS",
+        desc: "Vast historic public park with sprawling cricket nets, gymkhanas, and colonial Art Deco buildings.",
+        tagColor: "bg-vest-blue text-white"
+      },
+      {
+        id: "map-mum-chowpatty",
+        sector: "MUM-06",
+        region: "west",
+        title: "Girgaon Chowpatty & Lalbaug",
+        lat: 18.9548,
+        lon: 72.8125,
+        spanClass: "col-span-6 sm:col-span-3",
+        file: "./inspo assets/map assets/Girgaon Chowpatty Lalbaug - 18.9548, 72.8125 .jpg",
+        zone: "FESTIVAL PROMENADE",
+        desc: "Coastal crescent bay famous for mass immersion processions, street chaat stalls, and night lights.",
+        tagColor: "bg-vest-blue text-white"
+      },
+      {
+        id: "map-mum-csmt",
+        sector: "MUM-07",
+        region: "west",
+        title: "Chhatrapati Shivaji Maharaj Terminus (CSMT)",
+        lat: 18.9400,
+        lon: 72.8350,
+        spanClass: "col-span-6 sm:col-span-3",
+        file: "./inspo assets/map assets/Chhatrapati Shivaji Maharaj Terminus (CSMT)  - 18.9400, 72.8350.jpg",
+        zone: "GRAND TERMINUS JUNCTION",
+        desc: "UNESCO Victorian Gothic revival terminal with massive domes, gargoyles, and 18 bustling rail tracks.",
+        tagColor: "bg-vest-blue text-white"
+      },
+      {
+        id: "map-blr-tech",
+        sector: "BLR-01",
+        region: "south",
+        title: "Bengaluru Central Tech Corridor (MG Road)",
+        lat: 12.9716,
+        lon: 77.5946,
+        spanClass: "col-span-12 sm:col-span-4",
+        file: "./inspo assets/map assets/Bengaluru Central Tech Corridor (MG Road) - 12.9716, 77.5946 .jpg",
+        zone: "DECCAN IT METROPOLIS",
+        desc: "Central commercial high-street flanked by purple-line elevated metro, tech parks, and lush foliage.",
+        tagColor: "bg-vinewood-green text-white"
+      }
+    ];
+
     // --------------------------------------------------------------------------
     // 1. ASSET MASTER REPOSITORY (50 Inspo Images accurately cataloged)
     // --------------------------------------------------------------------------
@@ -1985,6 +2893,464 @@
       }
     }
 
+    // --------------------------------------------------------------------------
+    // 4. TACTICAL MAP ATLAS SCRIPT & TELEMETRY ENGINE
+    // --------------------------------------------------------------------------
+    let currentMapRegion = 'all';
+    let currentMapFilterMode = 'normal';
+    let isMapGridVisible = true;
+    let isMapLabelsVisible = true;
+    let isRadarSweepActive = true;
+
+    function renderTacticalMap() {
+      const container = document.getElementById('map-composite-box');
+      if (!container) return;
+
+      const tilesHtml = MAP_ASSETS_DATA.map((item, index) => {
+        return `
+          <div 
+            class="map-tile-cell group ${item.spanClass}"
+            data-sector="${item.sector}"
+            data-region="${item.region}"
+            data-index="${index}"
+            onclick="inspectMapSector(${index})"
+            onmouseenter="updateHudTelemetry(${index})"
+            title="Click to Inspect: ${item.title}"
+          >
+            <!-- Clipped Background Image -->
+            <img 
+              src="${item.file}" 
+              alt="${item.title}" 
+              class="w-full h-full object-cover filter contrast-110 saturate-110 transition-transform duration-300 group-hover:scale-105"
+              loading="lazy"
+            />
+
+            <!-- Subtle Contrast Vignette / Gradient -->
+            <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-black/10 group-hover:via-black/15 transition-all"></div>
+
+            <!-- Target Reticle Crosshair On Hover -->
+            <div class="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-10">
+              <div class="w-10 h-10 border border-cyan-400 relative">
+                <div class="absolute -top-1 -left-1 w-2 h-2 border-t-2 border-l-2 border-cyan-400"></div>
+                <div class="absolute -top-1 -right-1 w-2 h-2 border-t-2 border-r-2 border-cyan-400"></div>
+                <div class="absolute -bottom-1 -left-1 w-2 h-2 border-b-2 border-l-2 border-cyan-400"></div>
+                <div class="absolute -bottom-1 -right-1 w-2 h-2 border-b-2 border-r-2 border-cyan-400"></div>
+                <div class="w-1.5 h-1.5 bg-smog-gold rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-ping"></div>
+              </div>
+            </div>
+
+            <!-- Top Badges: Sector Code & Latitude -->
+            <div class="map-tile-labels absolute top-1.5 left-2 right-2 flex items-center justify-between pointer-events-none z-10">
+              <span class="font-mono font-black text-[9px] sm:text-[10px] px-1.5 py-0.5 border border-black shadow ${item.tagColor}">
+                ${item.sector}
+              </span>
+              <span class="bg-black/90 text-cyan-300 border border-cyan-500/40 font-mono text-[9px] px-1 py-0.5">
+                ${item.lat.toFixed(2)}°N
+              </span>
+            </div>
+
+            <!-- Bottom Information: Title, Zone, and Coordinates -->
+            <div class="map-tile-labels absolute bottom-1.5 left-2 right-2 pointer-events-none z-10">
+              <div class="text-[8px] sm:text-[9px] font-mono text-zinc-400 uppercase font-bold tracking-wider truncate mb-0.5">
+                ${item.zone}
+              </div>
+              <div class="font-display font-black text-xs sm:text-sm text-white group-hover:text-smog-gold transition-colors leading-tight truncate">
+                ${item.title}
+              </div>
+              <div class="text-[9px] sm:text-[10px] font-mono text-zinc-300 mt-0.5 flex items-center gap-1">
+                <span class="text-smog-gold">📍</span>
+                <span>${item.lat}, ${item.lon}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Preserve HUD overlays (radar beam, grid layer, compass, scale ruler)
+      container.innerHTML = `
+        <div id="radar-sweep-beam" class="map-radar-sweep ${isRadarSweepActive ? '' : 'hidden'}"></div>
+        <div id="map-grid-layer" class="map-grid-overlay absolute inset-0 pointer-events-none z-10 ${isMapGridVisible ? '' : 'hidden'}"></div>
+        <div class="absolute top-3 right-3 z-20 pointer-events-none bg-black/85 border-2 border-black p-2 shadow-[3px_3px_0px_#000] flex flex-col items-center select-none backdrop-blur-sm">
+          <div class="w-8 h-8 relative flex items-center justify-center">
+            <svg class="w-full h-full text-zinc-300" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="4,4"/>
+              <polygon points="50,6 57,50 50,42 43,50" fill="#BC1818" />
+              <polygon points="50,94 57,50 50,58 43,50" fill="#555" />
+              <polygon points="6,50 50,57 42,50 50,43" fill="#555" />
+              <polygon points="94,50 50,57 58,50 50,43" fill="#555" />
+              <circle cx="50" cy="50" r="4" fill="#F5C242"/>
+            </svg>
+          </div>
+          <span class="text-[9px] font-mono font-black text-crimson-red mt-0.5">▲ N</span>
+        </div>
+        <div class="absolute bottom-3 left-3 z-20 pointer-events-none bg-black/85 border-2 border-black px-2.5 py-1.5 shadow-[3px_3px_0px_#000] font-mono text-[9px] text-zinc-300 select-none backdrop-blur-sm flex items-center gap-2">
+          <span class="text-smog-gold font-bold">1:25,000</span>
+          <div class="inline-flex items-center gap-1">
+            <span class="inline-block w-1 h-2 bg-white"></span>
+            <span class="inline-block w-8 h-0.5 bg-white"></span>
+            <span class="inline-block w-1 h-2 bg-white"></span>
+            <span class="inline-block w-8 h-0.5 bg-zinc-500"></span>
+            <span class="inline-block w-1 h-2 bg-zinc-500"></span>
+          </div>
+          <span>50 KM</span>
+        </div>
+        ${tilesHtml}
+      `;
+
+      // Set initial telemetry on first tile
+      updateHudTelemetry(0);
+    }
+
+    function filterMapRegion(region) {
+      playClickSound();
+      currentMapRegion = region;
+
+      // Update button active state
+      document.querySelectorAll('.map-region-btn').forEach(btn => {
+        if (btn.dataset.mapRegion === region) {
+          btn.classList.add('bg-smog-gold', 'text-black', 'border-black', 'shadow-[2px_2px_0px_#000]');
+          btn.classList.remove('bg-zinc-900', 'text-zinc-300', 'border-zinc-700');
+        } else {
+          btn.classList.remove('bg-smog-gold', 'text-black', 'border-black', 'shadow-[2px_2px_0px_#000]');
+          btn.classList.add('bg-zinc-900', 'text-zinc-300', 'border-zinc-700');
+        }
+      });
+
+      // Filter map tiles
+      document.querySelectorAll('.map-tile-cell').forEach(tile => {
+        const tileRegion = tile.dataset.region;
+        if (region === 'all' || tileRegion === region) {
+          tile.style.opacity = '1';
+          tile.style.filter = 'none';
+          tile.style.pointerEvents = 'auto';
+        } else {
+          tile.style.opacity = '0.22';
+          tile.style.filter = 'grayscale(85%)';
+          tile.style.pointerEvents = 'none';
+        }
+      });
+    }
+
+    function setMapFilterMode(mode) {
+      playClickSound();
+      currentMapFilterMode = mode;
+      const box = document.getElementById('map-composite-box');
+      if (!box) return;
+
+      box.classList.remove('filter-mode-normal', 'filter-mode-radar', 'filter-mode-cyber');
+      
+      const btnSat = document.getElementById('btn-mode-sat');
+      const btnRadar = document.getElementById('btn-mode-radar');
+      const btnCyber = document.getElementById('btn-mode-cyber');
+
+      [btnSat, btnRadar, btnCyber].forEach(b => {
+        if (b) {
+          b.className = 'px-2 py-0.5 text-[10px] font-bold uppercase text-zinc-400 hover:text-white';
+        }
+      });
+
+      if (mode === 'radar') {
+        box.classList.add('filter-mode-radar');
+        if (btnRadar) btnRadar.className = 'px-2 py-0.5 text-[10px] font-bold uppercase bg-vinewood-green text-white';
+      } else if (mode === 'cyber') {
+        box.classList.add('filter-mode-cyber');
+        if (btnCyber) btnCyber.className = 'px-2 py-0.5 text-[10px] font-bold uppercase bg-cyan-400 text-black';
+      } else {
+        box.classList.add('filter-mode-normal');
+        if (btnSat) btnSat.className = 'px-2 py-0.5 text-[10px] font-bold uppercase bg-smog-gold text-black';
+      }
+    }
+
+    function toggleMapGrid() {
+      playClickSound();
+      isMapGridVisible = !isMapGridVisible;
+      const layer = document.getElementById('map-grid-layer');
+      const btn = document.getElementById('toggle-grid-btn');
+      if (layer) layer.classList.toggle('hidden', !isMapGridVisible);
+      if (btn) btn.innerText = isMapGridVisible ? '📐 GRID: ON' : '📐 GRID: OFF';
+    }
+
+    function toggleMapLabels() {
+      playClickSound();
+      isMapLabelsVisible = !isMapLabelsVisible;
+      document.querySelectorAll('.map-tile-labels').forEach(el => {
+        el.classList.toggle('hidden', !isMapLabelsVisible);
+      });
+      const btn = document.getElementById('toggle-labels-btn');
+      if (btn) btn.innerText = isMapLabelsVisible ? '🏷️ LABELS: ON' : '🏷️ LABELS: OFF';
+    }
+
+    function toggleRadarSweep() {
+      playClickSound();
+      isRadarSweepActive = !isRadarSweepActive;
+      const beam = document.getElementById('radar-sweep-beam');
+      const btn = document.getElementById('toggle-sweep-btn');
+      if (beam) beam.classList.toggle('hidden', !isRadarSweepActive);
+      if (btn) btn.innerText = isRadarSweepActive ? '📡 SWEEP: ON' : '📡 SWEEP: OFF';
+    }
+
+    function updateHudTelemetry(index) {
+      const item = MAP_ASSETS_DATA[index];
+      if (!item) return;
+
+      const sectorEl = document.getElementById('hud-sector-id');
+      const titleEl = document.getElementById('hud-sector-title');
+      const coordsEl = document.getElementById('hud-sector-coords');
+      const statusEl = document.getElementById('map-target-status');
+
+      if (sectorEl) sectorEl.innerText = item.sector;
+      if (titleEl) titleEl.innerText = item.title;
+      if (coordsEl) coordsEl.innerText = `${item.lat.toFixed(4)}° N, ${item.lon.toFixed(4)}° E`;
+      if (statusEl) statusEl.innerText = 'TARGET ACQUIRED';
+    }
+
+    function inspectMapSector(index) {
+      playClickSound();
+      const item = MAP_ASSETS_DATA[index];
+      if (!item) return;
+
+      document.getElementById('map-modal-sector').innerText = `SECTOR: ${item.sector}`;
+      document.getElementById('map-modal-zone').innerText = item.zone;
+      document.getElementById('map-modal-title').innerText = item.title;
+      document.getElementById('map-modal-desc').innerText = item.desc;
+      document.getElementById('map-modal-lat').innerText = `${item.lat.toFixed(6)}° N`;
+      document.getElementById('map-modal-lon').innerText = `${item.lon.toFixed(6)}° E`;
+      document.getElementById('map-modal-img-coords').innerText = `${item.lat}, ${item.lon}`;
+      document.getElementById('map-modal-region').innerHTML = `<span>🌐</span> REGION: ${item.region.toUpperCase()}`;
+      
+      const img = document.getElementById('map-modal-img');
+      img.src = item.file;
+      img.alt = item.title;
+
+      // Set links to maps
+      document.getElementById('map-modal-gmaps-link').href = `https://www.google.com/maps?q=${item.lat},${item.lon}`;
+      document.getElementById('map-modal-osm-link').href = `https://www.openstreetmap.org/?mlat=${item.lat}&mlon=${item.lon}#map=16/${item.lat}/${item.lon}`;
+
+      // Open Modal
+      const modal = document.getElementById('map-inspect-modal');
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeMapInspectModal() {
+      const modal = document.getElementById('map-inspect-modal');
+      if (modal) modal.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    // --------------------------------------------------------------------------
+    // 5. 3D ISOMETRIC DIORAMA INTERACTION ENGINE
+    // --------------------------------------------------------------------------
+    const DIORAMA_LANDMARKS = {
+      'antilia': {
+        title: 'Antilia Sky-Mansion — Billionaire Spire',
+        sector: 'MUM-ANT',
+        zone: 'BILLIONAIRE CARTEL SECTOR',
+        lat: 18.9680,
+        lon: 72.8093,
+        region: 'WEST / MUMBAI',
+        desc: 'Iconic 27-story cantilevered skyscraper with 3 rooftop helipads, hanging vertical gardens, and private cartel syndicate vaults.',
+        file: './inspo assets/gta_india_diorama_map.jpg'
+      },
+      'taj-mahal': {
+        title: 'Taj Mahal — Riverfront Marble Heritage',
+        sector: 'AGR-TAJ',
+        zone: 'SACRED HERITAGE PRECINCT',
+        lat: 27.1751,
+        lon: 78.0421,
+        region: 'NORTH / AGRA',
+        desc: 'UNESCO World Heritage ivory-white marble mausoleum on the south bank of the Yamuna River, featuring 4 towering minarets and reflecting pool.',
+        file: './inspo assets/gta_india_diorama_map.jpg'
+      },
+      'india-gate': {
+        title: 'India Gate & Central Vista Secretariat',
+        sector: 'DEL-VIST',
+        zone: 'CAPITAL MINISTERIAL ENCLAVE',
+        lat: 28.6129,
+        lon: 77.2295,
+        region: 'NORTH / NCR',
+        desc: '42-meter triumphal arch war memorial flanked by Rajpath ceremonial lawns, ornamental water canals, and high-security government secretariats.',
+        file: './inspo assets/map assets/Vidhan Sabha - Secretariat Boulevard - 28.6143, 77.2088.jpg'
+      },
+      'jaipur-palace': {
+        title: 'City Palace & Amber Fort Courtyards',
+        sector: 'RAJ-PAL',
+        zone: 'ROYAL RAJASTHANI BASTION',
+        lat: 26.9258,
+        lon: 75.8236,
+        region: 'NORTH-WEST / RAJASTHAN',
+        desc: 'Terracotta and pink sandstone royal palace complex featuring ornate archways, private courtyards, and ancient arsenal armories.',
+        file: './inspo assets/map assets/Jaipur Heritage Palace  - Hawa Mahal area - 26.9239, 75.8267.jpg'
+      },
+      'old-heritage': {
+        title: 'Colonial Fort & Terracotta Chawl Basti',
+        sector: 'MUM-CHAWL',
+        zone: 'DENSE EUROPEAN STREET GRID',
+        lat: 18.9400,
+        lon: 72.8350,
+        region: 'WEST / MUMBAI',
+        desc: 'Dense 19th-century colonial street grid with terracotta tile roofs, circular roundabouts, and bustling ground-floor markets.',
+        file: './inspo assets/map assets/Chhatrapati Shivaji Maharaj Terminus (CSMT)  - 18.9400, 72.8350.jpg'
+      },
+      'river-bridge': {
+        title: 'Yamuna River Suspension Flyover',
+        sector: 'HWY-BRG',
+        zone: 'HIGHWAY STUNT RAMP BRIDGE',
+        lat: 25.5941,
+        lon: 85.1376,
+        region: 'EAST / GANGA BASIN',
+        desc: 'Multi-lane concrete expressway bridge crossing over the azure river basin, prime location for police roadblocks and stunt leaps.',
+        file: './inspo assets/map assets/Bihar State Highway Bypass 25.5941, 85.1376 .png'
+      },
+      'central-chowk': {
+        title: 'Chowk Bazaar & Central Green Belt',
+        sector: 'DEL-MKT',
+        zone: 'TRANSITIONAL URBAN BAZAAR',
+        lat: 28.6562,
+        lon: 77.2300,
+        region: 'NORTH / NCR',
+        desc: 'Dense central transit bazaar connecting modern skyscrapers to ancient quarters through hillside streets and market stalls.',
+        file: './inspo assets/map assets/Old Delhi Chandni Chowk - 28.6562, 77.2300.jpg'
+      }
+    };
+
+    let currentMapView = 'diorama';
+    let isDioramaCloudsVisible = true;
+    let isDioramaPinsVisible = true;
+    let isDioramaTiltEnabled = true;
+    let currentWeatherIndex = 0;
+
+    const WEATHER_STATES = [
+      { condition: 'Cloudy', temp: '20°C', icon: '☁️', class: '' },
+      { condition: 'Monsoon Rain', temp: '23°C', icon: '🌧️', class: 'weather-monsoon' },
+      { condition: 'Golden Sunset', temp: '27°C', icon: '🌅', class: 'weather-sunset' },
+      { condition: 'Clear Night', temp: '19°C', icon: '🌙', class: 'weather-night' }
+    ];
+
+    function switchMapView(view) {
+      playClickSound();
+      currentMapView = view;
+      const dioramaContainer = document.getElementById('diorama-view-container');
+      const satContainer = document.getElementById('satellite-view-container');
+      const btnDiorama = document.getElementById('btn-view-diorama');
+      const btnSat = document.getElementById('btn-view-satellite');
+
+      if (view === 'diorama') {
+        if (dioramaContainer) dioramaContainer.classList.remove('hidden');
+        if (satContainer) satContainer.classList.add('hidden');
+        if (btnDiorama) {
+          btnDiorama.className = 'px-4 py-2 text-xs font-display font-black uppercase border-2 border-black bg-smog-gold text-black shadow-[3px_3px_0px_#000] flex items-center gap-2 cursor-pointer';
+        }
+        if (btnSat) {
+          btnSat.className = 'px-4 py-2 text-xs font-display font-black uppercase border-2 border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:border-smog-gold flex items-center gap-2 shadow-[3px_3px_0px_#000] cursor-pointer';
+        }
+      } else {
+        if (dioramaContainer) dioramaContainer.classList.add('hidden');
+        if (satContainer) satContainer.classList.remove('hidden');
+        if (btnSat) {
+          btnSat.className = 'px-4 py-2 text-xs font-display font-black uppercase border-2 border-black bg-smog-gold text-black shadow-[3px_3px_0px_#000] flex items-center gap-2 cursor-pointer';
+        }
+        if (btnDiorama) {
+          btnDiorama.className = 'px-4 py-2 text-xs font-display font-black uppercase border-2 border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:border-smog-gold flex items-center gap-2 shadow-[3px_3px_0px_#000] cursor-pointer';
+        }
+      }
+    }
+
+    function cycleWeather() {
+      playClickSound();
+      currentWeatherIndex = (currentWeatherIndex + 1) % WEATHER_STATES.length;
+      const w = WEATHER_STATES[currentWeatherIndex];
+
+      const condEl = document.getElementById('weather-condition-text');
+      const tempEl = document.getElementById('weather-temp-text');
+      const iconEl = document.getElementById('weather-icon-symbol');
+      const quickVal = document.getElementById('quick-weather-val');
+      const viewport = document.getElementById('diorama-viewport');
+
+      if (condEl) condEl.innerText = w.condition;
+      if (tempEl) tempEl.innerText = w.temp;
+      if (iconEl) iconEl.innerText = w.icon;
+      if (quickVal) quickVal.innerText = `${w.condition} ${w.temp} ${w.icon}`;
+
+      if (viewport) {
+        viewport.classList.remove('weather-monsoon', 'weather-sunset', 'weather-night');
+        if (w.class) viewport.classList.add(w.class);
+      }
+    }
+
+    function toggleDioramaClouds() {
+      playClickSound();
+      isDioramaCloudsVisible = !isDioramaCloudsVisible;
+      const layer = document.getElementById('diorama-cloud-layer');
+      const btn = document.getElementById('toggle-clouds-btn');
+      if (layer) layer.classList.toggle('hidden', !isDioramaCloudsVisible);
+      if (btn) btn.innerText = isDioramaCloudsVisible ? '☁️ CLOUDS: ON' : '☁️ CLOUDS: OFF';
+    }
+
+    function toggleDioramaPins() {
+      playClickSound();
+      isDioramaPinsVisible = !isDioramaPinsVisible;
+      const layer = document.getElementById('diorama-pins-layer');
+      const btn = document.getElementById('toggle-pins-btn');
+      if (layer) layer.classList.toggle('hidden', !isDioramaPinsVisible);
+      if (btn) btn.innerText = isDioramaPinsVisible ? '📍 PINS: ON' : '📍 PINS: OFF';
+    }
+
+    function toggleDioramaTilt() {
+      playClickSound();
+      isDioramaTiltEnabled = !isDioramaTiltEnabled;
+      const btn = document.getElementById('toggle-tilt-btn');
+      const slab = document.getElementById('diorama-slab-wrapper');
+      if (btn) btn.innerText = isDioramaTiltEnabled ? '📐 3D TILT: ON' : '📐 3D TILT: OFF';
+      if (!isDioramaTiltEnabled && slab) {
+        slab.style.transform = 'rotateX(0deg) rotateY(0deg)';
+      }
+    }
+
+    function initDioramaTilt() {
+      const viewport = document.getElementById('diorama-viewport');
+      const slabWrapper = document.getElementById('diorama-slab-wrapper');
+      if (!viewport || !slabWrapper) return;
+
+      viewport.addEventListener('mousemove', (e) => {
+        if (!isDioramaTiltEnabled) return;
+        const rect = viewport.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        slabWrapper.style.transform = `rotateX(${ -y * 8 }deg) rotateY(${ x * 10 }deg)`;
+      });
+
+      viewport.addEventListener('mouseleave', () => {
+        slabWrapper.style.transform = 'rotateX(0deg) rotateY(0deg)';
+      });
+    }
+
+    function inspectDioramaLandmark(key) {
+      playClickSound();
+      const item = DIORAMA_LANDMARKS[key];
+      if (!item) return;
+
+      document.getElementById('map-modal-sector').innerText = `SECTOR: ${item.sector}`;
+      document.getElementById('map-modal-zone').innerText = item.zone;
+      document.getElementById('map-modal-title').innerText = item.title;
+      document.getElementById('map-modal-desc').innerText = item.desc;
+      document.getElementById('map-modal-lat').innerText = `${item.lat.toFixed(6)}° N`;
+      document.getElementById('map-modal-lon').innerText = `${item.lon.toFixed(6)}° E`;
+      document.getElementById('map-modal-img-coords').innerText = `${item.lat}, ${item.lon}`;
+      document.getElementById('map-modal-region').innerHTML = `<span>🌐</span> REGION: ${item.region}`;
+      
+      const img = document.getElementById('map-modal-img');
+      img.src = item.file;
+      img.alt = item.title;
+
+      document.getElementById('map-modal-gmaps-link').href = `https://www.google.com/maps?q=${item.lat},${item.lon}`;
+      document.getElementById('map-modal-osm-link').href = `https://www.openstreetmap.org/?mlat=${item.lat}&mlon=${item.lon}#map=16/${item.lat}/${item.lon}`;
+
+      const modal = document.getElementById('map-inspect-modal');
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
     // Keyboard Shortcuts (Esc, Enter, R, [, ])
     window.addEventListener('keydown', (e) => {
       // Ignore if typing inside input or textarea
@@ -2002,6 +3368,7 @@
         nextStation();
       } else if (e.key === 'Escape') {
         closeModal();
+        closeMapInspectModal();
         hideMissionPassedModal();
       } else if (e.key === 'Enter') {
         const overlay = document.getElementById('mission-passed-overlay');
@@ -2013,6 +3380,8 @@
 
     // Initial render
     document.addEventListener('DOMContentLoaded', () => {
+      initDioramaTilt();
+      renderTacticalMap();
       renderGrid();
       setupCryptAnimation('nav-crypt-text', 'INDIA', 'BHARAT');
       setupCryptAnimation('hero-crypt-text', 'INDIA', 'BHARAT');

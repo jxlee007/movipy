@@ -12,8 +12,8 @@ float WorldSystem::GetGroundHeight(float, float) {
 }
 
 bool WorldSystem::IsWater(float x, float z) {
-    // East bay ocean starts at X > 450m
-    return (x > 450.0f);
+    // Eastern Yamuna River Channel starts at X > 68m (z < 20m)
+    return (x > 68.0f && z < 20.0f) || (std::abs(x) > 135.0f || std::abs(z) > 135.0f);
 }
 
 bool WorldSystem::CheckBuildingCollision(float x, float z, float radius, 

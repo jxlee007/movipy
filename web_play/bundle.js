@@ -24980,7 +24980,7 @@
     }
   }
 
-  // src/wasm_engine_bridge.js
+  // src/wasm/wasm_engine_bridge.js
   var WasmEngineBridge = class {
     constructor() {
       this.wasmLoaded = false;
@@ -24989,6 +24989,16 @@
       this.camOutputPtr = null;
       this.buildingsPtr = null;
       this.registeredBuildingsCount = 0;
+      this.npcOutputPtr = null;
+      this.projectileOutputPtr = null;
+      this.vfxOutputPtr = null;
+      this.worldBuildingPtr = null;
+      this.worldWaypointPtr = null;
+      this.combatNPCs = [];
+      this.combatProjectiles = [];
+      this.vfxParticles = [];
+      this.worldBuildings = [];
+      this.worldWaypoints = [];
       this.camMode = 0;
       this.aimTransition = 0;
       this.userZoomOffset = 0;
@@ -25042,6 +25052,20 @@
         if (module._WasmMission_Init) module._WasmMission_Init();
         if (module._WasmEconomy_Init) module._WasmEconomy_Init(this.playerCash);
         if (module._WasmVehicle_Init) module._WasmVehicle_Init();
+        if (module._WasmCombat_Init) {
+          this.npcOutputPtr = module._malloc(64 * 24);
+          this.projectileOutputPtr = module._malloc(128 * 36);
+          module._WasmCombat_Init();
+        }
+        if (module._WasmWorld_GenerateDistrict) {
+          this.worldBuildingPtr = module._malloc(512 * 28);
+          this.worldWaypointPtr = module._malloc(256 * 26);
+          module._WasmWorld_GenerateDistrict(1986, 120, 16);
+        }
+        if (module._WasmVFX_Init) {
+          this.vfxOutputPtr = module._malloc(512 * 36);
+          module._WasmVFX_Init();
+        }
         if (this.buildingColliders.length > 0) {
           this.registerBuildings(this.buildingColliders);
         }
@@ -25054,6 +25078,22 @@
     // ============================================================================
     // CAMERA SYSTEM
     // ============================================================================
+    // Camera Aliases for ViceCityWorld compatibility
+    update(dt, targetState = {}) {
+      return this.updateCamera(dt, targetState);
+    }
+    setMode(mode) {
+      return this.setCameraMode(mode);
+    }
+    cycleMode() {
+      return this.cycleCameraMode();
+    }
+    addTrauma(amount) {
+      return this.addCameraShake(amount);
+    }
+    adjustZoom(delta) {
+      return this.adjustCameraZoom(delta);
+    }
     setCameraMode(mode) {
       this.camMode = mode;
       if (this.wasmLoaded && this.wasmModule._WasmCamera_SetMode) {
@@ -25102,12 +25142,12 @@
       for (let i = 0; i < count; i++) {
         const b = colliders[i];
         const base = i * 6;
-        floatView[base + 0] = b.minX || 0;
-        floatView[base + 1] = b.maxX || 0;
-        floatView[base + 2] = b.minY || 0;
-        floatView[base + 3] = b.height || b.maxY || 12;
-        floatView[base + 4] = b.minZ || 0;
-        floatView[base + 5] = b.maxZ || 0;
+        floatView[base + 0] = b.minX !== void 0 ? b.minX : b.min ? b.min.x : 0;
+        floatView[base + 1] = b.maxX !== void 0 ? b.maxX : b.max ? b.max.x : 0;
+        floatView[base + 2] = b.minY !== void 0 ? b.minY : b.min ? b.min.y : 0;
+        floatView[base + 3] = b.maxY !== void 0 ? b.maxY : b.max ? b.max.y : b.height || 12;
+        floatView[base + 4] = b.minZ !== void 0 ? b.minZ : b.min ? b.min.z : 0;
+        floatView[base + 5] = b.maxZ !== void 0 ? b.maxZ : b.max ? b.max.z : 0;
       }
       this.wasmModule._WasmCamera_SetBuildings(this.buildingsPtr, count);
       this.registeredBuildingsCount = count;
@@ -25478,9 +25518,277 @@
       this.pendingAudioEvents.length = 0;
       return events;
     }
+    // ============================================================================
+    // COMBAT & PEDESTRIAN CROWD SIMULATION (C++20 SSOT WASM)
+    // ============================================================================
+    updateCombat(dt, pX, pY, pZ, pRot, wantedStars = 0, inVehicle = false) {
+      if (this.wasmLoaded && this.wasmModule && this.wasmModule._WasmCombat_Update) {
+        this.wasmModule._WasmCombat_Update(
+          dt,
+          pX,
+          pY,
+          pZ,
+          pRot,
+          wantedStars,
+          inVehicle ? 1 : 0
+        );
+      }
+    }
+    fireCombatWeapon(weaponId, originX, originY, originZ, dirX, dirZ, fromPlayer = true) {
+      if (this.wasmLoaded && this.wasmModule && this.wasmModule._WasmCombat_FireWeapon) {
+        return this.wasmModule._WasmCombat_FireWeapon(
+          weaponId,
+          originX,
+          originY,
+          originZ,
+          dirX,
+          dirZ,
+          fromPlayer ? 1 : 0
+        ) === 1;
+      }
+      return false;
+    }
+    damageCombatNPC(npcIndex, damage, knockbackX = 0, knockbackZ = 0) {
+      if (this.wasmLoaded && this.wasmModule && this.wasmModule._WasmCombat_DamageNPC) {
+        this.wasmModule._WasmCombat_DamageNPC(npcIndex, damage, knockbackX, knockbackZ);
+      }
+    }
+    getCombatNPCs(maxCount = 64) {
+      if (this.wasmLoaded && this.wasmModule && this.wasmModule._WasmCombat_GetNPCs && this.npcOutputPtr) {
+        const count = this.wasmModule._WasmCombat_GetNPCs(this.npcOutputPtr, maxCount);
+        const heapU8 = this.wasmModule.HEAPU8;
+        const heapF32 = this.wasmModule.HEAPF32;
+        const heap16 = this.wasmModule.HEAP16;
+        const out = [];
+        for (let i = 0; i < count; i++) {
+          const base = this.npcOutputPtr + i * 24;
+          const active = heapU8[base + 0];
+          if (!active) continue;
+          const state = heapU8[base + 1];
+          const faction = heapU8[base + 2];
+          const weaponId = heapU8[base + 3];
+          const f32Idx = base + 4 >> 2;
+          const posX = heapF32[f32Idx + 0];
+          const posY = heapF32[f32Idx + 1];
+          const posZ = heapF32[f32Idx + 2];
+          const rotY = heapF32[f32Idx + 3];
+          const i16Idx = base + 20 >> 1;
+          const health = heap16[i16Idx + 0];
+          const maxHealth = heap16[i16Idx + 1];
+          out.push({
+            id: i,
+            active,
+            state,
+            isDead: state === 4,
+            isHostile: state === 3,
+            isPanicking: state === 2,
+            faction,
+            weaponId,
+            x: posX,
+            y: posY,
+            z: posZ,
+            rotationY: rotY,
+            health,
+            maxHealth
+          });
+        }
+        return out;
+      }
+      return this.combatNPCs;
+    }
+    getCombatProjectiles(maxCount = 128) {
+      if (this.wasmLoaded && this.wasmModule && this.wasmModule._WasmCombat_GetProjectiles && this.projectileOutputPtr) {
+        const count = this.wasmModule._WasmCombat_GetProjectiles(this.projectileOutputPtr, maxCount);
+        const heapU8 = this.wasmModule.HEAPU8;
+        const heapF32 = this.wasmModule.HEAPF32;
+        const heap16 = this.wasmModule.HEAP16;
+        const out = [];
+        for (let i = 0; i < count; i++) {
+          const base = this.projectileOutputPtr + i * 36;
+          const active = heapU8[base + 0];
+          if (!active) continue;
+          const type = heapU8[base + 1];
+          const fromPlayer = heapU8[base + 2];
+          const f32Idx = base + 4 >> 2;
+          const posX = heapF32[f32Idx + 0];
+          const posY = heapF32[f32Idx + 1];
+          const posZ = heapF32[f32Idx + 2];
+          const vx = heapF32[f32Idx + 3];
+          const vy = heapF32[f32Idx + 4];
+          const vz = heapF32[f32Idx + 5];
+          const lifeTimer = heapF32[f32Idx + 6];
+          const damage = heap16[base + 32 >> 1];
+          out.push({
+            active,
+            type,
+            fromPlayer: Boolean(fromPlayer),
+            x: posX,
+            y: posY,
+            z: posZ,
+            vx,
+            vy,
+            vz,
+            lifeTimer,
+            damage
+          });
+        }
+        return out;
+      }
+      return this.combatProjectiles;
+    }
+    getCombatPlayerHealth() {
+      if (this.wasmLoaded && this.wasmModule && this.wasmModule._WasmCombat_GetPlayerHealth) {
+        return this.wasmModule._WasmCombat_GetPlayerHealth();
+      }
+      return 100;
+    }
+    getCombatPlayerArmor() {
+      if (this.wasmLoaded && this.wasmModule && this.wasmModule._WasmCombat_GetPlayerArmor) {
+        return this.wasmModule._WasmCombat_GetPlayerArmor();
+      }
+      return 100;
+    }
+    // ============================================================================
+    // PROCEDURAL WORLD & ROAD NETWORK GENERATION (C++20 SSOT WASM)
+    // ============================================================================
+    generateWorldDistrict(seed = 1986, gridSpacing = 120, roadWidth = 16) {
+      if (this.wasmLoaded && this.wasmModule && this.wasmModule._WasmWorld_GenerateDistrict) {
+        this.wasmModule._WasmWorld_GenerateDistrict(seed, gridSpacing, roadWidth);
+      }
+    }
+    getWorldBuildings(maxCount = 512) {
+      if (this.wasmLoaded && this.wasmModule && this.wasmModule._WasmWorld_GetBuildings && this.worldBuildingPtr) {
+        const count = this.wasmModule._WasmWorld_GetBuildings(this.worldBuildingPtr, maxCount);
+        const heapU8 = this.wasmModule.HEAPU8;
+        const heapF32 = this.wasmModule.HEAPF32;
+        const out = [];
+        for (let i = 0; i < count; i++) {
+          const base = this.worldBuildingPtr + i * 28;
+          const active = heapU8[base + 0];
+          if (!active) continue;
+          const districtId = heapU8[base + 1];
+          const f32Idx = base + 4 >> 2;
+          const minX = heapF32[f32Idx + 0];
+          const maxX = heapF32[f32Idx + 1];
+          const minZ = heapF32[f32Idx + 2];
+          const maxZ = heapF32[f32Idx + 3];
+          const height = heapF32[f32Idx + 4];
+          const wallR = heapU8[base + 24];
+          const wallG = heapU8[base + 25];
+          const wallB = heapU8[base + 26];
+          out.push({
+            minX,
+            maxX,
+            minZ,
+            maxZ,
+            height,
+            districtId,
+            wallColor: wallR << 16 | wallG << 8 | wallB
+          });
+        }
+        return out;
+      }
+      return this.worldBuildings;
+    }
+    getWorldWaypoints(maxCount = 256) {
+      if (this.wasmLoaded && this.wasmModule && this.wasmModule._WasmWorld_GetWaypoints && this.worldWaypointPtr) {
+        const count = this.wasmModule._WasmWorld_GetWaypoints(this.worldWaypointPtr, maxCount);
+        const heapU8 = this.wasmModule.HEAPU8;
+        const heapF32 = this.wasmModule.HEAPF32;
+        const heapU16 = this.wasmModule.HEAPU16;
+        const out = [];
+        for (let i = 0; i < count; i++) {
+          const base = this.worldWaypointPtr + i * 26;
+          const f32Idx = base >> 2;
+          const posX = heapF32[f32Idx + 0];
+          const posZ = heapF32[f32Idx + 1];
+          const dirX = heapF32[f32Idx + 2];
+          const dirZ = heapF32[f32Idx + 3];
+          const speedLimit = heapF32[f32Idx + 4];
+          const u16Idx = base + 20 >> 1;
+          const next0 = heapU16[u16Idx + 0];
+          const next1 = heapU16[u16Idx + 1];
+          const next2 = heapU16[u16Idx + 2];
+          const nextCount = heapU8[base + 26];
+          const isIntersection = heapU8[base + 27];
+          out.push({
+            x: posX,
+            z: posZ,
+            dirX,
+            dirZ,
+            speedLimit,
+            nextIndices: [next0, next1, next2].slice(0, nextCount || 2),
+            isIntersection: Boolean(isIntersection)
+          });
+        }
+        return out;
+      }
+      return this.worldWaypoints;
+    }
+    // ============================================================================
+    // VFX & 512-PARTICLE SIMULATION (C++20 SSOT WASM)
+    // ============================================================================
+    updateVFX(dt) {
+      if (this.wasmLoaded && this.wasmModule && this.wasmModule._WasmVFX_Update) {
+        this.wasmModule._WasmVFX_Update(dt);
+      }
+    }
+    spawnVFXSparks(x, y, z, count = 12) {
+      if (this.wasmLoaded && this.wasmModule && this.wasmModule._WasmVFX_SpawnSparks) {
+        this.wasmModule._WasmVFX_SpawnSparks(x, y, z, count);
+      }
+    }
+    spawnVFXSmoke(x, y, z) {
+      if (this.wasmLoaded && this.wasmModule && this.wasmModule._WasmVFX_SpawnSmoke) {
+        this.wasmModule._WasmVFX_SpawnSmoke(x, y, z);
+      }
+    }
+    spawnVFXExplosion(x, y, z) {
+      if (this.wasmLoaded && this.wasmModule && this.wasmModule._WasmVFX_SpawnExplosion) {
+        this.wasmModule._WasmVFX_SpawnExplosion(x, y, z);
+      }
+    }
+    getVFXParticles(maxCount = 512) {
+      if (this.wasmLoaded && this.wasmModule && this.wasmModule._WasmVFX_GetParticles && this.vfxOutputPtr) {
+        const count = this.wasmModule._WasmVFX_GetParticles(this.vfxOutputPtr, maxCount);
+        const heapU8 = this.wasmModule.HEAPU8;
+        const heapF32 = this.wasmModule.HEAPF32;
+        const out = [];
+        for (let i = 0; i < count; i++) {
+          const base = this.vfxOutputPtr + i * 36;
+          const active = heapU8[base + 0];
+          if (!active) continue;
+          const type = heapU8[base + 1];
+          const f32Idx = base + 4 >> 2;
+          const posX = heapF32[f32Idx + 0];
+          const posY = heapF32[f32Idx + 1];
+          const posZ = heapF32[f32Idx + 2];
+          const vx = heapF32[f32Idx + 3];
+          const vy = heapF32[f32Idx + 4];
+          const vz = heapF32[f32Idx + 5];
+          const life = heapF32[f32Idx + 6];
+          const maxLife = heapF32[f32Idx + 7];
+          const scale = heapF32[f32Idx + 8];
+          out.push({
+            type,
+            x: posX,
+            y: posY,
+            z: posZ,
+            vx,
+            vy,
+            vz,
+            life,
+            maxLife,
+            scale
+          });
+        }
+        return out;
+      }
+      return this.vfxParticles;
+    }
   };
 
-  // src/world_cel_camera.js
+  // src/world/world_system.js
   var SHARED_INK_LINE_MAT = new LineBasicMaterial({
     color: 1182493,
     transparent: true,
@@ -25585,23 +25893,16 @@
       this._initPostProcessing(initW, initH);
       this._initLightingAndSky();
       this._buildWaterAndShorelines();
-      this._buildLandmassesAndBeaches();
-      this._buildRoadNetworkAndBridges();
-      this._buildOceanBeachDistrict();
-      this._buildStarfishIslandDistrict();
-      this._buildLittleHaitiDistrict();
-      this._buildVicePortDistrict();
-      this._buildExpandedCityLandmarks();
+      this._buildBharatDioramaWorld();
       this._buildStuntRamps();
       this._buildEasterEggs();
-      this._buildPalmTreesAndStreetlamps();
       this._buildInteractableMarkers();
       this._buildWeatherParticles();
       this.scene.add(this.proceduralCityGroup);
       this.scene.add(this.infiniteChunksGroup);
       this.staticBuildingColliders = [...this.buildingColliders];
       this.regenerateProceduralCity(this.citySeed);
-      this.updateInfiniteChunks(80, -26);
+      this.updateInfiniteChunks(0, 25);
       this.setTimeOfDay(this.timeOfDay);
       this.wasmCameraBridge.registerBuildings(this.buildingColliders);
     }
@@ -31214,13 +31515,13 @@
       const bridgeDeckMat = this._sharedBridgeDeckMat || this._createToonMaterial(10265261);
       const bridgeRailMat = this._sharedBridgeRailMat || this._createToonMaterial(16744624);
       const bridgePillarMat = this._sharedBridgePillarMat || this._createToonMaterial(15064533);
-      const roadTex = this._sharedRoadTex4 || this._createRoadTexture(4, true);
+      const roadTex = this._sharedRoadTex4 || this._createRoadSegmentTexture(4);
       const roadMat = new MeshToonMaterial({
         map: roadTex,
         gradientMap: this.toonGradientMap
       });
       const intersectionMat = this._sharedIntersectionMat || new MeshToonMaterial({
-        map: this._createIntersectionTexture(),
+        map: this._createIntersectionBoxTexture(),
         gradientMap: this.toonGradientMap
       });
       const sidewalkMat = this._createToonMaterial(14209735);
@@ -32342,9 +32643,813 @@
     getRoadWaypoints() {
       return this.roadWaypoints;
     }
+    // ============================================================================
+    // GTA BHARAT DIORAMA MAP: TABLETOP SLAB, ICONIC LANDMARKS & HERITAGE DISTRICTS
+    // Inspired by Grand Theft Argon procedural building geometry, cel-shading & SanAndreasUnity collision LODs
+    // ============================================================================
+    _buildBharatDioramaWorld() {
+      console.log("[GTA Bharat] Generating 3D Tabletop Diorama World...");
+      this._buildDioramaTabletopBase();
+      this._buildBharatRoadNetwork();
+      this._buildTajMahalComplex(75, -85);
+      this._buildAntiliaSkyscraper(42, -45);
+      this._buildRiverExpresswayBridge(42, 132, -30);
+      this._buildJaipurPalaceComplex(-75, -75);
+      this._buildIndiaGateComplex(0, 75);
+      this._buildColonialTerracottaDistrict(-125, -35, 20, 125);
+      this._buildCentralChowkAndBazaar(0, 0);
+      this._buildBharatStreetFurnitureAndTrees();
+    }
+    _buildDioramaTabletopBase() {
+      const baseGroup = new Group();
+      const grassTex = this._createGrassTexture();
+      const lawnMat = new MeshToonMaterial({
+        color: 16777215,
+        map: grassTex,
+        gradientMap: this.toonGradientMap
+      });
+      const stoneSlabMat = this._createToonMaterial(2632501);
+      const seawallMat = this._createToonMaterial(14670032);
+      const sandstoneGroundMat = this._createToonMaterial(11756098);
+      const cobblestoneMat = this._createToonMaterial(3814978);
+      const slabGeo = new BoxGeometry(270, 2, 270);
+      const slabMesh = new Mesh(slabGeo, stoneSlabMat);
+      slabMesh.position.set(0, -1, 0);
+      slabMesh.receiveShadow = true;
+      addComicOutline(slabMesh);
+      baseGroup.add(slabMesh);
+      const wallNorth = new Mesh(new BoxGeometry(272, 1.2, 2.2), seawallMat);
+      wallNorth.position.set(0, 0.4, -135);
+      const wallSouth = wallNorth.clone();
+      wallSouth.position.set(0, 0.4, 135);
+      const wallWest = new Mesh(new BoxGeometry(2.2, 1.2, 272), seawallMat);
+      wallWest.position.set(-135, 0.4, 0);
+      const wallEast = wallWest.clone();
+      wallEast.position.set(135, 0.4, 0);
+      addComicOutline(wallNorth);
+      addComicOutline(wallSouth);
+      addComicOutline(wallWest);
+      addComicOutline(wallEast);
+      baseGroup.add(wallNorth, wallSouth, wallWest, wallEast);
+      for (let z = -130; z <= 15; z += 18) {
+        const ghatTier1 = new Mesh(new BoxGeometry(4, 0.4, 17.5), seawallMat);
+        ghatTier1.position.set(67.5, -0.15, z);
+        addComicOutline(ghatTier1);
+        const ghatTier2 = new Mesh(new BoxGeometry(3, 0.35, 17.5), seawallMat);
+        ghatTier2.position.set(69.5, -0.32, z);
+        addComicOutline(ghatTier2);
+        baseGroup.add(ghatTier1, ghatTier2);
+      }
+      const jaipurGround = new Mesh(new BoxGeometry(82, 0.15, 82), sandstoneGroundMat);
+      jaipurGround.position.set(-75, 0.05, -75);
+      jaipurGround.receiveShadow = true;
+      addComicOutline(jaipurGround);
+      baseGroup.add(jaipurGround);
+      const colonialGround = new Mesh(new BoxGeometry(88, 0.15, 102), cobblestoneMat);
+      colonialGround.position.set(-80, 0.04, 72.5);
+      colonialGround.receiveShadow = true;
+      addComicOutline(colonialGround);
+      baseGroup.add(colonialGround);
+      const lawnLeft = new Mesh(new BoxGeometry(14, 0.12, 105), lawnMat);
+      lawnLeft.position.set(-15, 0.04, 70);
+      lawnLeft.receiveShadow = true;
+      addComicOutline(lawnLeft);
+      const lawnRight = new Mesh(new BoxGeometry(14, 0.12, 105), lawnMat);
+      lawnRight.position.set(15, 0.04, 70);
+      lawnRight.receiveShadow = true;
+      addComicOutline(lawnRight);
+      baseGroup.add(lawnLeft, lawnRight);
+      this.scene.add(baseGroup);
+    }
+    _buildBharatRoadNetwork() {
+      this.roadGroup = new Group();
+      const roadTex4 = this._createRoadSegmentTexture(4);
+      const intersectionTex = this._createIntersectionBoxTexture();
+      const sidewalkBaseTex = this._createSidewalkTexture();
+      const intersectionMat = new MeshToonMaterial({
+        map: intersectionTex,
+        gradientMap: this.toonGradientMap
+      });
+      const addRoadStrip = (x, z, width, length, isEastWest = false, y = 0.02) => {
+        const tex = roadTex4.clone();
+        tex.needsUpdate = true;
+        tex.repeat.set(1, Math.max(1, Math.round(length / 18)));
+        const mat = new MeshToonMaterial({
+          map: tex,
+          gradientMap: this.toonGradientMap
+        });
+        const geo = new PlaneGeometry(width, length);
+        geo.rotateX(-Math.PI / 2);
+        if (isEastWest) geo.rotateY(Math.PI / 2);
+        const mesh = new Mesh(geo, mat);
+        mesh.position.set(x, y, z);
+        mesh.receiveShadow = true;
+        this.roadGroup.add(mesh);
+        const swWidth = 2.4;
+        const swHeight = 0.14;
+        const swTex = sidewalkBaseTex.clone();
+        swTex.needsUpdate = true;
+        if (!isEastWest) {
+          swTex.repeat.set(1, Math.max(1, Math.round(length / 4.5)));
+          const swMat = new MeshToonMaterial({ color: 16777215, map: swTex, gradientMap: this.toonGradientMap });
+          const swL = new Mesh(new BoxGeometry(swWidth, swHeight, length), swMat);
+          swL.position.set(x - width / 2 - swWidth / 2, y + swHeight / 2 - 0.01, z);
+          addComicOutline(swL);
+          const swR = new Mesh(new BoxGeometry(swWidth, swHeight, length), swMat);
+          swR.position.set(x + width / 2 + swWidth / 2, y + swHeight / 2 - 0.01, z);
+          addComicOutline(swR);
+          this.roadGroup.add(swL, swR);
+        } else {
+          swTex.repeat.set(Math.max(1, Math.round(length / 4.5)), 1);
+          const swMat = new MeshToonMaterial({ color: 16777215, map: swTex, gradientMap: this.toonGradientMap });
+          const swN = new Mesh(new BoxGeometry(length, swHeight, swWidth), swMat);
+          swN.position.set(x, y + swHeight / 2 - 0.01, z - width / 2 - swWidth / 2);
+          addComicOutline(swN);
+          const swS = new Mesh(new BoxGeometry(length, swHeight, swWidth), swMat);
+          swS.position.set(x, y + swHeight / 2 - 0.01, z + width / 2 + swWidth / 2);
+          addComicOutline(swS);
+          this.roadGroup.add(swN, swS);
+        }
+      };
+      const addIntersectionBox = (x, z, size = 14, y = 0.032) => {
+        const geo = new PlaneGeometry(size, size);
+        geo.rotateX(-Math.PI / 2);
+        const mesh = new Mesh(geo, intersectionMat);
+        mesh.position.set(x, y, z);
+        mesh.receiveShadow = true;
+        this.roadGroup.add(mesh);
+      };
+      addRoadStrip(0, 0, 14, 250, false, 0.02);
+      addRoadStrip(42, 0, 14, 250, false, 0.02);
+      addRoadStrip(-40, 0, 14, 250, false, 0.02);
+      addRoadStrip(-80, 0, 12, 250, false, 0.02);
+      addRoadStrip(-25, 0, 14, 180, true, 0.025);
+      addRoadStrip(-35, 75, 14, 160, true, 0.025);
+      addRoadStrip(-18, -120, 12, 130, true, 0.025);
+      addIntersectionBox(0, 0, 18);
+      addIntersectionBox(0, 75, 18);
+      addIntersectionBox(42, 0, 16);
+      addIntersectionBox(42, -30, 16);
+      addIntersectionBox(42, 75, 16);
+      addIntersectionBox(-40, 0, 16);
+      addIntersectionBox(-40, 75, 16);
+      addIntersectionBox(-80, 0, 16);
+      addIntersectionBox(-80, 75, 18);
+      this.scene.add(this.roadGroup);
+    }
+    // ============================================================================
+    // 3. NORTH-EAST: THE TAJ MAHAL MONUMENT & CHARBAGH REFLECTING GARDENS
+    // ============================================================================
+    _buildTajMahalComplex(posX = 75, posZ = -85) {
+      const tajGroup = new Group();
+      tajGroup.position.set(posX, 0, posZ);
+      const marbleWhiteMat = this._createToonMaterial(16185596);
+      const marbleTrimMat = this._createToonMaterial(14870254);
+      const goldFinialMat = this._createToonMaterial(16105016);
+      const cyanWaterMat = this._createToonMaterial(2541274);
+      const gardenGrassMat = this._createToonMaterial(2263884);
+      const darkArchMat = this._createToonMaterial(2962486);
+      const plinth = new Mesh(new BoxGeometry(48, 2.4, 48), marbleWhiteMat);
+      plinth.position.y = 1.2;
+      plinth.castShadow = true;
+      plinth.receiveShadow = true;
+      addComicOutline(plinth);
+      tajGroup.add(plinth);
+      this._addColliderFromMesh(plinth, tajGroup);
+      const stairs = new Mesh(new BoxGeometry(14, 1.2, 5.5), marbleTrimMat);
+      stairs.position.set(0, 0.6, 26.5);
+      addComicOutline(stairs);
+      tajGroup.add(stairs);
+      const mausoleum = new Mesh(new BoxGeometry(26, 15, 26), marbleWhiteMat);
+      mausoleum.position.y = 2.4 + 7.5;
+      mausoleum.castShadow = true;
+      mausoleum.receiveShadow = true;
+      addComicOutline(mausoleum);
+      tajGroup.add(mausoleum);
+      this._addColliderFromMesh(mausoleum, tajGroup);
+      const iwanFaces = [
+        { x: 0, z: 13.1, rotY: 0 },
+        { x: 0, z: -13.1, rotY: Math.PI },
+        { x: 13.1, z: 0, rotY: Math.PI * 0.5 },
+        { x: -13.1, z: 0, rotY: -Math.PI * 0.5 }
+      ];
+      for (const ifc of iwanFaces) {
+        const iwanFrame = new Mesh(new BoxGeometry(10.5, 11.5, 0.6), marbleTrimMat);
+        iwanFrame.position.set(ifc.x, 2.4 + 6.5, ifc.z);
+        iwanFrame.rotation.y = ifc.rotY;
+        addComicOutline(iwanFrame);
+        const iwanArch = new Mesh(new BoxGeometry(7.2, 8.5, 0.8), darkArchMat);
+        iwanArch.position.set(ifc.x, 2.4 + 5.5, ifc.z);
+        iwanArch.rotation.y = ifc.rotY;
+        addComicOutline(iwanArch);
+        tajGroup.add(iwanFrame, iwanArch);
+      }
+      const domeDrum = new Mesh(new CylinderGeometry(5.6, 5.6, 3.2, 24), marbleWhiteMat);
+      domeDrum.position.y = 2.4 + 15 + 1.6;
+      addComicOutline(domeDrum);
+      tajGroup.add(domeDrum);
+      const onionDome = new Mesh(new SphereGeometry(6.2, 24, 20), marbleWhiteMat);
+      onionDome.position.y = 2.4 + 15 + 3.2 + 3.6;
+      onionDome.scale.set(1, 1.35, 1);
+      onionDome.castShadow = true;
+      addComicOutline(onionDome);
+      tajGroup.add(onionDome);
+      const finialMast = new Mesh(new CylinderGeometry(0.08, 0.38, 4.2, 8), goldFinialMat);
+      finialMast.position.y = 2.4 + 15 + 3.2 + 8.8;
+      addComicOutline(finialMast);
+      tajGroup.add(finialMast);
+      for (const sx of [-9.5, 9.5]) {
+        for (const sz of [-9.5, 9.5]) {
+          const chhatriBase = new Mesh(new CylinderGeometry(1.8, 1.8, 2.2, 8), marbleTrimMat);
+          chhatriBase.position.set(sx, 2.4 + 15 + 1.1, sz);
+          const chhatriDome = new Mesh(new SphereGeometry(1.9, 12, 10), marbleWhiteMat);
+          chhatriDome.position.set(sx, 2.4 + 15 + 2.8, sz);
+          chhatriDome.scale.set(1, 1.25, 1);
+          addComicOutline(chhatriBase);
+          addComicOutline(chhatriDome);
+          tajGroup.add(chhatriBase, chhatriDome);
+        }
+      }
+      for (const sx of [-20.5, 20.5]) {
+        for (const sz of [-20.5, 20.5]) {
+          const minaret = new Group();
+          minaret.position.set(sx, 2.4, sz);
+          const shaft = new Mesh(new CylinderGeometry(1, 1.35, 24, 14), marbleWhiteMat);
+          shaft.position.y = 12;
+          shaft.castShadow = true;
+          addComicOutline(shaft);
+          minaret.add(shaft);
+          for (const by of [8, 16]) {
+            const balc = new Mesh(new CylinderGeometry(1.5, 1.2, 0.45, 12), marbleTrimMat);
+            balc.position.y = by;
+            addComicOutline(balc);
+            minaret.add(balc);
+          }
+          const cupolaBase = new Mesh(new CylinderGeometry(1.4, 1.4, 1.8, 8), marbleTrimMat);
+          cupolaBase.position.y = 24.5;
+          const cupolaDome = new Mesh(new SphereGeometry(1.45, 10, 8), marbleWhiteMat);
+          cupolaDome.position.y = 25.8;
+          const pinnacle = new Mesh(new CylinderGeometry(0.04, 0.18, 1.8, 6), goldFinialMat);
+          pinnacle.position.y = 27.2;
+          addComicOutline(cupolaBase);
+          addComicOutline(cupolaDome);
+          addComicOutline(pinnacle);
+          minaret.add(cupolaBase, cupolaDome, pinnacle);
+          tajGroup.add(minaret);
+          this._addColliderFromMesh(shaft, tajGroup);
+        }
+      }
+      const gardenBase = new Mesh(new BoxGeometry(48, 0.14, 38), gardenGrassMat);
+      gardenBase.position.set(0, 0.07, 46);
+      gardenBase.receiveShadow = true;
+      addComicOutline(gardenBase);
+      tajGroup.add(gardenBase);
+      const pool = new Mesh(new BoxGeometry(4.5, 0.18, 32), cyanWaterMat);
+      pool.position.set(0, 0.12, 46);
+      addComicOutline(pool);
+      tajGroup.add(pool);
+      for (const pz2 of [34, 46, 58]) {
+        for (const px2 of [-6.5, 6.5]) {
+          const palm = this.createPalmTree(posX + px2, 0, posZ + pz2, 0.85);
+          this.scene.add(palm);
+        }
+      }
+      this.scene.add(tajGroup);
+    }
+    // ============================================================================
+    // 4. NORTH-EAST: ANTILIA 27-STORY CANTILEVERED LUXURY SKYSCRAPER
+    // ============================================================================
+    _buildAntiliaSkyscraper(posX = 42, posZ = -45) {
+      const antGroup = new Group();
+      antGroup.position.set(posX, 0, posZ);
+      const podiumMat = this._createToonMaterial(5916730);
+      const glassCyanMat = new MeshStandardMaterial({
+        color: 3718648,
+        emissive: new Color(165063),
+        emissiveIntensity: 0.35,
+        roughness: 0.15,
+        metalness: 0.5
+      });
+      this.windowMaterials.push(glassCyanMat);
+      const frameSteelMat = this._createToonMaterial(15857145);
+      const gardenGreenMat = this._createToonMaterial(1467700);
+      const helipadMat = this._createToonMaterial(1976635);
+      const yellowStripeMat = this._createToonMaterial(16436245);
+      const redBeaconMat = new MeshBasicMaterial({ color: 15680580 });
+      const podium = new Mesh(new BoxGeometry(22, 12, 20), podiumMat);
+      podium.position.y = 6;
+      podium.castShadow = true;
+      podium.receiveShadow = true;
+      addComicOutline(podium);
+      antGroup.add(podium);
+      this._addColliderFromMesh(podium, antGroup);
+      for (let lx = -9; lx <= 9; lx += 2.2) {
+        const louver = new Mesh(new BoxGeometry(0.35, 11, 0.4), frameSteelMat);
+        louver.position.set(lx, 6, 10.1);
+        addComicOutline(louver);
+        antGroup.add(louver);
+      }
+      const tier1 = new Mesh(new BoxGeometry(24, 11, 18), glassCyanMat);
+      tier1.position.set(3.5, 12 + 5.5, 0);
+      tier1.castShadow = true;
+      addComicOutline(tier1);
+      antGroup.add(tier1);
+      this._addColliderFromMesh(tier1, antGroup);
+      const garden1 = new Mesh(new BoxGeometry(25, 1.2, 19), gardenGreenMat);
+      garden1.position.set(3.5, 23.6, 0);
+      addComicOutline(garden1);
+      antGroup.add(garden1);
+      for (let gx = -7; gx <= 7; gx += 4.5) {
+        const bush = new Mesh(new SphereGeometry(1.2, 8, 8), gardenGreenMat);
+        bush.position.set(gx + 3.5, 24.8, 8.5);
+        addComicOutline(bush);
+        antGroup.add(bush);
+      }
+      const tier2 = new Mesh(new BoxGeometry(24, 11, 18), glassCyanMat);
+      tier2.position.set(-3.5, 24.2 + 5.5, 0);
+      tier2.castShadow = true;
+      addComicOutline(tier2);
+      antGroup.add(tier2);
+      this._addColliderFromMesh(tier2, antGroup);
+      const garden2 = new Mesh(new BoxGeometry(25, 1.2, 19), gardenGreenMat);
+      garden2.position.set(-3.5, 35.8, 0);
+      addComicOutline(garden2);
+      antGroup.add(garden2);
+      const penthouse = new Mesh(new BoxGeometry(18, 10, 16), glassCyanMat);
+      penthouse.position.set(0, 36.4 + 5, 0);
+      penthouse.castShadow = true;
+      addComicOutline(penthouse);
+      antGroup.add(penthouse);
+      this._addColliderFromMesh(penthouse, antGroup);
+      const helipad = new Mesh(new CylinderGeometry(6.8, 7.2, 1.4, 20), helipadMat);
+      helipad.position.set(0, 42.1, 0);
+      addComicOutline(helipad);
+      antGroup.add(helipad);
+      const hBar1 = new Mesh(new BoxGeometry(0.8, 0.08, 4.2), yellowStripeMat);
+      hBar1.position.set(-1.4, 42.85, 0);
+      const hBar2 = new Mesh(new BoxGeometry(0.8, 0.08, 4.2), yellowStripeMat);
+      hBar2.position.set(1.4, 42.85, 0);
+      const hCross = new Mesh(new BoxGeometry(2, 0.08, 0.8), yellowStripeMat);
+      hCross.position.set(0, 42.85, 0);
+      antGroup.add(hBar1, hBar2, hCross);
+      const mast = new Mesh(new CylinderGeometry(0.12, 0.45, 11, 8), frameSteelMat);
+      mast.position.set(5.5, 47.5, -5.5);
+      addComicOutline(mast);
+      antGroup.add(mast);
+      const beacon = new Mesh(new SphereGeometry(0.42, 8, 8), redBeaconMat);
+      beacon.position.set(5.5, 53.2, -5.5);
+      antGroup.add(beacon);
+      this.animatedLandmarkProps.push({
+        type: "pulse_beacon",
+        mesh: beacon,
+        speed: 2.8
+      });
+      this.scene.add(antGroup);
+    }
+    // ============================================================================
+    // 5. EASTERN RIVER EXPRESSWAY SUSPENSION BRIDGE
+    // ============================================================================
+    _buildRiverExpresswayBridge(startX = 42, endX = 132, posZ = -30) {
+      const bridgeGroup = new Group();
+      const deckMat = this._createToonMaterial(3684936);
+      const pylonMat = this._createToonMaterial(15462648);
+      const cableMat = this._createToonMaterial(9741240);
+      const barrierMat = this._createToonMaterial(16096779);
+      const pierMat = this._createToonMaterial(4674921);
+      const length = endX - startX;
+      const midX = (startX + endX) * 0.5;
+      const deck = new Mesh(new BoxGeometry(length, 1.2, 14), deckMat);
+      deck.position.set(midX, 3.2, posZ);
+      deck.receiveShadow = true;
+      addComicOutline(deck);
+      bridgeGroup.add(deck);
+      const ramp = new Mesh(new BoxGeometry(16, 1, 14), deckMat);
+      ramp.position.set(startX - 8, 1.8, posZ);
+      ramp.rotation.z = -0.15;
+      addComicOutline(ramp);
+      bridgeGroup.add(ramp);
+      for (const px2 of [70, 110]) {
+        const pier = new Mesh(new BoxGeometry(4.5, 5, 15), pierMat);
+        pier.position.set(px2, 1, posZ);
+        addComicOutline(pier);
+        bridgeGroup.add(pier);
+      }
+      const pylonX = 90;
+      const pylonN = new Mesh(new CylinderGeometry(0.9, 1.6, 29, 8), pylonMat);
+      pylonN.position.set(pylonX, 16.5, posZ - 7.5);
+      pylonN.rotation.z = 0.05;
+      pylonN.castShadow = true;
+      const pylonS = new Mesh(new CylinderGeometry(0.9, 1.6, 29, 8), pylonMat);
+      pylonS.position.set(pylonX, 16.5, posZ + 7.5);
+      pylonS.rotation.z = -0.05;
+      pylonS.castShadow = true;
+      const crossbeam = new Mesh(new BoxGeometry(2.2, 1.8, 16), pylonMat);
+      crossbeam.position.set(pylonX, 26, posZ);
+      addComicOutline(pylonN);
+      addComicOutline(pylonS);
+      addComicOutline(crossbeam);
+      bridgeGroup.add(pylonN, pylonS, crossbeam);
+      for (let c = -3; c <= 3; c++) {
+        if (c === 0) continue;
+        const deckAttachmentX = pylonX + c * 11;
+        if (deckAttachmentX >= startX && deckAttachmentX <= endX) {
+          for (const sz of [-7, 7]) {
+            const cableGeo = new CylinderGeometry(0.04, 0.04, 22, 5);
+            const cable = new Mesh(cableGeo, cableMat);
+            const dy = 26 - 3.8;
+            const dx = pylonX - deckAttachmentX;
+            cable.position.set((pylonX + deckAttachmentX) * 0.5, 14.5, posZ + sz);
+            cable.rotation.z = Math.atan2(dx, dy);
+            bridgeGroup.add(cable);
+          }
+        }
+      }
+      const barN = new Mesh(new BoxGeometry(length, 0.9, 0.4), barrierMat);
+      barN.position.set(midX, 4.25, posZ - 6.8);
+      const barS = new Mesh(new BoxGeometry(length, 0.9, 0.4), barrierMat);
+      barS.position.set(midX, 4.25, posZ + 6.8);
+      addComicOutline(barN);
+      addComicOutline(barS);
+      bridgeGroup.add(barN, barS);
+      this.scene.add(bridgeGroup);
+    }
+    // ============================================================================
+    // 6. NORTH-WEST: AMBER FORT & JAIPUR ROYAL PALACE COMPLEX
+    // ============================================================================
+    _buildJaipurPalaceComplex(posX = -75, posZ = -75) {
+      const palaceGroup = new Group();
+      palaceGroup.position.set(posX, 0, posZ);
+      const pinkWallMat = this._createToonMaterial(14248786);
+      const redFortMat = this._createToonMaterial(12207402);
+      const creamTrimMat = this._createToonMaterial(16048852);
+      const copperDomeMat = this._createToonMaterial(12871995);
+      const fountainWaterMat = this._createToonMaterial(3718648);
+      const wallHalf = 38;
+      const wallH = 8.5;
+      const wallN = new Mesh(new BoxGeometry(78, wallH, 2.4), redFortMat);
+      wallN.position.set(0, wallH * 0.5, -wallHalf);
+      const wallS = new Mesh(new BoxGeometry(78, wallH, 2.4), redFortMat);
+      wallS.position.set(0, wallH * 0.5, wallHalf);
+      const wallW = new Mesh(new BoxGeometry(2.4, wallH, 78), redFortMat);
+      wallW.position.set(-wallHalf, wallH * 0.5, 0);
+      addComicOutline(wallN);
+      addComicOutline(wallS);
+      addComicOutline(wallW);
+      palaceGroup.add(wallN, wallS, wallW);
+      this._addColliderFromMesh(wallN, palaceGroup);
+      this._addColliderFromMesh(wallS, palaceGroup);
+      this._addColliderFromMesh(wallW, palaceGroup);
+      const wallENorth = new Mesh(new BoxGeometry(2.4, wallH, 30), redFortMat);
+      wallENorth.position.set(wallHalf, wallH * 0.5, -24);
+      const wallESouth = new Mesh(new BoxGeometry(2.4, wallH, 30), redFortMat);
+      wallESouth.position.set(wallHalf, wallH * 0.5, 24);
+      const gateLintel = new Mesh(new BoxGeometry(3.2, 3.2, 18), creamTrimMat);
+      gateLintel.position.set(wallHalf, wallH + 1.2, 0);
+      addComicOutline(wallENorth);
+      addComicOutline(wallESouth);
+      addComicOutline(gateLintel);
+      palaceGroup.add(wallENorth, wallESouth, gateLintel);
+      this._addColliderFromMesh(wallENorth, palaceGroup);
+      this._addColliderFromMesh(wallESouth, palaceGroup);
+      for (const sx of [-wallHalf, wallHalf]) {
+        for (const sz of [-wallHalf, wallHalf]) {
+          const bastion = new Mesh(new CylinderGeometry(3.6, 4.2, 12, 14), redFortMat);
+          bastion.position.set(sx, 6, sz);
+          bastion.castShadow = true;
+          addComicOutline(bastion);
+          const chhatriBase = new Mesh(new CylinderGeometry(2.6, 2.6, 1.8, 8), creamTrimMat);
+          chhatriBase.position.set(sx, 12.9, sz);
+          const dome = new Mesh(new SphereGeometry(2.6, 12, 10), copperDomeMat);
+          dome.position.set(sx, 14.5, sz);
+          dome.scale.set(1, 1.2, 1);
+          const finial = new Mesh(new CylinderGeometry(0.06, 0.2, 1.6, 6), creamTrimMat);
+          finial.position.set(sx, 16.6, sz);
+          addComicOutline(chhatriBase);
+          addComicOutline(dome);
+          addComicOutline(finial);
+          palaceGroup.add(bastion, chhatriBase, dome, finial);
+          this._addColliderFromMesh(bastion, palaceGroup);
+        }
+      }
+      const palace = new Mesh(new BoxGeometry(32, 14, 22), pinkWallMat);
+      palace.position.set(-16, 7, 0);
+      palace.castShadow = true;
+      palace.receiveShadow = true;
+      addComicOutline(palace);
+      palaceGroup.add(palace);
+      this._addColliderFromMesh(palace, palaceGroup);
+      for (const bz of [-8, 0, 8]) {
+        const jharokha = new Mesh(new BoxGeometry(2.2, 3.8, 4.5), creamTrimMat);
+        jharokha.position.set(0.8, 8.5, bz);
+        addComicOutline(jharokha);
+        palaceGroup.add(jharokha);
+      }
+      for (const px2 of [-26, -6]) {
+        for (const pz2 of [-8, 8]) {
+          const topDome = new Mesh(new SphereGeometry(2.2, 10, 8), copperDomeMat);
+          topDome.position.set(px2, 15.5, pz2);
+          topDome.scale.set(1, 1.3, 1);
+          addComicOutline(topDome);
+          palaceGroup.add(topDome);
+        }
+      }
+      const poolRim = new Mesh(new BoxGeometry(14, 0.5, 14), creamTrimMat);
+      poolRim.position.set(14, 0.25, 0);
+      const poolWater = new Mesh(new BoxGeometry(12, 0.45, 12), fountainWaterMat);
+      poolWater.position.set(14, 0.26, 0);
+      const fountainCore = new Mesh(new CylinderGeometry(1.2, 1.8, 1.6, 8), creamTrimMat);
+      fountainCore.position.set(14, 1, 0);
+      addComicOutline(poolRim);
+      addComicOutline(poolWater);
+      addComicOutline(fountainCore);
+      palaceGroup.add(poolRim, poolWater, fountainCore);
+      this.scene.add(palaceGroup);
+    }
+    // ============================================================================
+    // 7. SOUTH-CENTER: INDIA GATE, CENTRAL VISTA & MINISTERIAL SECRETARIATS
+    // ============================================================================
+    _buildIndiaGateComplex(posX = 0, posZ = 75) {
+      const igGroup = new Group();
+      igGroup.position.set(posX, 0, posZ);
+      const sandstonePaleMat = this._createToonMaterial(14658421);
+      const sandstoneRedMat = this._createToonMaterial(11879988);
+      const memorialBlackMat = this._createToonMaterial(1579039);
+      const goldFlameMat = this._createToonMaterial(16096779);
+      const canalWaterMat = this._createToonMaterial(2263202);
+      const copperDomeMat = this._createToonMaterial(4881512);
+      const pylonLeft = new Mesh(new BoxGeometry(6.5, 26, 13), sandstonePaleMat);
+      pylonLeft.position.set(-8.75, 13, 0);
+      pylonLeft.castShadow = true;
+      pylonLeft.receiveShadow = true;
+      addComicOutline(pylonLeft);
+      igGroup.add(pylonLeft);
+      this._addColliderFromMesh(pylonLeft, igGroup);
+      const pylonRight = new Mesh(new BoxGeometry(6.5, 26, 13), sandstonePaleMat);
+      pylonRight.position.set(8.75, 13, 0);
+      pylonRight.castShadow = true;
+      pylonRight.receiveShadow = true;
+      addComicOutline(pylonRight);
+      igGroup.add(pylonRight);
+      this._addColliderFromMesh(pylonRight, igGroup);
+      const baseLeft = new Mesh(new BoxGeometry(7.2, 3.2, 13.8), sandstoneRedMat);
+      baseLeft.position.set(-8.75, 1.6, 0);
+      const baseRight = new Mesh(new BoxGeometry(7.2, 3.2, 13.8), sandstoneRedMat);
+      baseRight.position.set(8.75, 1.6, 0);
+      addComicOutline(baseLeft);
+      addComicOutline(baseRight);
+      igGroup.add(baseLeft, baseRight);
+      const archLintel = new Mesh(new BoxGeometry(24, 9, 13), sandstonePaleMat);
+      archLintel.position.set(0, 21.5, 0);
+      archLintel.castShadow = true;
+      addComicOutline(archLintel);
+      igGroup.add(archLintel);
+      const atticTier1 = new Mesh(new BoxGeometry(25.5, 4.2, 13.8), sandstoneRedMat);
+      atticTier1.position.set(0, 28.1, 0);
+      const atticTier2 = new Mesh(new BoxGeometry(22, 3.6, 11.5), sandstonePaleMat);
+      atticTier2.position.set(0, 32, 0);
+      addComicOutline(atticTier1);
+      addComicOutline(atticTier2);
+      igGroup.add(atticTier1, atticTier2);
+      const urnBowl = new Mesh(new CylinderGeometry(4.2, 2.8, 1.6, 16), sandstoneRedMat);
+      urnBowl.position.set(0, 34.6, 0);
+      addComicOutline(urnBowl);
+      igGroup.add(urnBowl);
+      const cenotaph = new Mesh(new BoxGeometry(3.2, 1.4, 3.2), memorialBlackMat);
+      cenotaph.position.set(0, 0.7, -9.5);
+      const rifle = new Mesh(new CylinderGeometry(0.08, 0.12, 2.2, 6), memorialBlackMat);
+      rifle.position.set(0, 2.2, -9.5);
+      const flame = new Mesh(new SphereGeometry(0.35, 8, 8), goldFlameMat);
+      flame.position.set(0, 3.5, -9.5);
+      addComicOutline(cenotaph);
+      addComicOutline(rifle);
+      addComicOutline(flame);
+      igGroup.add(cenotaph, rifle, flame);
+      const canalLeft = new Mesh(new BoxGeometry(3.6, 0.35, 85), canalWaterMat);
+      canalLeft.position.set(-14, 0.08, -10);
+      const canalRight = new Mesh(new BoxGeometry(3.6, 0.35, 85), canalWaterMat);
+      canalRight.position.set(14, 0.08, -10);
+      addComicOutline(canalLeft);
+      addComicOutline(canalRight);
+      igGroup.add(canalLeft, canalRight);
+      for (const sx of [-42, 42]) {
+        const secGroup = new Group();
+        secGroup.position.set(sx, 0, -30);
+        const secBase = new Mesh(new BoxGeometry(26, 14, 22), sandstoneRedMat);
+        secBase.position.y = 7;
+        secBase.castShadow = true;
+        secBase.receiveShadow = true;
+        addComicOutline(secBase);
+        secGroup.add(secBase);
+        const colDir = sx < 0 ? 1 : -1;
+        for (let cz = -8; cz <= 8; cz += 4) {
+          const column = new Mesh(new CylinderGeometry(0.55, 0.65, 12, 8), sandstonePaleMat);
+          column.position.set(colDir * 13.5, 6, cz);
+          addComicOutline(column);
+          secGroup.add(column);
+        }
+        const domeDrum = new Mesh(new CylinderGeometry(4.5, 4.5, 2.4, 16), sandstonePaleMat);
+        domeDrum.position.y = 15.2;
+        const domeSphere = new Mesh(new SphereGeometry(4.6, 16, 12), copperDomeMat);
+        domeSphere.position.y = 17.6;
+        domeSphere.scale.set(1, 1.3, 1);
+        const finial = new Mesh(new CylinderGeometry(0.08, 0.35, 2.8, 6), sandstonePaleMat);
+        finial.position.y = 21.2;
+        addComicOutline(domeDrum);
+        addComicOutline(domeSphere);
+        addComicOutline(finial);
+        secGroup.add(domeDrum, domeSphere, finial);
+        igGroup.add(secGroup);
+        this._addColliderFromMesh(secBase, igGroup);
+      }
+      this.scene.add(igGroup);
+    }
+    // ============================================================================
+    // 8. SOUTH-WEST: OLD HERITAGE COLONIAL QUARTER & VICTORIA CLOCK TOWER
+    // ============================================================================
+    _buildColonialTerracottaDistrict(minX = -125, maxX = -35, minZ = 20, maxZ = 125) {
+      const colGroup = new Group();
+      const terracottaRoofMat = this._createToonMaterial(12076330);
+      const heritageWallMat = this._createToonMaterial(14668739);
+      const darkWoodMat = this._createToonMaterial(4335640);
+      const clockStoneMat = this._createToonMaterial(14076856);
+      const clockFaceMat = new MeshBasicMaterial({ color: 16776168 });
+      const blocks = [
+        { x: -95, z: 45, w: 22, d: 24, h: 12 },
+        { x: -65, z: 45, w: 22, d: 24, h: 14 },
+        { x: -95, z: 95, w: 22, d: 26, h: 11 },
+        { x: -65, z: 95, w: 22, d: 26, h: 13 },
+        { x: -115, z: 45, w: 14, d: 24, h: 10 },
+        { x: -115, z: 95, w: 14, d: 26, h: 12 }
+      ];
+      for (const b of blocks) {
+        const bMesh = new Mesh(new BoxGeometry(b.w, b.h, b.d), heritageWallMat);
+        bMesh.position.set(b.x, b.h * 0.5, b.z);
+        bMesh.castShadow = true;
+        bMesh.receiveShadow = true;
+        addComicOutline(bMesh);
+        colGroup.add(bMesh);
+        this._addColliderFromMesh(bMesh, colGroup);
+        const roofH = 3.6;
+        const roofGeo = new ConeGeometry(b.w * 0.72, roofH, 4);
+        roofGeo.rotateY(Math.PI / 4);
+        const roofMesh = new Mesh(roofGeo, terracottaRoofMat);
+        roofMesh.position.set(b.x, b.h + roofH * 0.45, b.z);
+        roofMesh.scale.set(1, 1, b.d / b.w);
+        roofMesh.castShadow = true;
+        addComicOutline(roofMesh);
+        colGroup.add(roofMesh);
+        for (let wz = -b.d * 0.35; wz <= b.d * 0.35; wz += 6) {
+          const shutter = new Mesh(new BoxGeometry(0.35, 2.2, 1.8), darkWoodMat);
+          shutter.position.set(b.x + b.w * 0.5 + 0.18, b.h * 0.65, b.z + wz);
+          addComicOutline(shutter);
+          colGroup.add(shutter);
+        }
+      }
+      const ctGroup = new Group();
+      ctGroup.position.set(-80, 0, 75);
+      const ctPlinth = new Mesh(new CylinderGeometry(7.5, 8.2, 0.6, 20), heritageWallMat);
+      ctPlinth.position.y = 0.3;
+      addComicOutline(ctPlinth);
+      ctGroup.add(ctPlinth);
+      const towerBody = new Mesh(new BoxGeometry(5.5, 18, 5.5), clockStoneMat);
+      towerBody.position.y = 9;
+      towerBody.castShadow = true;
+      addComicOutline(towerBody);
+      ctGroup.add(towerBody);
+      this._addColliderFromMesh(towerBody, ctGroup);
+      const clockChamber = new Mesh(new BoxGeometry(6.2, 5, 6.2), clockStoneMat);
+      clockChamber.position.y = 20.5;
+      addComicOutline(clockChamber);
+      ctGroup.add(clockChamber);
+      for (const [dx, dz, ry] of [[0, 3.15, 0], [0, -3.15, Math.PI], [3.15, 0, Math.PI * 0.5], [-3.15, 0, -Math.PI * 0.5]]) {
+        const dial = new Mesh(new CircleGeometry(1.6, 16), clockFaceMat);
+        dial.position.set(dx, 20.5, dz);
+        dial.rotation.y = ry;
+        ctGroup.add(dial);
+      }
+      const spire = new Mesh(new ConeGeometry(3.4, 7.5, 4), terracottaRoofMat);
+      spire.position.y = 26.5;
+      spire.rotation.y = Math.PI / 4;
+      addComicOutline(spire);
+      ctGroup.add(spire);
+      colGroup.add(ctGroup);
+      this.scene.add(colGroup);
+    }
+    // ============================================================================
+    // 9. CENTER: CENTRAL CHOWK BAZAAR & VIBRANT STREET MARKET
+    // ============================================================================
+    _buildCentralChowkAndBazaar(centerX = 0, centerZ = 0) {
+      const chowkGroup = new Group();
+      chowkGroup.position.set(centerX, 0, centerZ);
+      const curbMat = this._createToonMaterial(14670028);
+      const lawnMat = this._createToonMaterial(2984526);
+      const waterMat = this._createToonMaterial(3718648);
+      const woodMat = this._createToonMaterial(6044968);
+      const awningPals = [
+        this._createToonMaterial(16347926),
+        // Saffron
+        this._createToonMaterial(1096065),
+        // Emerald
+        this._createToonMaterial(440020),
+        // Cyan
+        this._createToonMaterial(15485081)
+        // Magenta
+      ];
+      const islandCurb = new Mesh(new CylinderGeometry(16, 16.5, 0.5, 32), curbMat);
+      islandCurb.position.y = 0.25;
+      addComicOutline(islandCurb);
+      const islandLawn = new Mesh(new CylinderGeometry(15.2, 15.2, 0.55, 32), lawnMat);
+      islandLawn.position.y = 0.3;
+      addComicOutline(islandLawn);
+      chowkGroup.add(islandCurb, islandLawn);
+      const fountainBase = new Mesh(new CylinderGeometry(4.8, 5.4, 1.2, 16), curbMat);
+      fountainBase.position.y = 1.1;
+      const fountainWater = new Mesh(new CylinderGeometry(4.2, 4.2, 1.1, 16), waterMat);
+      fountainWater.position.y = 1.2;
+      const fountainTop = new Mesh(new CylinderGeometry(1.8, 2.2, 1.8, 12), curbMat);
+      fountainTop.position.y = 2.4;
+      addComicOutline(fountainBase);
+      addComicOutline(fountainWater);
+      addComicOutline(fountainTop);
+      chowkGroup.add(fountainBase, fountainWater, fountainTop);
+      const stallOffsets = [
+        { x: -24, z: -24, rot: 0.8 },
+        { x: 24, z: -24, rot: -0.8 },
+        { x: -24, z: 24, rot: 2.3 },
+        { x: 24, z: 24, rot: -2.3 },
+        { x: -32, z: 0, rot: 1.57 },
+        { x: 32, z: 0, rot: -1.57 }
+      ];
+      for (let i = 0; i < stallOffsets.length; i++) {
+        const so = stallOffsets[i];
+        const stall = new Group();
+        stall.position.set(so.x, 0, so.z);
+        stall.rotation.y = so.rot;
+        const counter = new Mesh(new BoxGeometry(4.8, 1.1, 2.4), woodMat);
+        counter.position.y = 0.55;
+        addComicOutline(counter);
+        stall.add(counter);
+        const mat = awningPals[i % awningPals.length];
+        const canopy = new Mesh(new BoxGeometry(5.2, 0.25, 3.2), mat);
+        canopy.position.set(0, 2.8, 0.2);
+        canopy.rotation.x = 0.18;
+        addComicOutline(canopy);
+        stall.add(canopy);
+        for (const cx of [-2.3, 2.3]) {
+          const post = new Mesh(new CylinderGeometry(0.06, 0.06, 2.8, 6), woodMat);
+          post.position.set(cx, 1.4, 1.4);
+          addComicOutline(post);
+          stall.add(post);
+        }
+        chowkGroup.add(stall);
+        this._addColliderFromMesh(counter, chowkGroup);
+      }
+      const chowkSignTex = this._createNeonSignTexture("CHOWK BAZAAR", "#1a0826", "#ff00aa", "#ffea00", false);
+      const sign1 = new Mesh(
+        new BoxGeometry(7.5, 2.2, 0.45),
+        new MeshBasicMaterial({ map: chowkSignTex })
+      );
+      sign1.position.set(-18, 6.5, -26);
+      sign1.rotation.y = 0.6;
+      addComicOutline(sign1);
+      chowkGroup.add(sign1);
+      this.scene.add(chowkGroup);
+    }
+    // ============================================================================
+    // 10. STREETLIGHTS & BOULEVARD TREES
+    // ============================================================================
+    _buildBharatStreetFurnitureAndTrees() {
+      for (let z = 22; z <= 118; z += 16) {
+        for (const x of [-9.5, 9.5]) {
+          const tree = this.createBoulevardTree(x, 0, z, 1.05);
+          this.scene.add(tree);
+        }
+      }
+      for (let z = -110; z <= 110; z += 24) {
+        const palmE = this.createPalmTree(49, 0, z, 0.95);
+        const palmW = this.createPalmTree(-47, 0, z, 0.95);
+        this.scene.add(palmE, palmW);
+      }
+    }
+    _addColliderFromMesh(mesh, parentGroup = null) {
+      if (!mesh) return;
+      mesh.updateMatrixWorld(true);
+      const box = new Box3();
+      if (parentGroup) {
+        parentGroup.updateMatrixWorld(true);
+      }
+      box.setFromObject(mesh);
+      this.buildingColliders.push(box);
+    }
+    _createRoadTexture(lanes = 4) {
+      return this._createRoadSegmentTexture(lanes);
+    }
+    _createIntersectionTexture() {
+      return this._createIntersectionBoxTexture();
+    }
   };
 
-  // src/vehicles_traffic_police.js
+  // src/vehicles/vehicle_system.js
   var VEHICLE_SPECS = {
     cheetah: {
       name: "Cheetah GT",
@@ -33189,20 +34294,20 @@
         return this.world.trafficLanes;
       }
       return [
-        { axis: "z", coord: 76.8, pairCoord: 83.2, minCoord: -145, maxCoord: 145, rotationY: 0 },
-        { axis: "z", coord: 83.2, pairCoord: 76.8, minCoord: -145, maxCoord: 145, rotationY: Math.PI },
-        { axis: "z", coord: 36.8, pairCoord: 43.2, minCoord: -145, maxCoord: 145, rotationY: 0 },
-        { axis: "z", coord: 43.2, pairCoord: 36.8, minCoord: -145, maxCoord: 145, rotationY: Math.PI },
-        { axis: "z", coord: -32.8, pairCoord: -27.2, minCoord: -52, maxCoord: 52, rotationY: 0 },
-        { axis: "z", coord: -27.2, pairCoord: -32.8, minCoord: -52, maxCoord: 52, rotationY: Math.PI },
-        { axis: "z", coord: -118.2, pairCoord: -111.8, minCoord: -142, maxCoord: 132, rotationY: 0 },
-        { axis: "z", coord: -111.8, pairCoord: -118.2, minCoord: -142, maxCoord: 132, rotationY: Math.PI },
-        { axis: "x", coord: 3.2, pairCoord: -3.2, minCoord: -142, maxCoord: 82, rotationY: Math.PI * 0.5 },
-        { axis: "x", coord: -3.2, pairCoord: 3.2, minCoord: -142, maxCoord: 82, rotationY: -Math.PI * 0.5 },
-        { axis: "x", coord: -86.8, pairCoord: -93.2, minCoord: -142, maxCoord: 82, rotationY: Math.PI * 0.5 },
-        { axis: "x", coord: -93.2, pairCoord: -86.8, minCoord: -142, maxCoord: 82, rotationY: -Math.PI * 0.5 },
-        { axis: "x", coord: 98.2, pairCoord: 91.8, minCoord: -142, maxCoord: 82, rotationY: Math.PI * 0.5 },
-        { axis: "x", coord: 91.8, pairCoord: 98.2, minCoord: -142, maxCoord: 82, rotationY: -Math.PI * 0.5 }
+        { axis: "z", coord: -3.5, pairCoord: 3.5, minCoord: -120, maxCoord: 125, rotationY: 0 },
+        { axis: "z", coord: 3.5, pairCoord: -3.5, minCoord: -120, maxCoord: 125, rotationY: Math.PI },
+        { axis: "z", coord: 38.5, pairCoord: 45.5, minCoord: -120, maxCoord: 120, rotationY: 0 },
+        { axis: "z", coord: 45.5, pairCoord: 38.5, minCoord: -120, maxCoord: 120, rotationY: Math.PI },
+        { axis: "z", coord: -43.5, pairCoord: -36.5, minCoord: -120, maxCoord: 120, rotationY: 0 },
+        { axis: "z", coord: -36.5, pairCoord: -43.5, minCoord: -120, maxCoord: 120, rotationY: Math.PI },
+        { axis: "z", coord: -83.5, pairCoord: -76.5, minCoord: -120, maxCoord: 120, rotationY: 0 },
+        { axis: "z", coord: -76.5, pairCoord: -83.5, minCoord: -120, maxCoord: 120, rotationY: Math.PI },
+        { axis: "x", coord: 3.5, pairCoord: -3.5, minCoord: -115, maxCoord: 75, rotationY: Math.PI * 0.5 },
+        { axis: "x", coord: -3.5, pairCoord: 3.5, minCoord: -115, maxCoord: 75, rotationY: -Math.PI * 0.5 },
+        { axis: "x", coord: -26.5, pairCoord: -33.5, minCoord: 42, maxCoord: 130, rotationY: Math.PI * 0.5 },
+        { axis: "x", coord: -33.5, pairCoord: -26.5, minCoord: 42, maxCoord: 130, rotationY: -Math.PI * 0.5 },
+        { axis: "x", coord: 78.5, pairCoord: 71.5, minCoord: -115, maxCoord: 42, rotationY: Math.PI * 0.5 },
+        { axis: "x", coord: 71.5, pairCoord: 78.5, minCoord: -115, maxCoord: 42, rotationY: -Math.PI * 0.5 }
       ];
     }
     _getDynamicRoadLanesNear(px2, pz2) {
@@ -36921,13 +38026,14 @@
     }
   };
 
-  // src/combat_weapons_targeting.js
+  // src/combat/combat_system.js
   var CombatWeaponsSystem = class {
     constructor(scene, world, vehicleSystem, callbacks = {}) {
       this.scene = scene;
       this.world = world;
       this.vehicleSystem = vehicleSystem;
       this.callbacks = callbacks || {};
+      this.wasmBridge = world && world.wasmCameraBridge ? world.wasmCameraBridge : null;
       this.rootGroup = new Group();
       this.rootGroup.name = "CombatWeaponsSystemRoot";
       this.scene.add(this.rootGroup);
@@ -38545,6 +39651,29 @@
       driver.mesh.rotation.y = driver.rotationY;
       this._triggerPedestrianSpeech(driver, "insult");
       return driver;
+    }
+    teleportPlayer(x, y, z) {
+      this.x = Number(x);
+      if (typeof y === "number" && !isNaN(y)) this.y = y;
+      this.z = Number(z);
+      this.vx = 0;
+      this.vz = 0;
+      this.playerPosition.set(this.x, this.y, this.z);
+      this.playerVelocity.set(0, 0, 0);
+      if (this.inVehicle && this.currentVehicle) {
+        this.currentVehicle.x = this.x;
+        if (typeof y === "number" && !isNaN(y)) this.currentVehicle.y = y;
+        this.currentVehicle.z = this.z;
+        this.currentVehicle.vx = 0;
+        this.currentVehicle.vz = 0;
+        this.currentVehicle.speed = 0;
+        if (this.currentVehicle.mesh) {
+          this.currentVehicle.mesh.position.set(this.x, this.currentVehicle.y || 0, this.z);
+        }
+      }
+      if (this.heroMesh) {
+        this.heroMesh.position.set(this.x, this.y, this.z);
+      }
     }
     getPlayerState() {
       const activeWeapon = this.weapons[this.currentWeaponIndex];
@@ -40201,7 +41330,446 @@
     }
   };
 
-  // src/minigames_pda_economy.js
+  // src/audio/catalog.js
+  var WEAPON_CATALOG = [
+    {
+      id: "fists",
+      aliases: ["fists", "unarmed", "brass_knuckles", "knuckles", "melee", "fist"],
+      name: "BRASS KNUCKLES",
+      shortName: "KNUCKLES",
+      defaultAmmo: "\u221E",
+      slot: 0,
+      sfx: "melee"
+    },
+    {
+      id: "katana",
+      aliases: ["katana", "sword", "blade"],
+      name: "ARGON KATANA",
+      shortName: "KATANA",
+      defaultAmmo: "\u221E",
+      slot: 1,
+      sfx: "katana"
+    },
+    {
+      id: "stun_baton",
+      aliases: ["stun_baton", "baton", "taser", "shock_baton"],
+      name: "NEON SHOCK BATON",
+      shortName: "SHOCK BATON",
+      defaultAmmo: "\u221E",
+      slot: 2,
+      sfx: "stun_baton"
+    },
+    {
+      id: "revolver",
+      aliases: ["revolver", "pistol", "python", "colt", "handgun", "magnum"],
+      name: "COLT PYTHON .357",
+      shortName: "PYTHON .357",
+      defaultAmmo: "144-6",
+      slot: 3,
+      sfx: "revolver"
+    },
+    {
+      id: "mac10",
+      aliases: ["mac10", "smg", "uzi", "micro_smg", "mac-10", "submachine"],
+      name: "MAC-10 MICRO-SMG",
+      shortName: "MAC-10",
+      defaultAmmo: "580-0",
+      slot: 4,
+      sfx: "mac10"
+    },
+    {
+      id: "shotgun",
+      aliases: ["shotgun", "stubby", "pump", "sawed_off"],
+      name: "STUBBY SHOTGUN",
+      shortName: "SHOTGUN",
+      defaultAmmo: "64-2",
+      slot: 5,
+      sfx: "shotgun"
+    },
+    {
+      id: "m16",
+      aliases: ["m16", "rifle", "assault_rifle", "ar15", "carbine"],
+      name: "M16 ASSAULT RIFLE",
+      shortName: "M16 RIFLE",
+      defaultAmmo: "601-2",
+      slot: 6,
+      sfx: "m16"
+    },
+    {
+      id: "flamethrower",
+      aliases: ["flamethrower", "flame", "burner"],
+      name: "FLAMETHROWER",
+      shortName: "FLAMER",
+      defaultAmmo: "250-0",
+      slot: 7,
+      sfx: "flamethrower"
+    },
+    {
+      id: "rpg",
+      aliases: ["rpg", "rocket", "rocket_launcher", "bazooka", "RPG"],
+      name: "RPG-7 LAUNCHER",
+      shortName: "RPG-7",
+      defaultAmmo: "12-1",
+      slot: 8,
+      sfx: "rpg"
+    }
+  ];
+  var RADIO_STATIONS = [
+    {
+      id: "wave_103",
+      name: "WAVE 103",
+      genre: "80s Synth-Pop & New Wave",
+      src: "./assets/audio/radio/wave_103.mp3",
+      djIntro: "dj_wave_intro",
+      color: "#00f0ff",
+      bpm: 118,
+      rootNote: 220,
+      // A3
+      chordProg: [0, 8, 3, 10]
+      // Am - F - C - G
+    },
+    {
+      id: "flash_fm",
+      name: "FLASH FM",
+      genre: "Upbeat 80s Dance Pop",
+      src: "./assets/audio/radio/flash_fm.mp3",
+      djIntro: "dj_flash_intro",
+      color: "#ff2a85",
+      bpm: 126,
+      rootNote: 261.63,
+      // C4
+      chordProg: [0, 5, 9, 7]
+      // C - F - Am - G
+    },
+    {
+      id: "emotion_983",
+      name: "EMOTION 98.3",
+      genre: "Sunset Power Ballads",
+      src: "./assets/audio/radio/emotion_983.mp3",
+      djIntro: null,
+      color: "#ffb800",
+      bpm: 92,
+      rootNote: 196,
+      // G3
+      chordProg: [0, 9, 5, 7]
+      // G - Em - C - D
+    },
+    {
+      id: "v_rock",
+      name: "V-ROCK",
+      genre: "Hard Rock & Heavy Metal",
+      src: "./assets/audio/radio/v_rock.mp3",
+      djIntro: null,
+      color: "#ff3b30",
+      bpm: 142,
+      rootNote: 164.81,
+      // E3
+      chordProg: [0, 3, 5, 7]
+      // E5 - G5 - A5 - B5
+    },
+    {
+      id: "off",
+      name: "RADIO OFF",
+      genre: "ACPD Scanner Only",
+      src: null,
+      djIntro: null,
+      color: "#8e99ad",
+      bpm: 0,
+      rootNote: 0,
+      chordProg: [0]
+    }
+  ];
+  var VOICE_CLIPS = {
+    protag_carjack: {
+      file: "protag_carjack_01",
+      speaker: "RICO",
+      subtitle: "Step out of the car, pal. I need these keys more than you do.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_carjack_01: {
+      file: "protag_carjack_01",
+      speaker: "RICO",
+      subtitle: "Step out of the car, pal. I need these keys more than you do.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_carjack_02: {
+      file: "protag_carjack_02",
+      speaker: "RICO",
+      subtitle: "Nice ride. Take a walk down Ocean Drive while I borrow the wheel.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_carjack_03: {
+      file: "protag_carjack_03",
+      speaker: "RICO",
+      subtitle: "Don't play hero. Step onto the curb and nobody gets hurt.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_carjack_04: {
+      file: "protag_carjack_04",
+      speaker: "RICO",
+      subtitle: "Consider this vehicle requisitioned for Argon City business.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_takedown: {
+      file: "protag_takedown_01",
+      speaker: "RICO",
+      subtitle: "That's one less ACPD cruiser on my tail.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_takedown_01: {
+      file: "protag_takedown_01",
+      speaker: "RICO",
+      subtitle: "That's one less ACPD cruiser on my tail.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_takedown_02: {
+      file: "protag_takedown_02",
+      speaker: "RICO",
+      subtitle: "Tell Metro Squad to send a tow truck to Ocean Beach.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_takedown_03: {
+      file: "protag_takedown_03",
+      speaker: "RICO",
+      subtitle: "Cops can't hold a line in the corners. Stay in the rearview.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_takedown_04: {
+      file: "protag_takedown_04",
+      speaker: "RICO",
+      subtitle: "Scrap metal. Keep sending patrol cars if you want the fleet wrecked.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_escape: {
+      file: "protag_escape_01",
+      speaker: "RICO",
+      subtitle: "Lost 'em in the neon. Heat's off, back to business.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_escape_01: {
+      file: "protag_escape_01",
+      speaker: "RICO",
+      subtitle: "Lost 'em in the neon. Heat's off, back to business.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_escape_02: {
+      file: "protag_escape_02",
+      speaker: "RICO",
+      subtitle: "ACPD is chasing ghosts now. Clear roads ahead.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_deal: {
+      file: "protag_deal_01",
+      speaker: "RICO",
+      subtitle: "Pure Starfish Island merchandise. Count the bills and keep it quiet.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_deal_01: {
+      file: "protag_deal_01",
+      speaker: "RICO",
+      subtitle: "Pure Starfish Island merchandise. Count the bills and keep it quiet.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_deal_02: {
+      file: "protag_deal_02",
+      speaker: "RICO",
+      subtitle: "Clean weight, clean cash. Pleasure doing business in Argon City.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_rampage: {
+      file: "protag_rampage_01",
+      speaker: "RICO",
+      subtitle: "You picked the wrong boulevard to start a war.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_rampage_01: {
+      file: "protag_rampage_01",
+      speaker: "RICO",
+      subtitle: "You picked the wrong boulevard to start a war.",
+      isDispatch: false,
+      category: "protag"
+    },
+    protag_rampage_02: {
+      file: "protag_rampage_02",
+      speaker: "RICO",
+      subtitle: "Lock and load. Let's clear out this turf once and for all.",
+      isDispatch: false,
+      category: "protag"
+    },
+    cartel_taunt: {
+      file: "cartel_taunt",
+      speaker: "CARTEL",
+      subtitle: "You stepped on Diaz turf! Light him up!",
+      isDispatch: false
+    },
+    dispatch_ocean_drive: {
+      file: "dispatch_ocean_drive",
+      speaker: "ACPD DISPATCH",
+      subtitle: "[10-31] All units: suspect tearing down Ocean Drive!",
+      isDispatch: true
+    },
+    dispatch_swat: {
+      file: "dispatch_swat",
+      speaker: "ACPD DISPATCH",
+      subtitle: "[CODE 3] Deploy ACPD Enforcers & roadblocks immediately!",
+      isDispatch: true
+    },
+    dispatch_boat: {
+      file: "dispatch_boat",
+      speaker: "ACPD DISPATCH",
+      subtitle: "[MARINE 1] Suspect watercraft high-speed in Argon Bay!",
+      isDispatch: true
+    },
+    dj_flash_intro: {
+      file: "dj_flash_intro",
+      speaker: "TONI (FLASH FM)",
+      subtitle: "\u266A You are locked into Flash FM \u2014 music for the 80s generation!",
+      isDispatch: false
+    },
+    dj_wave_intro: {
+      file: "dj_wave_intro",
+      speaker: "ADAM FIRST (WAVE 103)",
+      subtitle: "\u266A Wave 103 \u2014 where Argon City catches the new wave!",
+      isDispatch: false
+    },
+    // Ambient Pass-By Street Chatter (ped_chat_01..ped_chat_06 + alias ped_chat)
+    ped_chat: {
+      file: "ped_chat_01",
+      speaker: "WALL ST YUPPIE",
+      subtitle: "Buy synthetic, dump savings and loans! Look pal, I'm closing a million-dollar condo on my Motorola brick phone!",
+      isDispatch: false,
+      category: "ped_chat"
+    },
+    ped_chat_01: {
+      file: "ped_chat_01",
+      speaker: "WALL ST YUPPIE",
+      subtitle: "Buy synthetic, dump savings and loans! Look pal, I'm closing a million-dollar condo on my Motorola brick phone!",
+      isDispatch: false,
+      category: "ped_chat"
+    },
+    ped_chat_02: {
+      file: "ped_chat_02",
+      speaker: "MIAMI LOCAL",
+      subtitle: "Everyone who's anyone is heading to the Malibu Club tonight. If you're not wearing pastel linen, don't even bother!",
+      isDispatch: false,
+      category: "ped_chat"
+    },
+    ped_chat_03: {
+      file: "ped_chat_03",
+      speaker: "MIAMI LOCAL",
+      subtitle: "Two cafecitos and a crate of Cohibas, hermano. Best afternoon on Ocean Drive if the Metro Squad stays away.",
+      isDispatch: false,
+      category: "ped_chat"
+    },
+    ped_chat_04: {
+      file: "ped_chat_04",
+      speaker: "BEACH SKATER",
+      subtitle: "Fresh batteries in the Walkman and Flash FM on the dial\u2014nobody's ruining my Ocean Beach groove today!",
+      isDispatch: false,
+      category: "ped_chat"
+    },
+    ped_chat_05: {
+      file: "ped_chat_05",
+      speaker: "MIAMI LOCAL",
+      subtitle: "Another day in paradise... eighty-eight degrees in the shade and every tourist thinks they're on Argon Nights.",
+      isDispatch: false,
+      category: "ped_chat"
+    },
+    ped_chat_06: {
+      file: "ped_chat_06",
+      speaker: "WALL ST YUPPIE",
+      subtitle: "My husband parked his yacht at the Marina and bought two Italian sports cars before breakfast. Only in Argon City!",
+      isDispatch: false,
+      category: "ped_chat"
+    },
+    // Startled / Sidewalk Dodge (ped_panic_01..ped_panic_03 + alias ped_panic)
+    ped_panic: {
+      file: "ped_panic_01",
+      speaker: "BEACH SKATER",
+      subtitle: "Watch the sidewalk, maniac! You almost clipped my neon rollerblades!",
+      isDispatch: false,
+      category: "ped_panic"
+    },
+    ped_panic_01: {
+      file: "ped_panic_01",
+      speaker: "BEACH SKATER",
+      subtitle: "Watch the sidewalk, maniac! You almost clipped my neon rollerblades!",
+      isDispatch: false,
+      category: "ped_panic"
+    },
+    ped_panic_02: {
+      file: "ped_panic_02",
+      speaker: "MIAMI LOCAL",
+      subtitle: "Are you out of your mind?! This is an Art Deco promenade, not the Daytona Five Hundred!",
+      isDispatch: false,
+      category: "ped_panic"
+    },
+    ped_panic_03: {
+      file: "ped_panic_03",
+      speaker: "WALL ST YUPPIE",
+      subtitle: "Easy on the throttle, pal! Somebody call ACPD before he flattens the whole boulevard!",
+      isDispatch: false,
+      category: "ped_panic"
+    },
+    // Bumped / Carjacked / Insult (ped_insult_01..ped_insult_03 + alias ped_insult)
+    ped_insult: {
+      file: "ped_insult_01",
+      speaker: "WALL ST YUPPIE",
+      subtitle: "Hey! Watch the Italian linen suit, pal! Do you have any idea what dry cleaning costs on Ocean Beach?!",
+      isDispatch: false,
+      category: "ped_insult"
+    },
+    ped_insult_01: {
+      file: "ped_insult_01",
+      speaker: "WALL ST YUPPIE",
+      subtitle: "Hey! Watch the Italian linen suit, pal! Do you have any idea what dry cleaning costs on Ocean Beach?!",
+      isDispatch: false,
+      category: "ped_insult"
+    },
+    ped_insult_02: {
+      file: "ped_insult_02",
+      speaker: "MIAMI LOCAL",
+      subtitle: "Hey, watch the paint job, amigo! That's a classic V8 you're messing with!",
+      isDispatch: false,
+      category: "ped_insult"
+    },
+    ped_insult_03: {
+      file: "ped_insult_03",
+      speaker: "WALL ST YUPPIE",
+      subtitle: "He just yanked me right out of my leased convertible! My designer sunglasses are still on the dash!",
+      isDispatch: false,
+      category: "ped_insult"
+    }
+  };
+  var VOICE_CATEGORY_POOLS = {
+    protag_carjack: ["protag_carjack_01", "protag_carjack_02", "protag_carjack_03", "protag_carjack_04"],
+    protag_takedown: ["protag_takedown_01", "protag_takedown_02", "protag_takedown_03", "protag_takedown_04"],
+    protag_escape: ["protag_escape_01", "protag_escape_02"],
+    protag_deal: ["protag_deal_01", "protag_deal_02"],
+    protag_rampage: ["protag_rampage_01", "protag_rampage_02"],
+    ped_chat: ["ped_chat_01", "ped_chat_02", "ped_chat_03", "ped_chat_04", "ped_chat_05", "ped_chat_06"],
+    ped_panic: ["ped_panic_01", "ped_panic_02", "ped_panic_03"],
+    ped_insult: ["ped_insult_01", "ped_insult_02", "ped_insult_03"]
+  };
+
+  // src/ui/smartphone.js
   var COMMODITIES = [
     {
       id: "miami_snow",
@@ -40583,23 +42151,69 @@
       desc: "Main Runway & Hangar Terminal (x: -146, z: 128)"
     }
   ];
+  var SMARTPHONE_SVG_ICONS = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9.5 21v-7h5v7"/>',
+    briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3M3 12h18M10 12v2h4v-2"/>',
+    vault: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="4"/><path d="M12 8v4l3 2M6 6h.01M6 18h.01"/>',
+    bolt: '<path d="m13 2-8 12h7l-1 8 8-12h-7l1-8Z"/>',
+    mission: '<rect x="5" y="4" width="14" height="17" rx="1"/><path d="M9 4V2h6v2M8 9h8M8 13h8M8 17h5"/>',
+    message: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.1A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.6-1H3v-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6V3h4v.1A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.6 1h.1v4H21a1.7 1.7 0 0 0-1.6 1Z"/>',
+    call: '<path d="M6.6 3h3l1.5 5-2.2 1.3a15 15 0 0 0 5.8 5.8L16 13l5 1.5v3c0 1.9-1.6 3.5-3.5 3.3C10 20 4 14 3.2 6.5 3 4.6 4.6 3 6.6 3Z"/>',
+    map: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/>',
+    signal: '<path d="M4 18v2M8 14v6M12 10v10M16 6v14M20 2v18"/>',
+    battery: '<rect x="3" y="7" width="17" height="10" rx="1"/><path d="M20 10h2v4h-2M6 10h10v4H6z"/>',
+    back: '<path d="m15 18-6-6 6-6"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18"/>',
+    pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+    chevron: '<path d="m9 18 6-6-6-6"/>',
+    radio: '<path d="M4 8h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><circle cx="8" cy="14" r="2.5"/><circle cx="16" cy="14" r="2.5"/><path d="M4 8l14-5"/>',
+    play: '<polygon points="6,4 20,12 6,20" fill="currentColor" stroke="none"/>',
+    pause: '<rect x="6" y="4" width="4" height="16" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" fill="currentColor" stroke="none"/>',
+    prev: '<polygon points="19,20 9,12 19,4" fill="currentColor" stroke="none"/><line x1="5" y1="4" x2="5" y2="20" stroke="currentColor" stroke-width="2"/>',
+    next: '<polygon points="5,4 15,12 5,20" fill="currentColor" stroke="none"/><line x1="19" y1="4" x2="19" y2="20" stroke="currentColor" stroke-width="2"/>',
+    volume: '<polygon points="11,5 6,9 2,9 2,15 6,15 11,19" fill="currentColor" stroke="none"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>'
+  };
+  function renderPhoneIcon(name, size = 20, className = "icon") {
+    const path = SMARTPHONE_SVG_ICONS[name] || "";
+    return `<svg class="${className}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  }
   var MiniGamesAndEconomySystem = class {
     constructor(scene, world, combatSystem, vehicleSystem, callbacks = {}) {
       this.scene = scene;
       this.world = world;
       this.combatSystem = combatSystem;
       this.vehicleSystem = vehicleSystem;
+      this.audioEngine = callbacks.audioEngine || null;
       this.callbacks = {
         onCallout: callbacks.onCallout || null,
         onCashChange: callbacks.onCashChange || null,
         onPlaySFX: callbacks.onPlaySFX || null,
         onPlayVoice: callbacks.onPlayVoice || null,
-        onWaypointChange: callbacks.onWaypointChange || null
+        onWaypointChange: callbacks.onWaypointChange || null,
+        onNotification: callbacks.onNotification || null
+      };
+      this.currentScreen = "home";
+      this.phoneOpen = false;
+      this.notificationsOpen = false;
+      this.activeNotificationTab = "all";
+      this.liveDistrict = "OCEAN BEACH";
+      this.livePlayerX = 0;
+      this.livePlayerZ = 0;
+      this.stepperQty = 5;
+      this.selectedVaultComm = "miami_snow";
+      this.vaultQty = 10;
+      this.displaySettings = {
+        celShading: true,
+        scanlines: true,
+        masterVolume: 80,
+        musicVolume: 75,
+        sfxVolume: 85
       };
       this.briefcaseCap = 50;
       this.stashCap = 500;
       this.netProfit = 0;
-      this.unreadTipsCount = 59;
+      this.unreadTipsCount = 4;
       this.activeDistrict = "Ocean Beach";
       this.selectedDealerId = DEALERS[0].id;
       this.activePDATab = "tips";
@@ -40615,6 +42229,36 @@
       this.safehouseStash.miami_snow = 6;
       this.safehouseStash.gold_bullion = 2;
       this.safehouseStash.starfish_dust = 8;
+      this.notifications = [
+        {
+          id: 1,
+          type: "market",
+          title: "FIRE SALE: Miami Snow",
+          body: "Lance Croc at Washington Beach is dumping Miami Snow at $475/unit (-35% discount). Briefcase profit potential high!",
+          time: "2m ago"
+        },
+        {
+          id: 2,
+          type: "alert",
+          title: "ACPD Undercover Alert",
+          body: "ACPD Vice detectives have increased beach patrols. Maintain low heat or stash goods in Starfish Vault.",
+          time: "8m ago"
+        },
+        {
+          id: 3,
+          type: "info",
+          title: "Syndicate Pager: Rosenberg",
+          body: "Tommy, I need to see you at the office near Washington Beach. We have business to settle.",
+          time: "14m ago"
+        },
+        {
+          id: 4,
+          type: "system",
+          title: "ARGON OS // 2001 Online",
+          body: "System boot successful. FM radio receiver locked. GPS tracking active.",
+          time: "22m ago"
+        }
+      ];
       this.marketPrices = {};
       this.pagerMessages = [];
       this.marketCycleTimer = 0;
@@ -40651,9 +42295,6 @@
       this._injectStylesAndDOM();
       this._bindGlobalEvents();
     }
-    // ============================================================================
-    // MARKET PRICING & 1986 PAGER RUMORS
-    // ============================================================================
     _generateMarketCycle(seedOffset = 0) {
       this.marketCycleIndex = seedOffset;
       const dealersCount = DEALERS.length;
@@ -41167,7 +42808,8 @@
         const style = document.createElement("style");
         style.id = "vc-minigames-pda-styles";
         style.textContent = `
-        #vc-minigame-modal, #vc-pda-modal {
+        /* Mini-Games Modal Backdrop & Comic Frame */
+        #vc-minigame-modal {
           position: fixed;
           inset: 0;
           z-index: 9500;
@@ -41180,7 +42822,7 @@
           user-select: none;
           -webkit-user-select: none;
         }
-        #vc-minigame-modal.vc-open, #vc-pda-modal.vc-open {
+        #vc-minigame-modal.vc-open {
           display: flex;
         }
         .vc-comic-window {
@@ -41188,257 +42830,678 @@
           width: min(760px, 94vw);
           background: linear-gradient(165deg, #16082c 0%, #0b0418 65%, #1d0936 100%);
           border: 4px solid #00f6ff;
-          box-shadow:
-            0 0 0 4px #05020a,
-            8px 8px 0 0 #ff2a9d,
-            0 0 36px rgba(0, 246, 255, 0.45);
+          box-shadow: 0 0 0 4px #05020a, 8px 8px 0 0 #ff2a9d, 0 0 36px rgba(0, 246, 255, 0.45);
           border-radius: 6px;
           overflow: hidden;
           color: #ffffff;
         }
-        .vc-scanlines::after {
-          content: '';
-          position: absolute;
-          inset: 0;
-          pointer-events: none;
-          background: repeating-linear-gradient(
-            to bottom,
-            rgba(255, 255, 255, 0) 0px,
-            rgba(255, 255, 255, 0) 2px,
-            rgba(0, 0, 0, 0.24) 3px,
-            rgba(0, 0, 0, 0.24) 4px
-          );
-          z-index: 20;
-        }
         .vc-modal-header {
           display: flex;
-          align-items: center;
           justify-content: space-between;
+          align-items: center;
           padding: 12px 18px;
-          background: linear-gradient(90deg, #ff2a9d 0%, #9b00e8 55%, #00b8ff 100%);
-          border-bottom: 4px solid #05020a;
-          text-shadow: 2px 2px 0 #05020a;
+          background: linear-gradient(90deg, #ff2a9d 0%, #7928ca 50%, #00f6ff 100%);
+          border-bottom: 3px solid #05020a;
         }
         .vc-modal-title {
-          font-size: 24px;
-          letter-spacing: 1.5px;
+          font-size: 20px;
+          letter-spacing: 2px;
           text-transform: uppercase;
-          color: #ffe600;
+          color: #fff;
+          text-shadow: 2px 2px 0 #05020a;
         }
         .vc-modal-subtitle {
-          font-family: 'Courier New', monospace;
           font-size: 13px;
+          letter-spacing: 1px;
+          color: #ffe600;
           font-weight: 700;
-          color: #ffffff;
-          background: rgba(5, 2, 10, 0.65);
-          padding: 3px 9px;
-          border: 2px solid #ffe600;
-          border-radius: 3px;
         }
         .vc-modal-body {
-          padding: 16px 20px;
-          position: relative;
+          padding: 16px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          background: #090314;
         }
         #vc-minigame-canvas {
-          display: block;
-          width: 100%;
-          height: 360px;
-          background: #0d061a;
-          border: 3px solid #ffe600;
-          box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.85);
-          cursor: pointer;
+          width: min(700px, 90vw);
+          height: auto;
+          aspect-ratio: 700 / 360;
+          background: #04010a;
+          border: 3px solid #ff2a9d;
+          box-shadow: inset 0 0 20px rgba(0, 246, 255, 0.25);
+          cursor: crosshair;
           touch-action: none;
         }
         .vc-minigame-footer {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
           margin-top: 12px;
-          font-family: 'Courier New', monospace;
+          width: min(700px, 90vw);
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
           font-size: 13px;
         }
         .vc-btn {
           font-family: 'Impact', 'Arial Black', sans-serif;
-          font-size: 15px;
-          letter-spacing: 1px;
-          text-transform: uppercase;
-          padding: 7px 14px;
-          border: 3px solid #05020a;
-          background: #ffe600;
-          color: #05020a;
-          box-shadow: 3px 3px 0 #ff2a9d;
+          font-size: 14px;
+          letter-spacing: 1.5px;
+          padding: 8px 16px;
+          border: 2px solid #05020a;
           cursor: pointer;
-          transition: transform 0.08s ease;
-        }
-        .vc-btn:hover {
-          transform: translate(-1px, -1px);
-          background: #00f6ff;
+          text-transform: uppercase;
+          transition: transform 0.08s ease, filter 0.1s ease;
+          box-shadow: 3px 3px 0 #05020a;
         }
         .vc-btn:active {
           transform: translate(2px, 2px);
+          box-shadow: 1px 1px 0 #05020a;
         }
-        .vc-btn-pink {
-          background: #ff2a9d;
-          color: #ffffff;
-          box-shadow: 3px 3px 0 #00f6ff;
-        }
-        .vc-btn-green {
-          background: #39ff14;
-          color: #05020a;
-          box-shadow: 3px 3px 0 #05020a;
-        }
-        .vc-btn-cyan {
-          background: #00f6ff;
-          color: #05020a;
-          box-shadow: 3px 3px 0 #ff2a9d;
-        }
+        .vc-btn-pink { background: #ff2a9d; color: #fff; }
+        .vc-btn-cyan { background: #00f6ff; color: #05020a; }
+        .vc-btn-green { background: #39ff14; color: #05020a; }
 
-        /* 1986 PAGER / PDA STYLES */
-        .vc-pda-tabs {
-          display: flex;
-          gap: 8px;
-          padding: 10px 18px;
-          background: #090314;
-          border-bottom: 3px solid #00f6ff;
-          flex-wrap: wrap;
-        }
-        .vc-pda-tab {
-          flex: 1;
-          min-width: 135px;
-          text-align: center;
-          padding: 8px 10px;
-          font-size: 15px;
-          letter-spacing: 1px;
-          background: #1a0b33;
-          color: #b8c7e0;
-          border: 2px solid #3c1e6e;
-          cursor: pointer;
-          text-transform: uppercase;
-        }
-        .vc-pda-tab.active {
-          background: #ffe600;
-          color: #05020a;
-          border-color: #05020a;
-          box-shadow: 3px 3px 0 #ff2a9d;
-        }
-        .vc-pda-stats-bar {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 8px;
-          padding: 8px 18px;
-          background: #120624;
-          border-bottom: 2px solid rgba(0, 246, 255, 0.35);
-          font-family: 'Courier New', monospace;
-          font-size: 13px;
-          font-weight: 700;
-        }
-        .vc-pda-panel {
-          padding: 14px 18px;
-          max-height: 410px;
-          overflow-y: auto;
-          font-family: 'Courier New', monospace;
-        }
-        .vc-pager-card {
-          background: rgba(18, 9, 38, 0.92);
-          border: 2px solid #00f6ff;
-          border-left: 8px solid #ff2a9d;
-          padding: 10px 14px;
-          margin-bottom: 10px;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 12px;
-        }
-        .vc-market-table {
-          width: 100%;
-          border-collapse: collapse;
-          font-size: 13px;
-        }
-        .vc-market-table th {
-          text-align: left;
-          padding: 7px 8px;
-          background: #230c45;
-          color: #ffe600;
-          border-bottom: 2px solid #00f6ff;
-          font-family: 'Impact', sans-serif;
-          letter-spacing: 0.8px;
-          font-weight: normal;
-        }
-        .vc-market-table td {
-          padding: 8px;
-          border-bottom: 1px solid rgba(0, 246, 255, 0.22);
-          vertical-align: middle;
-        }
-        .vc-badge {
-          display: inline-block;
-          padding: 2px 6px;
-          font-size: 11px;
-          font-weight: 800;
-          border-radius: 3px;
-          color: #05020a;
-          background: #00f6ff;
-        }
-
-        /* CONTEXTUAL PROXIMITY BANNER & RAMPAGE / COMBO OVERLAY */
+        /* Proximity Prompts & Overlays */
         #vc-economy-prompt {
           position: fixed;
-          bottom: 94px;
+          bottom: 110px;
           left: 50%;
           transform: translateX(-50%);
-          z-index: 8200;
+          z-index: 8000;
           display: none;
-          align-items: center;
-          gap: 12px;
-          padding: 9px 18px;
-          background: rgba(11, 4, 24, 0.92);
+          padding: 10px 20px;
+          background: rgba(8, 2, 20, 0.92);
           border: 3px solid #ffe600;
-          box-shadow: 0 0 0 3px #05020a, 5px 5px 0 #ff2a9d;
+          box-shadow: 0 0 0 2px #05020a, 4px 4px 0 #ff2a9d, 0 0 20px rgba(255, 230, 0, 0.4);
           color: #ffffff;
           font-family: 'Impact', 'Arial Black', sans-serif;
-          font-size: 18px;
-          letter-spacing: 1px;
+          font-size: 16px;
+          letter-spacing: 1.5px;
+          text-transform: uppercase;
           pointer-events: auto;
           cursor: pointer;
         }
         #vc-rampage-banner {
           position: fixed;
-          top: 82px;
+          top: 85px;
           left: 50%;
           transform: translateX(-50%);
-          z-index: 8100;
+          z-index: 8500;
           display: none;
-          flex-direction: column;
-          align-items: center;
-          min-width: 340px;
-          padding: 8px 20px;
-          background: linear-gradient(180deg, rgba(28, 4, 42, 0.94), rgba(10, 2, 18, 0.94));
-          border: 3px solid #ff006e;
-          box-shadow: 0 0 0 3px #05020a, 5px 5px 0 #ffe600;
-          font-family: 'Impact', 'Arial Black', sans-serif;
+          padding: 8px 22px;
+          background: rgba(255, 0, 110, 0.95);
+          border: 3px solid #ffffff;
+          box-shadow: 0 0 24px rgba(255, 0, 110, 0.7);
           color: #ffffff;
-          pointer-events: none;
+          font-family: 'Impact', 'Arial Black', sans-serif;
+          font-size: 18px;
+          letter-spacing: 2px;
+          text-transform: uppercase;
+          text-align: center;
         }
         #vc-combo-popup {
           position: fixed;
-          top: 235px;
-          right: 24px;
-          z-index: 8150;
+          top: 140px;
+          left: 50%;
+          transform: translateX(-50%);
+          z-index: 8500;
           display: none;
-          padding: 7px 14px;
-          background: #ffe600;
+          padding: 6px 18px;
+          background: rgba(0, 246, 255, 0.95);
+          border: 2px solid #05020a;
+          box-shadow: 0 0 20px rgba(0, 246, 255, 0.6);
           color: #05020a;
-          border: 3px solid #05020a;
-          box-shadow: 5px 5px 0 #ff006e;
           font-family: 'Impact', 'Arial Black', sans-serif;
-          font-size: 22px;
-          letter-spacing: 1.2px;
-          transform: rotate(-3deg);
-          pointer-events: none;
-          text-shadow: none;
+          font-size: 17px;
+          letter-spacing: 1.5px;
+          text-transform: uppercase;
+          font-weight: 900;
         }
+
+        /* ==========================================================================
+           CYBERCELL 2001 RETRO SMARTPHONE UI MODAL & COMPONENTS
+           ========================================================================== */
+        #vc-smartphone-modal {
+          position: fixed;
+          inset: 0;
+          z-index: 9500;
+          display: none;
+          align-items: center;
+          justify-content: center;
+          background: radial-gradient(circle at center, rgba(3, 6, 9, 0.84) 0%, rgba(1, 3, 5, 0.95) 100%);
+          backdrop-filter: blur(5px);
+          font-family: 'Chakra Petch', 'Space Mono', monospace, sans-serif;
+          user-select: none;
+          -webkit-user-select: none;
+          box-sizing: border-box;
+          --cyan: #00e5ff;
+          --pink: #ff006e;
+          --gold: #ffd60a;
+          --green: #38f28c;
+          --ink: #06090d;
+          --panel: #0b1118;
+          --raised: #111a24;
+          --line: #203041;
+          --muted: #71808f;
+          --white: #f4f7f5;
+          --font-mono: 'Space Mono', monospace;
+        }
+        #vc-smartphone-modal * { box-sizing: border-box; }
+        #vc-smartphone-modal.vc-open {
+          display: flex;
+        }
+        .vc-phone-backdrop {
+          position: absolute;
+          inset: 0;
+          z-index: 0;
+        }
+        .device-wrap {
+          z-index: 1;
+          position: relative;
+          filter: drop-shadow(0 30px 60px #000);
+          max-height: 96vh;
+        }
+        .device {
+          position: relative;
+          width: 388px;
+          max-width: 95vw;
+          height: 720px;
+          max-height: 92vh;
+          padding: 16px 22px 20px;
+          border: 1px solid #4a5661;
+          border-radius: 46px 46px 58px 58px;
+          background: linear-gradient(145deg, #303a43, #10161c 30%, #222c34 65%, #080c0f);
+          box-shadow: inset 0 0 0 2px #080a0c, inset 0 0 0 5px #313d46, inset 6px 0 12px rgba(68, 80, 90, 0.35), 0 0 0 2px #030405;
+          display: flex;
+          flex-direction: column;
+        }
+        .device:before, .device:after {
+          content: '';
+          position: absolute;
+          top: 155px;
+          width: 5px;
+          height: 85px;
+          background: #131a20;
+          border: 1px solid #56616a;
+        }
+        .device:before { left: -6px; border-radius: 4px 0 0 4px; }
+        .device:after { right: -6px; border-radius: 0 4px 4px 0; }
+        .antenna {
+          position: absolute;
+          z-index: -1;
+          top: -38px;
+          right: 48px;
+          width: 28px;
+          height: 70px;
+          border: 2px solid #47535c;
+          border-radius: 8px 8px 4px 4px;
+          background: repeating-linear-gradient(0deg, #0a0e12 0 5px, #303942 6px 8px);
+        }
+        .speaker {
+          height: 14px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+        }
+        .speaker i {
+          width: 22px;
+          height: 3px;
+          border-radius: 3px;
+          background: #080b0e;
+          box-shadow: 0 1px #56616a;
+        }
+        .brand {
+          height: 28px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          color: #d7dde0;
+          padding: 0 4px;
+        }
+        .brand span {
+          font-weight: 700;
+          letter-spacing: .18em;
+          font-size: 13px;
+        }
+        .brand small {
+          font: 7px var(--font-mono);
+          letter-spacing: .1em;
+          color: #83909a;
+        }
+        .display {
+          position: relative;
+          flex: 1;
+          height: 575px;
+          max-height: calc(92vh - 95px);
+          overflow: hidden;
+          border: 2px solid #020305;
+          border-radius: 12px;
+          background: var(--ink);
+          box-shadow: 0 0 0 4px #10161b, 0 0 0 5px #44505a, inset 0 0 35px rgba(0, 229, 255, 0.05);
+          color: var(--white);
+        }
+        .display:after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          border-radius: 10px;
+          box-shadow: inset 0 0 18px #000;
+          z-index: 15;
+        }
+        .statusbar {
+          width: 100%;
+          height: 30px;
+          display: grid;
+          grid-template-columns: 1fr auto 1fr;
+          align-items: center;
+          padding: 0 11px;
+          border: 0;
+          border-bottom: 1px solid var(--line);
+          background: #080e14;
+          color: var(--cyan);
+          text-align: left;
+          font: 8px var(--font-mono);
+          letter-spacing: .12em;
+          cursor: pointer;
+        }
+        .statusbar.open {
+          background: #111a24;
+          border-bottom-color: var(--cyan);
+        }
+        .statusbar .network {
+          color: var(--muted);
+          font-weight: 700;
+        }
+        .status-icons {
+          display: flex;
+          justify-content: flex-end;
+          align-items: center;
+          gap: 7px;
+        }
+        .status-icons i {
+          width: 5px;
+          height: 5px;
+          border-radius: 50%;
+          background: var(--pink);
+          box-shadow: 0 0 7px var(--pink);
+          animation: pulse-pink 1.5s infinite;
+        }
+        @keyframes pulse-pink {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.3; }
+        }
+        .screen {
+          height: calc(100% - 30px);
+          overflow: hidden;
+          position: relative;
+        }
+        .app-header {
+          height: 46px;
+          padding: 0 11px;
+          display: grid;
+          grid-template-columns: 42px 1fr 42px;
+          align-items: center;
+          border-bottom: 1px solid var(--line);
+          background: #070c12;
+        }
+        .app-header strong {
+          text-align: center;
+          font: 700 12px var(--font-mono);
+          letter-spacing: .12em;
+          color: var(--white);
+        }
+        .icon-button {
+          width: 38px;
+          height: 38px;
+          display: grid;
+          place-items: center;
+          border: 0;
+          background: transparent;
+          color: var(--cyan);
+          cursor: pointer;
+          border-radius: 4px;
+        }
+        .icon-button:hover {
+          background: var(--raised);
+        }
+        .header-mark {
+          color: var(--cyan);
+          font: 700 9px var(--font-mono);
+          padding-left: 6px;
+        }
+        .header-spacer { width: 38px; }
+        .scroll {
+          height: calc(100% - 46px);
+          overflow-y: auto;
+          padding: 12px 13px 74px;
+          scrollbar-width: thin;
+          scrollbar-color: var(--cyan) var(--ink);
+        }
+        .home-screen .app-header { height: 42px; }
+        .home-location {
+          height: 36px;
+          padding: 0 14px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          color: var(--cyan);
+          border-bottom: 1px solid var(--line);
+          font: 7px var(--font-mono);
+          letter-spacing: .13em;
+          background: #070e16;
+        }
+        .home-location b { color: var(--muted); font-weight: 400; }
+        .eyebrow { display: block; color: var(--cyan); font: 7px var(--font-mono); letter-spacing: .13em; margin-bottom: 6px; }
+        .app-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          padding: 16px 8px 12px;
+          gap: 16px 8px;
+        }
+        .app-tile {
+          position: relative;
+          min-width: 0;
+          padding: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          align-items: center;
+          border: 0;
+          background: transparent;
+          cursor: pointer;
+          transition: .15s ease;
+          color: inherit;
+        }
+        .app-tile:hover { transform: translateY(-2px); }
+        .app-tile:hover .app-icon { background: #132530; box-shadow: 0 0 16px rgba(0, 229, 255, 0.25); }
+        .app-tile:active { opacity: 0.8; }
+        .app-icon {
+          position: relative;
+          width: 56px;
+          height: 56px;
+          display: grid;
+          place-items: center;
+          color: var(--cyan);
+          border: 1px solid currentColor;
+          background: rgba(0, 229, 255, 0.06);
+          transition: .15s ease;
+          border-radius: 6px;
+        }
+        .app-icon.rampage, .app-icon.messages { color: var(--pink); background: rgba(255, 0, 110, 0.06); }
+        .app-icon.missions { color: var(--gold); background: rgba(255, 214, 10, 0.06); }
+        .app-icon.settings { color: var(--muted); background: rgba(113, 128, 143, 0.06); }
+        .app-icon.radio { color: #00f0ff; background: rgba(0, 240, 255, 0.08); }
+        .app-icon.location { color: #38f28c; background: rgba(56, 242, 140, 0.08); }
+        .app-icon.call { color: #ff9f1c; background: rgba(255, 159, 28, 0.08); }
+        .app-icon b {
+          position: absolute;
+          top: -6px;
+          right: -6px;
+          width: 17px;
+          height: 17px;
+          display: grid;
+          place-items: center;
+          background: var(--pink);
+          color: white;
+          font: 7px var(--font-mono);
+          border-radius: 50%;
+        }
+        .app-tile > strong {
+          display: block;
+          width: 100%;
+          overflow: hidden;
+          text-align: center;
+          text-overflow: ellipsis;
+          text-transform: uppercase;
+          font: 700 8px var(--font-mono);
+          white-space: nowrap;
+          color: var(--white);
+        }
+        .app-tile > small {
+          display: block;
+          width: 100%;
+          text-align: center;
+          font: 6px var(--font-mono);
+          color: var(--muted);
+        }
+        .ticker {
+          margin: 6px 9px 0;
+          min-height: 28px;
+          padding: 0 10px;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          border: 1px solid var(--line);
+          font: 7px var(--font-mono);
+          background: #070c12;
+        }
+        .ticker span { color: var(--muted); }
+        .ticker b { flex: 1; color: var(--white); }
+        .ticker em { color: var(--green); font-style: normal; }
+        .bottom-nav {
+          position: absolute;
+          z-index: 10;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          height: 56px;
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          border-top: 1px solid var(--line);
+          background: #080e14;
+        }
+        .bottom-nav button {
+          position: relative;
+          border: 0;
+          background: transparent;
+          color: var(--muted);
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          transition: .15s ease;
+        }
+        .bottom-nav button .icon { width: 20px; height: 20px; padding: 2px; }
+        .bottom-nav button span { font: 7px var(--font-mono); letter-spacing: .08em; }
+        .bottom-nav button.active { color: var(--cyan); background: rgba(0, 229, 255, 0.06); }
+        .bottom-nav button.active .icon { filter: drop-shadow(0 0 5px rgba(0, 229, 255, 0.6)); }
+        .bottom-nav button:hover { color: var(--cyan); }
+        .hardware-row {
+          height: 40px;
+          display: grid;
+          grid-template-columns: 1fr 52px 1fr;
+          align-items: end;
+          justify-items: center;
+          padding-top: 6px;
+        }
+        .hardware-row > span { width: 62px; height: 4px; border-radius: 4px; background: #080b0e; box-shadow: 0 1px #47535c; }
+        .hardware-row button {
+          width: 44px;
+          height: 30px;
+          border: 1px solid #66727b;
+          border-radius: 0 0 16px 16px;
+          background: linear-gradient(#252e35, #0b1014);
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .hardware-row button i {
+          display: inline-block;
+          width: 8px;
+          height: 8px;
+          border: 1px solid var(--cyan);
+          transform: rotate(45deg);
+        }
+        .hint {
+          margin: 10px 0 0;
+          text-align: center;
+          color: #6a7882;
+          font: 7px var(--font-mono);
+          letter-spacing: .15em;
+        }
+        .inventory-strip {
+          height: 42px;
+          padding: 0 12px;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          border-bottom: 1px solid var(--line);
+          background: #070d14;
+        }
+        .inventory-strip span { display: flex; align-items: center; justify-content: space-between; padding-right: 10px; }
+        .inventory-strip span + span { padding-left: 10px; border-left: 1px solid var(--line); }
+        .inventory-strip small { color: var(--muted); font: 6px var(--font-mono); letter-spacing: .1em; }
+        .inventory-strip b { color: var(--cyan); font: 9px var(--font-mono); }
+        .card { padding: 12px; margin-top: 10px; border: 1px solid var(--line); background: var(--panel); border-radius: 4px; }
+        .card.featured { border-color: var(--cyan); box-shadow: inset 3px 0 var(--cyan); }
+        .card-title { display: flex; justify-content: space-between; align-items: center; }
+        .card-title small, .challenge-top small, .mission-copy small { color: var(--pink); font: 7px var(--font-mono); letter-spacing: .12em; font-weight: 700; }
+        .card h2 { margin: 3px 0; font-size: 15px; line-height: 1.1; text-transform: uppercase; color: var(--white); font-weight: 700; }
+        .price { color: var(--cyan); font: 700 16px var(--font-mono); }
+        .sparkline { position: relative; height: 36px; margin: 6px 0; }
+        .sparkline svg { width: 100%; height: 100%; overflow: visible; }
+        .sparkline path { fill: none; stroke: var(--cyan); stroke-width: 2; vector-effect: non-scaling-stroke; }
+        .sparkline .fill { stroke: none; fill: rgba(0, 229, 255, 0.08); }
+        .sparkline em { position: absolute; top: 0; right: 0; color: var(--green); font: 7px var(--font-mono); font-style: normal; }
+        .own { display: flex; justify-content: space-between; color: var(--muted); font: 7px var(--font-mono); margin: 6px 0; }
+        .own b { color: var(--white); }
+        .stepper { height: 34px; margin: 8px 0; display: grid; grid-template-columns: 34px 1fr 34px; align-items: center; text-align: center; border: 1px solid var(--line); background: #080d14; border-radius: 4px; }
+        .stepper button { height: 100%; border: 0; background: var(--raised); color: var(--cyan); font-size: 18px; cursor: pointer; }
+        .stepper button:hover { background: #1a2736; }
+        .stepper b { font: 10px var(--font-mono); color: var(--white); }
+        .actions { display: flex; gap: 6px; margin-top: 8px; }
+        .button { min-height: 34px; padding: 0 10px; display: inline-flex; gap: 5px; justify-content: center; align-items: center; border: 1px solid var(--line); background: var(--raised); color: var(--muted); font: 700 8px var(--font-mono); letter-spacing: .08em; cursor: pointer; transition: .12s; border-radius: 3px; }
+        .button:hover { filter: brightness(1.25); }
+        .button.primary { flex: 1; border-color: var(--cyan); color: var(--ink); background: var(--cyan); font-weight: 700; }
+        .button.danger { border-color: var(--pink); color: var(--pink); background: rgba(255, 0, 110, 0.08); }
+        .button.wide { width: 100%; min-height: 38px; }
+        .section-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .section-heading b { display: block; margin-top: 3px; font: 700 11px var(--font-mono); color: var(--white); }
+        .secure { padding: 4px 6px; color: var(--green); border: 1px solid var(--green); font: 6px var(--font-mono); }
+        .capacity { display: grid; grid-template-columns: 1fr 60px 1fr; gap: 7px; align-items: center; margin-bottom: 14px; font: 6px var(--font-mono); color: var(--muted); }
+        .capacity span:last-child { text-align: right; }
+        .capacity b { display: block; color: white; margin-top: 2px; font-size: 9px; }
+        .capacity i { height: 4px; background: var(--line); display: block; border-radius: 2px; }
+        .capacity u { display: block; height: 100%; background: var(--cyan); border-radius: 2px; }
+        .transfer-grid { display: grid; grid-template-columns: 1fr 24px 1fr; gap: 6px; }
+        .transfer-grid > div > small { display: block; margin-bottom: 6px; color: var(--muted); font: 7px var(--font-mono); }
+        .item { width: 100%; min-height: 68px; padding: 8px; display: flex; flex-direction: column; text-align: left; justify-content: space-between; border: 1px solid var(--line); background: var(--panel); cursor: pointer; border-radius: 4px; color: inherit; }
+        .item + .item { margin-top: 6px; }
+        .item.active { color: var(--cyan); border-color: var(--cyan); box-shadow: inset 2px 0 var(--cyan); background: #0c1622; }
+        .item span { font-size: 9px; text-transform: uppercase; font-weight: 700; }
+        .item small { display: block; color: var(--muted); font: 6px var(--font-mono); margin-top: 4px; }
+        .item > b { color: var(--white); font: 8px var(--font-mono); }
+        .transfer-arrows { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--cyan); font: 12px var(--font-mono); gap: 8px; }
+        .move-summary { margin: 12px 0 8px; padding: 8px 10px; display: flex; justify-content: space-between; border: 1px solid var(--line); background: #080e14; border-radius: 4px; }
+        .move-summary b { display: block; margin-top: 2px; font: 8px var(--font-mono); color: var(--white); }
+        .challenge-top { display: flex; gap: 10px; align-items: flex-start; }
+        .challenge-top .number { color: var(--cyan); font: 20px var(--font-mono); font-weight: 700; line-height: 1; }
+        .challenge-top h2 { font-size: 15px; margin: 0; color: var(--white); }
+        .metric { margin-top: 12px; display: flex; justify-content: space-between; color: var(--muted); font: 7px var(--font-mono); }
+        .metric b { color: white; }
+        .progress { height: 4px; margin-top: 6px; background: var(--line); border-radius: 2px; overflow: hidden; }
+        .progress i { display: block; height: 100%; background: var(--pink); box-shadow: 0 0 8px var(--pink); }
+        .reward { margin-top: 10px; display: flex; justify-content: space-between; font: 7px var(--font-mono); color: var(--muted); }
+        .reward b { color: var(--gold); font-size: 11px; }
+        .mission-hero { margin-top: 8px; border: 1px solid var(--line); background: var(--panel); border-radius: 4px; overflow: hidden; }
+        .mission-map { position: relative; height: 95px; overflow: hidden; background: #111c24; background-image: linear-gradient(34deg, transparent 48%, #223441 49% 52%, transparent 53%), linear-gradient(-22deg, transparent 48%, #223441 49% 52%, transparent 53%); }
+        .road { position: absolute; background: #314858; }
+        .road.r1 { width: 150%; height: 12px; left: -20px; top: 40px; transform: rotate(-11deg); }
+        .road.r2 { width: 12px; height: 150%; left: 65%; top: -20px; transform: rotate(20deg); }
+        .map-pin { position: absolute; left: 56%; top: 32%; width: 18px; height: 18px; border: 1px solid var(--pink); transform: rotate(45deg); background: rgba(255, 0, 110, 0.2); }
+        .map-pin span { display: block; width: 6px; height: 6px; margin: 5px; background: var(--pink); }
+        .distance { position: absolute; right: 6px; bottom: 6px; padding: 3px 5px; background: var(--ink); color: var(--cyan); font: 7px var(--font-mono); border-radius: 2px; }
+        .mission-copy, .objectives, .mission-reward { padding: 10px; border-top: 1px solid var(--line); }
+        .mission-copy p { margin: 4px 0 0; color: var(--muted); font: 7px var(--font-mono); }
+        .objectives > small { display: block; margin-bottom: 6px; color: var(--muted); font: 6px var(--font-mono); }
+        .objectives span { display: flex; gap: 8px; padding: 4px 0; color: var(--muted); font: 7px var(--font-mono); }
+        .objectives span b { color: white; font-weight: 400; }
+        .objectives .done, .objectives .done b { color: var(--green); text-decoration: line-through; }
+        .mission-reward { display: flex; gap: 30px; }
+        .mission-reward b { display: block; margin-top: 2px; color: var(--gold); font: 10px var(--font-mono); }
+        .mission-hero > .actions { padding: 0 10px 10px; }
+        .notification-shade { position: absolute; z-index: 20; top: 30px; left: 0; right: 0; bottom: 0; padding: 6px 12px 20px; overflow: hidden; background: linear-gradient(180deg, #101923 0%, #080d12 65%, #05080b 100%); animation: shade-down .2s ease-out; }
+        @keyframes shade-down { from { transform: translateY(-100%); opacity: .5; } to { transform: translateY(0); opacity: 1; } }
+        .shade-handle { width: 44px; height: 5px; margin: 0 auto 8px; border-radius: 3px; background: var(--muted); opacity: .6; cursor: pointer; transition: opacity .15s, background .15s, transform .15s; }
+        .shade-handle:hover { opacity: 1; background: var(--cyan); transform: scaleY(1.3); }
+        .shade-heading { height: 40px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+        .shade-heading small { display: block; color: var(--cyan); font: 6px var(--font-mono); letter-spacing: .12em; }
+        .shade-heading b { display: block; margin-top: 2px; font-size: 15px; text-transform: uppercase; color: var(--white); }
+        .quick-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
+        .quick-controls button { height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--line); border-radius: 4px; background: var(--raised); color: var(--cyan); cursor: pointer; }
+        .quick-controls button:hover { background: #162432; }
+        .quick-controls button span { color: var(--muted); font: 6px var(--font-mono); letter-spacing: .08em; }
+        .message-tabs { height: 34px; display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 4px; overflow: hidden; background: #05090d; margin: 6px 0; }
+        .message-tabs button { border: 0; background: transparent; color: var(--muted); font: 7px var(--font-mono); cursor: pointer; transition: .15s; }
+        .message-tabs button.active { color: var(--cyan); background: var(--raised); }
+        .shade-messages { height: calc(100% - 150px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--cyan) transparent; padding-right: 4px; }
+        .message-card { position: relative; padding: 10px; margin-bottom: 8px; border: 1px solid var(--line); background: #131c25; border-radius: 4px; }
+        .message-card.alert { border-left: 3px solid var(--pink); }
+        .message-card.market { border-left: 3px solid var(--green); }
+        .message-card.info { border-left: 3px solid var(--cyan); }
+        .message-card.system { border-left: 3px solid var(--gold); }
+        .message-meta { display: flex; justify-content: space-between; color: var(--muted); font: 6px var(--font-mono); }
+        .message-card.alert .message-meta span { color: var(--pink); }
+        .message-card h2 { margin: 6px 0 4px; font-size: 13px; color: var(--white); }
+        .message-card p { margin: 4px 0 6px; color: #9aa7b1; font: 7px/1.5 var(--font-mono); }
+        .settings section { margin-bottom: 14px; }
+        .settings-title { height: 28px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+        .settings-title span { color: var(--cyan); font: 7px var(--font-mono); }
+        .settings-title b { font: 8px var(--font-mono); color: var(--white); }
+        .range { display: block; padding: 8px 0 4px; }
+        .range > span { display: flex; justify-content: space-between; font: 7px var(--font-mono); }
+        .range span b { color: var(--cyan); }
+        .range input { width: 100%; height: 20px; margin: 3px 0 0; accent-color: var(--cyan); cursor: pointer; }
+        .setting-row { width: 100%; min-height: 42px; padding: 0; display: flex; justify-content: space-between; align-items: center; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: transparent; cursor: pointer; color: inherit; }
+        .setting-row b { display: block; margin-top: 2px; font: 8px var(--font-mono); color: var(--white); }
+        .setting-row small { color: var(--muted); font: 6px var(--font-mono); }
+        .toggle { width: 38px; height: 20px; padding: 2px; border: 1px solid var(--line); background: var(--raised); cursor: pointer; border-radius: 10px; position: relative; }
+        .toggle i { display: block; width: 14px; height: 14px; background: var(--muted); transition: .15s; border-radius: 50%; }
+        .toggle.on { border-color: var(--cyan); background: #072630; }
+        .toggle.on i { transform: translateX(18px); background: var(--cyan); }
+        .simple-content { height: calc(100% - 46px); padding: 36px 18px; text-align: center; background: radial-gradient(circle at 50% 30%, #10232c, transparent 40%); box-sizing: border-box; }
+        .simple-icon { width: 64px; height: 64px; margin: 0 auto 14px; display: grid; place-items: center; color: var(--cyan); border: 1px solid var(--cyan); transform: rotate(45deg); border-radius: 4px; }
+        .simple-icon .icon { transform: rotate(-45deg); }
+        .simple-content h2 { margin-top: 8px; font-size: 20px; color: var(--white); }
+        .simple-content p { color: var(--muted); font: 8px/1.6 var(--font-mono); max-width: 240px; margin: 6px auto; }
+        .simple-content .button { margin-top: 16px; min-width: 130px; }
+        /* FM Radio App Specific Styles */
+        .radio-hero { padding: 14px; border: 1px solid var(--cyan); background: linear-gradient(135deg, #091a24 0%, #060b10 100%); border-radius: 6px; box-shadow: inset 0 0 20px rgba(0, 229, 255, 0.08); margin-bottom: 12px; }
+        .radio-meta { display: flex; justify-content: space-between; align-items: center; }
+        .radio-meta small { color: var(--cyan); font: 7px var(--font-mono); letter-spacing: .15em; }
+        .on-air { padding: 3px 6px; border-radius: 2px; font: 700 6px var(--font-mono); }
+        .on-air.live { background: rgba(56, 242, 140, 0.15); color: var(--green); border: 1px solid var(--green); }
+        .on-air.off { background: rgba(255, 0, 110, 0.15); color: var(--pink); border: 1px solid var(--pink); }
+        .radio-title { font-size: 22px; font-weight: 700; color: var(--white); margin: 6px 0 2px; }
+        .radio-genre { color: var(--muted); font: 7px var(--font-mono); }
+        .radio-eq { display: flex; align-items: flex-end; justify-content: space-between; height: 32px; gap: 3px; margin: 12px 0 6px; padding: 4px 6px; background: rgba(0, 0, 0, 0.3); border-radius: 4px; }
+        .radio-eq-bar { flex: 1; background: var(--cyan); border-radius: 1px; min-height: 4px; }
+        .radio-eq.playing .radio-eq-bar { animation: eq-pulse 0.6s infinite ease-in-out alternate; }
+        .radio-eq.playing .radio-eq-bar:nth-child(2n) { animation-duration: 0.45s; }
+        .radio-eq.playing .radio-eq-bar:nth-child(3n) { animation-duration: 0.75s; }
+        .radio-eq.playing .radio-eq-bar:nth-child(4n) { animation-duration: 0.55s; }
+        @keyframes eq-pulse { 0% { height: 15%; } 100% { height: 95%; } }
+        .radio-controls { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 10px 0; }
+        .radio-ctrl-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--raised); color: var(--white); display: grid; place-items: center; cursor: pointer; }
+        .radio-ctrl-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+        .radio-ctrl-btn.play { width: 52px; height: 52px; border-color: var(--cyan); background: var(--cyan); color: var(--ink); box-shadow: 0 0 12px rgba(0, 229, 255, 0.4); }
+        .radio-station-card { padding: 10px 12px; margin-bottom: 6px; border: 1px solid var(--line); background: var(--panel); border-radius: 4px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: .12s; color: inherit; }
+        .radio-station-card:hover { border-color: #31485c; }
+        .radio-station-card.active { border-color: var(--cyan); background: #0c1822; box-shadow: inset 3px 0 var(--cyan); }
+        .radio-station-card strong { display: block; font-size: 11px; color: var(--white); }
+        .radio-station-card small { color: var(--muted); font: 7px var(--font-mono); }
+        .radio-station-card .freq { color: var(--cyan); font: 700 9px var(--font-mono); }
+        /* Live Location App Specific Styles */
+        .loc-hero { padding: 16px; border: 1px solid var(--green); background: linear-gradient(145deg, #071815 0%, #050b09 100%); border-radius: 6px; margin-bottom: 12px; }
+        .loc-district-name { font-size: 24px; font-weight: 700; color: var(--green); letter-spacing: .08em; text-transform: uppercase; margin: 4px 0; }
+        .loc-coords { color: var(--white); font: 700 11px var(--font-mono); margin: 4px 0; }
+        .loc-turf { color: var(--muted); font: 7px var(--font-mono); }
+        .poi-card { padding: 10px; margin-bottom: 6px; border: 1px solid var(--line); background: var(--panel); border-radius: 4px; display: flex; justify-content: space-between; align-items: center; }
+        .poi-card b { display: block; font-size: 10px; color: var(--white); }
+        .poi-card small { color: var(--muted); font: 7px var(--font-mono); }
       `;
         document.head.appendChild(style);
       }
@@ -41447,7 +43510,7 @@
         mgModal = document.createElement("div");
         mgModal.id = "vc-minigame-modal";
         mgModal.innerHTML = `
-        <div class="vc-comic-window vc-scanlines">
+        <div class="vc-comic-window">
           <div class="vc-modal-header">
             <div>
               <div class="vc-modal-title" id="vc-mg-title">GRAND THEFT ARGON MINI-GAME</div>
@@ -41474,39 +43537,32 @@
       this.mgModalEl = mgModal;
       this.mgCanvas = document.getElementById("vc-minigame-canvas");
       this.mgCtx = this.mgCanvas ? this.mgCanvas.getContext("2d") : null;
-      let pdaModal = document.getElementById("vc-pda-modal");
-      if (!pdaModal) {
-        pdaModal = document.createElement("div");
-        pdaModal.id = "vc-pda-modal";
-        pdaModal.innerHTML = `
-        <div class="vc-comic-window vc-scanlines" style="width:min(840px, 95vw);">
-          <div class="vc-modal-header">
-            <div>
-              <div class="vc-modal-title">\u{1F4DF} 1986 MOTOROLA VICE-PAGER & CONTRABAND PDA</div>
-              <div style="font-family:'Courier New',monospace;font-size:12px;font-weight:800;color:#05020a;background:#ffe600;display:inline-block;padding:2px 8px;margin-top:3px;text-shadow:none;border:1.5px solid #05020a;">
-                ENCRYPTED SYNDICATE NETWORK // FREQ 86.5 MHz
-              </div>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;">
-              <div class="vc-modal-subtitle" id="vc-pda-district-badge">TURF: OCEAN BEACH</div>
-              <button type="button" class="vc-btn vc-btn-pink" id="vc-pda-close-btn">[P / ESC] CLOSE</button>
+      let phoneModal = document.getElementById("vc-smartphone-modal");
+      if (!phoneModal) {
+        phoneModal = document.createElement("div");
+        phoneModal.id = "vc-smartphone-modal";
+        phoneModal.innerHTML = `
+        <div class="vc-phone-backdrop" id="vc-phone-backdrop"></div>
+        <div class="device-wrap">
+          <div class="antenna"></div>
+          <div class="device">
+            <div class="speaker"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="brand"><span>ARGON</span><small>CYBERCELL // 2001</small></div>
+            <div class="display" id="vc-phone-display"></div>
+            <div class="hardware-row">
+              <span></span>
+              <button type="button" id="vc-phone-hw-home" aria-label="Home"><i></i></button>
+              <span></span>
             </div>
           </div>
-
-          <div class="vc-pda-tabs">
-            <button type="button" class="vc-pda-tab active" data-tab="tips">\u2709\uFE0F PAGER TIPS (59)</button>
-            <button type="button" class="vc-pda-tab" data-tab="market">\u{1F4BC} CONTRABAND MARKET</button>
-            <button type="button" class="vc-pda-tab" data-tab="stash">\u{1F3DB}\uFE0F SAFEHOUSE VAULT</button>
-            <button type="button" class="vc-pda-tab" data-tab="rampages">\u{1F480} VICE RAMPAGES (3)</button>
-          </div>
-
-          <div class="vc-pda-stats-bar" id="vc-pda-stats-bar"></div>
-          <div class="vc-pda-panel" id="vc-pda-content"></div>
+          <p class="hint">TAP STATUS BAR FOR NOTIFICATIONS \xB7 ESC TO CLOSE</p>
         </div>
       `;
-        document.body.appendChild(pdaModal);
+        document.body.appendChild(phoneModal);
       }
-      this.pdaModalEl = pdaModal;
+      this.phoneModalEl = phoneModal;
+      this.phoneDisplayEl = document.getElementById("vc-phone-display");
+      this.pdaModalEl = phoneModal;
       let ctxPrompt = document.getElementById("vc-economy-prompt");
       if (!ctxPrompt) {
         ctxPrompt = document.createElement("div");
@@ -41543,20 +43599,42 @@
           this.cancelActiveMiniGame();
         });
       }
-      const pdaCloseBtn = document.getElementById("vc-pda-close-btn");
-      if (pdaCloseBtn) {
-        pdaCloseBtn.addEventListener("click", () => this.togglePDA(false));
-      }
-      if (this.pdaModalEl) {
-        const tabBtns = this.pdaModalEl.querySelectorAll(".vc-pda-tab");
-        tabBtns.forEach((btn) => {
-          btn.addEventListener("click", () => {
-            this.activePDATab = btn.getAttribute("data-tab") || "tips";
+      const hwHomeBtn = document.getElementById("vc-phone-hw-home");
+      if (hwHomeBtn) {
+        hwHomeBtn.addEventListener("click", () => {
+          if (this.notificationsOpen) {
+            this.notificationsOpen = false;
             this._playSFX("ui_tab");
-            this._renderPDAContent();
-          });
+            this._renderPhone();
+          } else if (this.currentScreen !== "home") {
+            this.navigateTo("home");
+          } else {
+            this.closePhone();
+          }
         });
       }
+      const backdrop = document.getElementById("vc-phone-backdrop");
+      if (backdrop) {
+        backdrop.addEventListener("click", () => {
+          this.closePhone();
+        });
+      }
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (this.activeMiniGame) {
+            this.cancelActiveMiniGame();
+          } else if (this.phoneOpen) {
+            if (this.notificationsOpen) {
+              this.notificationsOpen = false;
+              this._renderPhone();
+            } else if (this.currentScreen !== "home") {
+              this.navigateTo("home");
+            } else {
+              this.closePhone();
+            }
+          }
+        }
+      });
       if (this.ctxPromptEl) {
         this.ctxPromptEl.addEventListener("click", () => {
           this._triggerNearbyContext();
@@ -41588,45 +43666,10 @@
           this._handleMiniGamePointerMove(pos.x, pos.y);
         });
         window.addEventListener("pointerup", () => {
-          if (!this.activeMiniGame) return;
           this.pointerState.down = false;
         });
       }
-      window.addEventListener("keydown", (e) => {
-        if (e.code === "KeyP" && !this.activeMiniGame) {
-          e.preventDefault();
-          this.togglePDA();
-          return;
-        }
-        if (e.code === "Escape") {
-          if (this.activeMiniGame) {
-            e.preventDefault();
-            this.cancelActiveMiniGame();
-            return;
-          }
-          if (this.pdaOpen) {
-            e.preventDefault();
-            this.togglePDA(false);
-            return;
-          }
-        }
-        if (this.activeMiniGame) {
-          if (e.code === "Space" || e.code === "Digit1" || e.code === "Digit2" || e.code === "Digit3" || e.code === "Enter") {
-            e.preventDefault();
-            this._advanceOrCompleteMiniGameStep();
-          }
-          return;
-        }
-        if (!this.pdaOpen && (e.code === "KeyE" || e.code === "KeyB")) {
-          if (this.nearbyContext && this.interactCooldown <= 0) {
-            this._triggerNearbyContext();
-          }
-        }
-      });
     }
-    // ============================================================================
-    // HELPER CALLBACKS (CASH, SFX, VOICE, CALLOUTS, WAYPOINTS)
-    // ============================================================================
     _playSFX(name) {
       if (this.callbacks.onPlaySFX) {
         try {
@@ -41733,10 +43776,11 @@
     // PUBLIC MODAL STATE & INSTANT TEST COMPLETION
     // ============================================================================
     isModalOpen() {
-      return Boolean(this.activeMiniGame || this.pdaOpen);
+      return Boolean(this.activeMiniGame || this.phoneOpen || this.pdaOpen);
     }
     closeActiveModal() {
       if (this.activeMiniGame) this.cancelActiveMiniGame();
+      if (this.phoneOpen) this.closePhone();
       if (this.pdaOpen) this.togglePDA(false);
     }
     completeActiveMiniGameInstantly() {
@@ -42434,286 +44478,1110 @@
     // ============================================================================
     // 1986 ARGON CITY PAGER / PDA & CONTRABAND ECONOMY MODAL
     // ============================================================================
-    togglePDA(forceState) {
-      if (this.activeMiniGame) return false;
-      const next = typeof forceState === "boolean" ? forceState : !this.pdaOpen;
-      this.pdaOpen = next;
-      if (this.pdaModalEl) {
-        if (this.pdaOpen) {
-          this.pdaModalEl.classList.add("vc-open");
-          this._playSFX("pda_beep");
-          this._renderPDAContent();
-        } else {
-          this.pdaModalEl.classList.remove("vc-open");
-          this._playSFX("ui_cancel");
-        }
+    // ============================================================================
+    // CYBERCELL 2001 RETRO SMARTPHONE UI - NAVIGATION, APPS & SERVICES
+    // ============================================================================
+    togglePhone(forceState) {
+      if (forceState !== void 0) {
+        this.phoneOpen = Boolean(forceState);
+      } else {
+        this.phoneOpen = !this.phoneOpen;
       }
-      return this.pdaOpen;
+      this.pdaOpen = this.phoneOpen;
+      if (this.phoneOpen) {
+        this.unreadTipsCount = 0;
+        this.notificationsOpen = false;
+        if (!this.currentScreen) this.currentScreen = "home";
+        if (this.phoneModalEl) {
+          this.phoneModalEl.classList.add("vc-open");
+        }
+        this._playSFX("ui_open");
+        this._renderPhone();
+      } else {
+        if (this.phoneModalEl) {
+          this.phoneModalEl.classList.remove("vc-open");
+        }
+        this.notificationsOpen = false;
+        this._playSFX("ui_close");
+      }
     }
-    openPDA(initialTab = "tips") {
-      this.activePDATab = initialTab;
-      return this.togglePDA(true);
+    openPhone(screen = "home") {
+      this.currentScreen = screen;
+      this.notificationsOpen = false;
+      this.togglePhone(true);
+    }
+    onRadioStateChanged(station, isPaused) {
+      if (this.phoneOpen && (this.currentScreen === "radio" || this.currentScreen === "home")) {
+        this._renderPhone();
+      }
+    }
+    closePhone() {
+      this.togglePhone(false);
+    }
+    togglePDA(forceState) {
+      this.togglePhone(forceState);
+    }
+    openPDA(tab = "tips") {
+      const tabMap = {
+        tips: "home",
+        market: "trade",
+        stash: "vault",
+        rampages: "rampage"
+      };
+      this.openPhone(tabMap[tab] || "home");
     }
     closePDA() {
-      return this.togglePDA(false);
+      this.closePhone();
     }
-    openDealerTrade(dealerInfo) {
-      if (dealerInfo && dealerInfo.id) {
-        this.selectedDealerId = dealerInfo.id;
-      } else if (dealerInfo && dealerInfo.district) {
-        const found = DEALERS.find(
-          (d) => d.district.toLowerCase() === String(dealerInfo.district).toLowerCase()
-        );
-        if (found) this.selectedDealerId = found.id;
+    openDealerTrade(dealerId = "lance_croc") {
+      this.selectedDealerId = dealerId;
+      this.openPhone("trade");
+    }
+    navigateTo(screen) {
+      this.currentScreen = screen;
+      this.notificationsOpen = false;
+      this._playSFX("ui_tab");
+      this._renderPhone();
+    }
+    toggleNotificationShade(forceState) {
+      if (forceState !== void 0) {
+        this.notificationsOpen = Boolean(forceState);
+      } else {
+        this.notificationsOpen = !this.notificationsOpen;
       }
-      this.activePDATab = "market";
-      this.togglePDA(true);
+      this._playSFX("ui_tab");
+      this._renderPhone();
+    }
+    openNotificationShade() {
+      this.togglePhone(true);
+      this.toggleNotificationShade(true);
+    }
+    addNotification(notif) {
+      const item = {
+        id: Date.now() + Math.random(),
+        type: notif.type || "info",
+        title: notif.title || "ALERT",
+        body: notif.body || notif.text || "",
+        time: notif.time || "JUST NOW",
+        color: notif.color || "#00e5ff",
+        action: notif.action || null
+      };
+      this.notifications.unshift(item);
+      if (this.notifications.length > 25) {
+        this.notifications.pop();
+      }
+      this.unreadTipsCount = (this.unreadTipsCount || 0) + 1;
+      this._playSFX("pager_beep");
+      if (this.phoneOpen) {
+        this._renderPhone();
+      }
+    }
+    setLiveLocation(district, x, z) {
+      if (district) this.liveDistrict = district;
+      if (typeof x === "number") this.livePlayerX = x;
+      if (typeof z === "number") this.livePlayerZ = z;
+      if (this.phoneOpen && (this.currentScreen === "location" || this.currentScreen === "home")) {
+        const locTextEl = document.getElementById("vc-phone-live-district");
+        if (locTextEl) locTextEl.textContent = this.liveDistrict;
+        const coordsEl = document.getElementById("vc-phone-live-coords");
+        if (coordsEl) coordsEl.textContent = `X: ${this.livePlayerX.toFixed(1)} | Z: ${this.livePlayerZ.toFixed(1)}`;
+      }
     }
     getBriefcaseUsed() {
       let sum = 0;
-      for (const c of COMMODITIES) sum += this.briefcase[c.id] || 0;
+      for (const c of COMMODITIES) {
+        sum += this.briefcase[c.id] || 0;
+      }
       return sum;
     }
     getStashUsed() {
       let sum = 0;
-      for (const c of COMMODITIES) sum += this.safehouseStash[c.id] || 0;
+      for (const c of COMMODITIES) {
+        sum += this.safehouseStash[c.id] || 0;
+      }
       return sum;
     }
     _getCurrentDealer() {
       return DEALERS.find((d) => d.id === this.selectedDealerId) || DEALERS[0];
     }
-    _renderPDAContent() {
-      if (!this.pdaModalEl) return;
-      const tabBtns = this.pdaModalEl.querySelectorAll(".vc-pda-tab");
-      tabBtns.forEach((btn) => {
-        const t = btn.getAttribute("data-tab");
-        btn.classList.toggle("active", t === this.activePDATab);
-      });
-      const dealer = this._getCurrentDealer();
-      const badgeEl = document.getElementById("vc-pda-district-badge");
-      if (badgeEl) {
-        badgeEl.textContent = `TURF: ${this.activeDistrict.toUpperCase()}`;
+    // ============================================================================
+    // PHONE DOM RENDERING ENGINE
+    // ============================================================================
+    _renderPhone() {
+      if (!this.phoneDisplayEl) return;
+      let screenHtml = "";
+      switch (this.currentScreen) {
+        case "trade":
+          screenHtml = this._renderTradeScreen();
+          break;
+        case "vault":
+          screenHtml = this._renderVaultScreen();
+          break;
+        case "rampage":
+          screenHtml = this._renderRampagesScreen();
+          break;
+        case "missions":
+          screenHtml = this._renderMissionsScreen();
+          break;
+        case "radio":
+          screenHtml = this._renderRadioScreen();
+          break;
+        case "location":
+          screenHtml = this._renderLocationScreen();
+          break;
+        case "call":
+          screenHtml = this._renderCallScreen();
+          break;
+        case "settings":
+          screenHtml = this._renderSettingsScreen();
+          break;
+        case "home":
+        default:
+          screenHtml = this._renderHomeScreen();
+          break;
       }
-      const statsBar = document.getElementById("vc-pda-stats-bar");
-      if (statsBar) {
-        const cash = this._getPlayerCash();
-        const bUsed = this.getBriefcaseUsed();
-        const sUsed = this.getStashUsed();
-        const profitSign = this.netProfit >= 0 ? "+" : "-";
-        statsBar.innerHTML = `
-        <span style="color:#39ff14;">\u{1F4B5} CASH: $${cash.toLocaleString()}</span>
-        <span style="color:#00f6ff;">\u{1F4BC} BRIEFCASE: ${bUsed} / ${this.briefcaseCap}</span>
-        <span style="color:#ffe600;">\u{1F3DB}\uFE0F VAULT: ${sUsed} / ${this.stashCap}</span>
-        <span style="color:#39ff14;">\u{1F5FF} TIKIS: ${this.tikiCollectedCount} / 10</span>
-        <span style="color:#ffe600;">\u{1F95A} SECRETS: ${this.discoveredEggsCount} / 6</span>
-        <span style="color:${this.netProfit >= 0 ? "#39ff14" : "#ff2a9d"};">\u{1F4C8} PROFIT: ${profitSign}$${Math.abs(this.netProfit).toLocaleString()}</span>
-      `;
-      }
-      const contentEl = document.getElementById("vc-pda-content");
-      if (!contentEl) return;
-      if (this.activePDATab === "tips") {
-        this._renderPDATipsTab(contentEl);
-      } else if (this.activePDATab === "market") {
-        this._renderPDAMarketTab(contentEl, dealer);
-      } else if (this.activePDATab === "stash") {
-        this._renderPDAStashTab(contentEl);
-      } else if (this.activePDATab === "rampages") {
-        this._renderPDARampagesTab(contentEl);
-      }
+      const unreadCount = this.notifications.length;
+      const statusBarHtml = `
+      <button type="button" class="statusbar ${this.notificationsOpen ? "open" : ""}" id="vc-phone-statusbar" aria-label="Toggle notifications">
+        <span>14:37</span>
+        <span class="network">${unreadCount > 0 ? `${unreadCount} NOTIFICATIONS` : "ARGON//NET"}</span>
+        <span class="status-icons">
+          ${unreadCount > 0 ? "<i></i>" : ""}
+          ${renderPhoneIcon("signal", 14)}
+          ${renderPhoneIcon("battery", 18)}
+        </span>
+      </button>
+    `;
+      const bottomNavHtml = `
+      <nav class="bottom-nav">
+        <button type="button" class="${this.currentScreen === "home" ? "active" : ""}" data-nav="home">
+          ${renderPhoneIcon("home", 18)}
+          <span>HOME</span>
+        </button>
+        <button type="button" class="${this.currentScreen === "call" ? "active" : ""}" data-nav="call">
+          ${renderPhoneIcon("call", 18)}
+          <span>CALL</span>
+        </button>
+        <button type="button" class="${this.currentScreen === "location" ? "active" : ""}" data-nav="location">
+          ${renderPhoneIcon("map", 18)}
+          <span>MAP</span>
+        </button>
+        <button type="button" class="${this.currentScreen === "settings" ? "active" : ""}" data-nav="settings">
+          ${renderPhoneIcon("settings", 18)}
+          <span>SET</span>
+        </button>
+      </nav>
+    `;
+      const shadeHtml = this.notificationsOpen ? this._renderNotificationShade() : "";
+      this.phoneDisplayEl.innerHTML = `
+      ${statusBarHtml}
+      ${screenHtml}
+      ${bottomNavHtml}
+      ${shadeHtml}
+    `;
+      this._bindPhoneDOMEvents();
     }
-    _buildSecretsAndAviationGPSHtml() {
-      const uncollectedTikis = (this.tikiPackages || []).filter((t) => !t.collected);
-      const nextTiki = uncollectedTikis[0] || null;
-      const aviationBtns = AVIATION_GPS_TARGETS.map(
-        (av) => `
-        <button type="button" class="vc-btn vc-btn-cyan vc-gps-btn" data-x="${av.x}" data-z="${av.z}" data-label="${av.label}" data-color="${av.color}" style="font-size:11px;padding:5px 9px;">
-          \u{1F4CD} SET GPS: ${av.badge}
-        </button>
-      `
-      ).join("");
-      const nextTikiBtn = nextTiki ? `
-        <button type="button" class="vc-btn vc-btn-green vc-gps-btn" data-x="${nextTiki.x}" data-z="${nextTiki.z}" data-label="HIDDEN TIKI: ${nextTiki.name}" data-color="#39ff14" style="font-size:11px;padding:5px 9px;">
-          \u{1F5FF} SET GPS: NEXT TIKI (${nextTiki.name.toUpperCase()})
-        </button>
-      ` : `<span class="vc-badge" style="background:#39ff14;">\u{1F3C6} ALL 10 TIKIS COLLECTED!</span>`;
-      const tikiCardsHtml = uncollectedTikis.map(
-        (t) => `
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:rgba(10,32,22,0.82);border:1px solid #39ff14;gap:8px;">
-            <div>
-              <strong style="color:#39ff14;font-size:12px;">\u{1F5FF} ${t.name} (${t.district})</strong>
-              <div style="color:#b8c7e0;font-size:11px;">${t.hint} \u2022 Reward: +$2,500 & Armor/Ammo</div>
-            </div>
-            <button type="button" class="vc-btn vc-btn-green vc-gps-btn" data-x="${t.x}" data-z="${t.z}" data-label="TIKI: ${t.name}" data-color="#39ff14" style="font-size:11px;padding:4px 8px;white-space:nowrap;">
-              \u{1F4CD} SET GPS
-            </button>
-          </div>
-        `
-      ).join("");
+    _renderHeader(title, hasBack = true, hasClose = true) {
+      const left = hasBack ? `<button type="button" class="icon-button" id="vc-phone-back-btn" aria-label="Back">${renderPhoneIcon("back", 20)}</button>` : `<span class="header-mark">A/86</span>`;
+      const right = hasClose ? `<button type="button" class="icon-button" id="vc-phone-close-btn" aria-label="Close">${renderPhoneIcon("close", 18)}</button>` : `<span class="header-spacer"></span>`;
+      return `<div class="app-header">${left}<strong>${title}</strong>${right}</div>`;
+    }
+    _renderHomeScreen() {
+      let curStation = null;
+      let isRadioPaused = false;
+      if (this.audioEngine) {
+        curStation = this.audioEngine.getCurrentRadioStation?.() || null;
+        isRadioPaused = Boolean(this.audioEngine.isRadioPaused?.());
+      }
+      const radioSub = curStation ? isRadioPaused ? `${curStation.name} \u23F8` : `\u25B6 ${curStation.name}` : "Wave 103";
+      const appTiles = [
+        { id: "trade", name: "Commodities", sub: "Trade", icon: "briefcase", cls: "" },
+        { id: "vault", name: "Safe house", sub: "Transfer", icon: "vault", cls: "" },
+        { id: "rampage", name: "Rampages", sub: "Challenges", icon: "bolt", cls: "rampages" },
+        { id: "missions", name: "Missions", sub: "Active Jobs", icon: "mission", cls: "missions" },
+        { id: "radio", name: "FM Radio", sub: radioSub, icon: "radio", cls: "radio" },
+        { id: "location", name: "Live Location", sub: this.liveDistrict || "GPS & Map", icon: "map", cls: "location" },
+        { id: "call", name: "Contacts", sub: "Syndicate", icon: "call", cls: "call" },
+        { id: "settings", name: "Settings", sub: "System", icon: "settings", cls: "settings" }
+      ];
+      const tilesHtml = appTiles.map((app) => `
+      <button type="button" class="app-tile" data-screen="${app.id}">
+        <span class="app-icon ${app.cls || app.id}">
+          ${renderPhoneIcon(app.icon, 26)}
+        </span>
+        <strong>${app.name}</strong>
+        <small>${app.sub}</small>
+      </button>
+    `).join("");
       return `
-      <div style="margin-bottom:12px;padding:9px 12px;background:rgba(14, 6, 30, 0.95);border:2px solid #ffe600;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:7px;">
-          <strong style="color:#ffe600;font-size:13px;">
-            \u2708\uFE0F ARGON AVIATION & SIGHTSEEING QUICK-GPS TRACKER (TIKIS: ${this.tikiCollectedCount}/10 \u2022 EASTER EGGS: ${this.discoveredEggsCount}/6)
-          </strong>
+      <div class="screen home-screen">
+        ${this._renderHeader("ARGON OS", false, true)}
+        <div class="home-location">
+          <span><span id="vc-phone-live-district">${this.liveDistrict || "OCEAN BEACH"}</span> / 86.5</span>
+          <b>${appTiles.length} APPS</b>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:${uncollectedTikis.length > 0 ? "8px" : "0"};">
-          ${aviationBtns}
-          ${nextTikiBtn}
+        <div class="app-grid">
+          ${tilesHtml}
         </div>
-        ${uncollectedTikis.length > 0 ? `<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(310px, 1fr));gap:6px;max-height:135px;overflow-y:auto;padding-right:2px;">
-                ${tikiCardsHtml}
-              </div>` : ""}
+        <div class="ticker">
+          <span>MARKET</span>
+          <b>MIAMI SNOW</b>
+          <em>+5.5% SURGE</em>
+        </div>
       </div>
     `;
     }
-    _renderPDATipsTab(container) {
-      let html = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div style="color:#ffe600;font-weight:700;">
-          \u{1F4E1} LIVE 1986 SYNDICATE BEEPER FEED (${this.unreadTipsCount} ENCRYPTED PACKETS)
+    _renderTradeScreen() {
+      const dealer = this._getCurrentDealer();
+      const cash = this._getPlayerCash();
+      const usedCase = this.getBriefcaseUsed();
+      const usedVault = this.getStashUsed();
+      let cardsHtml = "";
+      for (const comm of COMMODITIES) {
+        const pInfo = this.marketPrices[dealer.id] && this.marketPrices[dealer.id][comm.id] || {
+          price: comm.basePrice,
+          trend: "normal"
+        };
+        const owned = this.briefcase[comm.id] || 0;
+        const unitPrice = pInfo.price;
+        const isSpecial = pInfo.trend === "firesale" || pInfo.trend === "surge";
+        const badgeText = pInfo.trend === "firesale" ? "FIRE SALE -35%" : pInfo.trend === "surge" ? "KINGPIN SURGE +45%" : "STEADY MARKET";
+        cardsHtml += `
+        <article class="card ${isSpecial ? "featured" : ""}" style="border-left-color:${comm.color};">
+          <div class="card-title">
+            <span>
+              <small style="color:${isSpecial ? "var(--pink)" : "var(--cyan)"};">${badgeText}</small>
+              <h2>${comm.icon} ${comm.name}</h2>
+            </span>
+            <span class="price">$${unitPrice.toLocaleString()}</span>
+          </div>
+          <div class="sparkline">
+            <svg viewBox="0 0 240 40" preserveAspectRatio="none">
+              <path d="M0 32 L30 26 L60 30 L90 14 L120 18 L150 8 L180 14 L210 6 L240 10"/>
+              <path class="fill" d="M0 32 L30 26 L60 30 L90 14 L120 18 L150 8 L180 14 L210 6 L240 10 V40 H0 Z"/>
+            </svg>
+            <em>${pInfo.trend === "firesale" ? "-35%" : "+18%"}</em>
+          </div>
+          <div class="own">
+            <span>OWNED: <b>${owned} units</b></span>
+            <span>BASE: <b>$${comm.basePrice.toLocaleString()}</b></span>
+          </div>
+          <div class="stepper">
+            <button type="button" class="vc-trade-step-dec" data-comm="${comm.id}">\u2212</button>
+            <b>${this.stepperQty} UNITS</b>
+            <button type="button" class="vc-trade-step-inc" data-comm="${comm.id}">+</button>
+          </div>
+          <div class="actions">
+            <button type="button" class="button primary vc-buy-btn" data-comm="${comm.id}">BUY $${(this.stepperQty * unitPrice).toLocaleString()}</button>
+            <button type="button" class="button vc-sell-btn" data-comm="${comm.id}">SELL</button>
+            <button type="button" class="button vc-max-btn" data-comm="${comm.id}">MAX</button>
+          </div>
+        </article>
+      `;
+      }
+      const dealerOptions = DEALERS.map((d) => `
+      <option value="${d.id}" ${d.id === dealer.id ? "selected" : ""}>${d.name} (${d.district})</option>
+    `).join("");
+      return `
+      <div class="screen">
+        ${this._renderHeader("COMMODITIES")}
+        <div class="inventory-strip">
+          <span><small>BRIEFCASE</small><b>${usedCase} / ${this.briefcaseCap}</b></span>
+          <span><small>VAULT</small><b>${usedVault} / ${this.stashCap}</b></span>
         </div>
-        <button type="button" class="vc-btn vc-btn-cyan" id="vc-refresh-market-btn" style="font-size:12px;padding:4px 10px;">
-          \u{1F504} SCAN NEW MARKET CYCLE
-        </button>
+        <div class="scroll">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span class="eyebrow">${dealer.name.toUpperCase()} \xB7 ${dealer.district.toUpperCase()}</span>
+            <span style="color:var(--gold);font:700 9px var(--font-mono);">CASH $${cash.toLocaleString()}</span>
+          </div>
+          <select id="vc-trade-dealer-select" style="width:100%;height:32px;background:var(--raised);border:1px solid var(--line);color:var(--cyan);font:700 8px var(--font-mono);padding:0 8px;margin-bottom:10px;border-radius:3px;">
+            ${dealerOptions}
+          </select>
+          ${cardsHtml}
+        </div>
       </div>
-      ${this._buildSecretsAndAviationGPSHtml()}
     `;
-      for (const msg of this.pagerMessages) {
-        html += `
-        <div class="vc-pager-card">
-          <div style="flex:1;">
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
-              <span class="vc-badge" style="background:${msg.badgeColor};">${msg.badge}</span>
-              <strong style="color:#ffe600;">${msg.sender}</strong>
-              <span style="color:#99a8c2;font-size:11px;">[${msg.time}]</span>
+    }
+    _renderVaultScreen() {
+      const usedCase = this.getBriefcaseUsed();
+      const usedVault = this.getStashUsed();
+      const casePercent = Math.min(100, usedCase / this.briefcaseCap * 100);
+      const vaultPercent = Math.min(100, usedVault / this.stashCap * 100);
+      let onHandRows = "";
+      let inVaultRows = "";
+      for (const comm of COMMODITIES) {
+        const inCase = this.briefcase[comm.id] || 0;
+        const inStash = this.safehouseStash[comm.id] || 0;
+        const isSelected = this.selectedVaultComm === comm.id;
+        onHandRows += `
+        <button type="button" class="item ${isSelected ? "active" : ""}" data-vault-comm="${comm.id}">
+          <span>${comm.icon} ${comm.name}<small>${inCase} units</small></span>
+          <b>$${(inCase * comm.basePrice).toLocaleString()}</b>
+        </button>
+      `;
+        inVaultRows += `
+        <button type="button" class="item ${isSelected ? "active" : ""}" data-vault-comm="${comm.id}">
+          <span>${comm.icon} ${comm.name}<small>${inStash} units</small></span>
+          <b>$${(inStash * comm.basePrice).toLocaleString()}</b>
+        </button>
+      `;
+      }
+      const selComm = COMMODITIES.find((c) => c.id === this.selectedVaultComm) || COMMODITIES[0];
+      return `
+      <div class="screen">
+        ${this._renderHeader("SAFE HOUSE")}
+        <div class="scroll">
+          <div class="section-heading">
+            <div>
+              <small>STARFISH MANSION (x: -30, z: -8)</small>
+              <b>STORAGE LINK</b>
             </div>
-            <div style="color:#ffffff;line-height:1.35;">${msg.body}</div>
+            <button type="button" class="secure" id="vc-vault-gps-btn" style="cursor:pointer;background:transparent;">\u{1F4CD} SET GPS</button>
           </div>
-          <div style="display:flex;flex-direction:column;gap:6px;min-width:155px;">
-            <button type="button" class="vc-btn vc-gps-btn" data-x="${msg.x}" data-z="${msg.z}" data-label="${msg.sender}" data-dealer="${msg.dealerId || ""}" style="font-size:12px;padding:5px 8px;">
-              \u{1F4CD} SET GPS WAYPOINT
+          <div class="capacity">
+            <span>BRIEFCASE <b>${usedCase}/${this.briefcaseCap}</b></span>
+            <i><u style="width:${casePercent}%;"></u></i>
+            <span>VAULT <b>${usedVault}/${this.stashCap}</b></span>
+          </div>
+          <div class="transfer-grid">
+            <div>
+              <small>ON HAND (CASE)</small>
+              ${onHandRows}
+            </div>
+            <div class="transfer-arrows">
+              <span>\u2192</span>
+              <span>\u2190</span>
+            </div>
+            <div>
+              <small>IN VAULT</small>
+              ${inVaultRows}
+            </div>
+          </div>
+          <div class="move-summary">
+            <span>
+              <small>SELECTED CONTRABAND</small>
+              <b>${selComm.icon} ${selComm.name}</b>
+            </span>
+            <span>
+              <small>QTY</small>
+              <b>${this.vaultQty}</b>
+            </span>
+          </div>
+          <div class="actions">
+            <button type="button" class="button primary wide" id="vc-vault-deposit-btn">DEPOSIT TO VAULT \u2192</button>
+          </div>
+          <div class="actions" style="margin-top:6px;">
+            <button type="button" class="button wide" id="vc-vault-withdraw-btn">\u2190 WITHDRAW TO BRIEFCASE</button>
+          </div>
+        </div>
+      </div>
+    `;
+    }
+    _renderRampagesScreen() {
+      let challengesHtml = "";
+      let idx = 1;
+      for (const key of Object.keys(RAMPAGE_DEFS)) {
+        const r = RAMPAGE_DEFS[key];
+        const isThisActive = this.activeRampage && this.activeRampage.id === r.id;
+        const progress = isThisActive ? this.activeRampage.progress : 0;
+        const target = r.targetCount || 20;
+        const pct = Math.min(100, progress / target * 100);
+        challengesHtml += `
+        <article class="card" style="border-left-color:${r.color};margin-top:8px;">
+          <div class="challenge-top">
+            <span class="number">0${idx++}</span>
+            <div>
+              <small style="color:${r.color};">${isThisActive ? "ACTIVE NOW" : r.district.toUpperCase()}</small>
+              <h2>${r.title}</h2>
+              <div style="color:var(--muted);font:7px var(--font-mono);margin-top:2px;">${r.subtitle}</div>
+            </div>
+          </div>
+          <div class="metric">
+            <span>TARGET KILLS: <b>${progress} / ${target}</b></span>
+            <span>${pct.toFixed(0)}%</span>
+          </div>
+          <div class="progress">
+            <i style="width:${pct}%;background:${r.color};"></i>
+          </div>
+          <div class="reward">
+            <span>REWARD</span>
+            <b>+$${r.rewardCash.toLocaleString()} CASH + FULL ARMOR</b>
+          </div>
+          <div class="actions">
+            <button type="button" class="button primary vc-start-rampage-btn" data-id="${r.id}">
+              ${renderPhoneIcon("bolt", 14)} START RAMPAGE
             </button>
-            ${msg.dealerId ? `<button type="button" class="vc-btn vc-btn-green vc-jump-dealer-btn" data-dealer="${msg.dealerId}" style="font-size:12px;padding:5px 8px;">
-                    \u{1F4BC} TRADE THIS TURF
-                  </button>` : ""}
+            <button type="button" class="button vc-rampage-gps-btn" data-x="${r.x}" data-z="${r.z}" data-label="${r.title}">
+              ${renderPhoneIcon("pin", 14)} SET GPS
+            </button>
           </div>
+        </article>
+      `;
+      }
+      const secretsHtml = this._buildSecretsAndAviationGPSHtml();
+      return `
+      <div class="screen">
+        ${this._renderHeader("RAMPAGES")}
+        <div class="scroll">
+          <div class="section-heading">
+            <div>
+              <small>1986 ARGON CITY CHALLENGES</small>
+              <b>3 ACTIVE SKULLS</b>
+            </div>
+            <span class="rank" style="color:var(--pink);border:1px solid var(--pink);padding:3px 6px;font:7px var(--font-mono);">
+              COMBO 5X: +$5,000
+            </span>
+          </div>
+          ${challengesHtml}
+          <div style="margin-top:14px;">
+            ${secretsHtml}
+          </div>
+        </div>
+      </div>
+    `;
+    }
+    _renderMissionsScreen() {
+      return `
+      <div class="screen">
+        ${this._renderHeader("MISSIONS")}
+        <div class="scroll">
+          <span class="eyebrow">CURRENT SYNDICATE BRIEFING</span>
+          <article class="mission-hero">
+            <div class="mission-map">
+              <div class="road r1"></div>
+              <div class="road r2"></div>
+              <div class="map-pin"><span></span></div>
+              <span class="distance">2.4 KM</span>
+            </div>
+            <div class="mission-copy">
+              <small>KEN ROSENBERG / MOB BRIEFING 03</small>
+              <h2>Narco Bust</h2>
+              <p>Ocean Beach warehouse district near marina.</p>
+            </div>
+            <div class="objectives">
+              <small>MISSION OBJECTIVES</small>
+              <span class="done">01 <b>Scout the warehouse perimeter</b></span>
+              <span>02 <b>Intercept the contraband shipment</b></span>
+              <span>03 <b>Evade 2-star ACPD heat and stash in vault</b></span>
+            </div>
+            <div class="mission-reward">
+              <div>
+                <small>PAYOUT</small>
+                <b>+$15,000 CASH</b>
+              </div>
+              <div>
+                <small>REPUTATION</small>
+                <b>+250 VICE REP</b>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="button" class="button primary" id="vc-mission-gps-btn">
+                ${renderPhoneIcon("pin", 14)} SET MISSION GPS
+              </button>
+              <button type="button" class="button" id="vc-mission-accept-btn">ACCEPT BRIEFING</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    `;
+    }
+    _renderRadioScreen() {
+      let curStation = null;
+      let isPaused = false;
+      if (this.audioEngine) {
+        curStation = this.audioEngine.getCurrentRadioStation?.() || null;
+        isPaused = Boolean(this.audioEngine.isRadioPaused?.());
+      }
+      if (!curStation && typeof RADIO_STATIONS !== "undefined") {
+        curStation = RADIO_STATIONS[0];
+      }
+      const isOff = curStation && curStation.id === "off";
+      const isPlaying = !isPaused && !isOff;
+      let eqBars = "";
+      for (let i = 0; i < 14; i++) {
+        eqBars += `<span class="radio-eq-bar"></span>`;
+      }
+      let stationCardsHtml = "";
+      const stationsList = typeof RADIO_STATIONS !== "undefined" ? RADIO_STATIONS : [];
+      for (const st of stationsList) {
+        const active = curStation && curStation.id === st.id;
+        stationCardsHtml += `
+        <div class="radio-station-card ${active ? "active" : ""}" data-station="${st.id}">
+          <div>
+            <strong>${st.name}</strong>
+            <small>${st.genre || "Argon Broadcast"}</small>
+          </div>
+          <span class="freq" style="color:${st.color || "var(--cyan)"};">${active && isPlaying ? "\u25CF ON AIR" : "FM STEREO"}</span>
         </div>
       `;
       }
-      container.innerHTML = html;
-      const refreshBtn = container.querySelector("#vc-refresh-market-btn");
-      if (refreshBtn) {
-        refreshBtn.addEventListener("click", () => {
-          this._generateMarketCycle(this.marketCycleIndex + 1);
-          this._playSFX("pda_beep");
-          this._renderPDAContent();
+      return `
+      <div class="screen">
+        ${this._renderHeader("FM RADIO")}
+        <div class="scroll">
+          <div class="radio-hero" style="border-color:${curStation ? curStation.color || "var(--cyan)" : "var(--cyan)"};">
+            <div class="radio-meta">
+              <small>VICE BROADCASTING SYSTEM</small>
+              <span class="on-air ${isPlaying ? "live" : "off"}">${isPlaying ? "\u25CF ON AIR" : "PAUSED"}</span>
+            </div>
+            <div class="radio-title">${curStation ? curStation.name : "WAVE 103"}</div>
+            <div class="radio-genre">${curStation ? curStation.genre || "80s Synth-Pop" : "Vice City Sound"}</div>
+            <div class="radio-eq ${isPlaying ? "playing" : ""}">
+              ${eqBars}
+            </div>
+            <div class="radio-controls">
+              <button type="button" class="radio-ctrl-btn" id="vc-radio-prev-btn" aria-label="Previous station">
+                ${renderPhoneIcon("prev", 18)}
+              </button>
+              <button type="button" class="radio-ctrl-btn play" id="vc-radio-play-btn" aria-label="Play/Pause">
+                ${renderPhoneIcon(isPlaying ? "pause" : "play", 24)}
+              </button>
+              <button type="button" class="radio-ctrl-btn" id="vc-radio-next-btn" aria-label="Next station">
+                ${renderPhoneIcon("next", 18)}
+              </button>
+            </div>
+          </div>
+          <label class="range" style="margin-bottom:12px;">
+            <span><small>FM TUNER VOLUME</small><b id="vc-radio-vol-val">${this.displaySettings.musicVolume}%</b></span>
+            <input type="range" min="0" max="100" value="${this.displaySettings.musicVolume}" id="vc-radio-vol-slider"/>
+          </label>
+          <span class="eyebrow">ARGON CITY STATIONS</span>
+          ${stationCardsHtml}
+        </div>
+      </div>
+    `;
+    }
+    _renderLocationScreen() {
+      const hasWaypoint = Boolean(this.waypoint);
+      const dist = hasWaypoint ? Math.sqrt(Math.pow(this.waypoint.x - this.livePlayerX, 2) + Math.pow(this.waypoint.z - this.livePlayerZ, 2)).toFixed(0) : 0;
+      return `
+      <div class="screen">
+        ${this._renderHeader("LIVE LOCATION")}
+        <div class="scroll">
+          <div class="loc-hero">
+            <small style="color:var(--green);font:7px var(--font-mono);letter-spacing:.15em;">ACTIVE GPS FIX</small>
+            <div class="loc-district-name" id="vc-phone-live-district">${this.liveDistrict || "OCEAN BEACH"}</div>
+            <div class="loc-coords" id="vc-phone-live-coords">X: ${this.livePlayerX.toFixed(1)} | Z: ${this.livePlayerZ.toFixed(1)}</div>
+            <div class="loc-turf">SECTOR 04 \xB7 CARTEL TURF (LOW SURVEILLANCE)</div>
+          </div>
+          <article class="card" style="margin-top:0;margin-bottom:12px;border-color:var(--cyan);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <small style="color:var(--cyan);font:7px var(--font-mono);">CURRENT WAYPOINT</small>
+                <div style="color:white;font:700 12px var(--font-mono);margin-top:2px;">
+                  ${hasWaypoint ? this.waypoint.label : "NO ACTIVE TARGET"}
+                </div>
+                ${hasWaypoint ? `<div style="color:var(--muted);font:7px var(--font-mono);margin-top:2px;">DISTANCE: ${dist} METERS</div>` : ""}
+              </div>
+              ${hasWaypoint ? `<button type="button" class="button danger" id="vc-loc-clear-wp-btn">CLEAR</button>` : ""}
+            </div>
+          </article>
+          <button type="button" class="button primary" id="vc-loc-expand-full-map-btn" style="width:100%;height:34px;margin-bottom:12px;font-size:8px;letter-spacing:.12em;">
+            EXPAND FULL SATELLITE MAP (M)
+          </button>
+          <span class="eyebrow">KEY POINTS OF INTEREST</span>
+          <div class="poi-card">
+            <div>
+              <b>\u{1F3DB}\uFE0F Starfish Mansion Safehouse</b>
+              <small>Vault Storage & Contraband Depot</small>
+            </div>
+            <button type="button" class="button primary vc-poi-btn" data-x="-30" data-z="-8" data-label="Starfish Mansion">GPS</button>
+          </div>
+          <div class="poi-card">
+            <div>
+              <b>\u{1F527} Pay 'n' Spray (Ocean Beach)</b>
+              <small>Wipe Heat & Respray Vehicle</small>
+            </div>
+            <button type="button" class="button primary vc-poi-btn" data-x="18" data-z="-45" data-label="Pay 'n' Spray">GPS</button>
+          </div>
+          <div class="poi-card">
+            <div>
+              <b>\u{1F52B} Ammu-Nation (Downtown)</b>
+              <small>Heavy Weapons & Body Armor</small>
+            </div>
+            <button type="button" class="button primary vc-poi-btn" data-x="-85" data-z="30" data-label="Ammu-Nation">GPS</button>
+          </div>
+          <div class="poi-card">
+            <div>
+              <b>\u{1F6A4} Argon Port Marina</b>
+              <small>Speedboats & Ocean Docks</small>
+            </div>
+            <button type="button" class="button primary vc-poi-btn" data-x="65" data-z="80" data-label="Port Marina">GPS</button>
+          </div>
+        </div>
+      </div>
+    `;
+    }
+    _renderCallScreen() {
+      const contacts = [
+        { id: "rosenberg", name: "Ken Rosenberg", title: "Syndicate Attorney", note: "Office near Washington Beach", clip: "dispatch_boat" },
+        { id: "cortez", name: "Colonel Juan Cortez", title: "Luxury Yacht Captain", note: "Offshore luxury assignments", clip: "dj_wave_intro" },
+        { id: "avery", name: "Avery Carrington", title: "Real Estate Developer", note: "Downtown building expansion", clip: "dj_flash_intro" },
+        { id: "umberto", name: "Umberto Robina", title: "Los Cabrones Boss", note: "Little Havana street defense", clip: "dispatch_boat" }
+      ];
+      const cardsHtml = contacts.map((c) => `
+      <div class="card" style="margin-top:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <small style="color:var(--gold);font:7px var(--font-mono);">${c.title.toUpperCase()}</small>
+            <h2 style="font-size:14px;margin:2px 0;">${c.name}</h2>
+            <div style="color:var(--muted);font:7px var(--font-mono);">${c.note}</div>
+          </div>
+          <button type="button" class="button primary vc-contact-call-btn" data-name="${c.name}" data-clip="${c.clip}">
+            ${renderPhoneIcon("call", 14)} CALL
+          </button>
+        </div>
+      </div>
+    `).join("");
+      return `
+      <div class="screen">
+        ${this._renderHeader("CONTACTS")}
+        <div class="scroll">
+          <span class="eyebrow">ENCRYPTED SPEED DIAL</span>
+          ${cardsHtml}
+        </div>
+      </div>
+    `;
+    }
+    _renderSettingsScreen() {
+      return `
+      <div class="screen">
+        ${this._renderHeader("SETTINGS")}
+        <div class="scroll settings">
+          <section>
+            <div class="settings-title">
+              <span>01</span>
+              <b>AUDIO OUTPUT</b>
+            </div>
+            <label class="range">
+              <span><small>MASTER VOLUME</small><b>${this.displaySettings.masterVolume}%</b></span>
+              <input type="range" min="0" max="100" value="${this.displaySettings.masterVolume}" id="vc-set-master-vol"/>
+            </label>
+            <label class="range">
+              <span><small>FM RADIO MUSIC</small><b>${this.displaySettings.musicVolume}%</b></span>
+              <input type="range" min="0" max="100" value="${this.displaySettings.musicVolume}" id="vc-set-music-vol"/>
+            </label>
+            <label class="range">
+              <span><small>SOUND EFFECTS (SFX)</small><b>${this.displaySettings.sfxVolume}%</b></span>
+              <input type="range" min="0" max="100" value="${this.displaySettings.sfxVolume}" id="vc-set-sfx-vol"/>
+            </label>
+          </section>
+          <section>
+            <div class="settings-title">
+              <span>02</span>
+              <b>DISPLAY & SHADERS</b>
+            </div>
+            <div class="setting-row">
+              <div>
+                <b>CEL SHADING</b>
+                <small>High contrast comic ink outlines</small>
+              </div>
+              <button type="button" class="toggle ${this.displaySettings.celShading ? "on" : ""}" id="vc-set-cel-toggle">
+                <i></i>
+              </button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <b>RETRO SCANLINES</b>
+                <small>CyberCell OLED raster effect</small>
+              </div>
+              <button type="button" class="toggle ${this.displaySettings.scanlines ? "on" : ""}" id="vc-set-scanlines-toggle">
+                <i></i>
+              </button>
+            </div>
+          </section>
+          <section>
+            <div class="settings-title">
+              <span>03</span>
+              <b>CONTROLS CHEAT SHEET</b>
+            </div>
+            <div style="color:var(--muted);font:7px/1.8 var(--font-mono);margin-top:6px;">
+              <div>WASD \xB7 Move / Steer</div>
+              <div>SHIFT \xB7 Sprint Foot</div>
+              <div>SPACE \xB7 Handbrake / Jump / Attack</div>
+              <div>P / ESC \xB7 Toggle CyberCell Phone</div>
+              <div>E \xB7 Enter Vehicle / Interact</div>
+              <div>Q / E \xB7 Cycle Arsenal</div>
+              <div>R \xB7 Cycle FM Radio Station</div>
+            </div>
+          </section>
+        </div>
+      </div>
+    `;
+    }
+    _renderNotificationShade() {
+      const filter = this.activeNotificationTab || "all";
+      let filtered = this.notifications;
+      if (filter !== "all") {
+        filtered = this.notifications.filter((n) => n.type === filter);
+      }
+      const cardsHtml = filtered.map((n) => `
+      <article class="message-card ${n.type}">
+        <div class="message-meta">
+          <span>${n.type.toUpperCase()}</span>
+          <span>${n.time}</span>
+        </div>
+        <h2>${n.title}</h2>
+        <p>${n.body}</p>
+        <div style="display:flex;justify-content:flex-end;gap:6px;">
+          ${n.type === "market" ? `<button type="button" class="button vc-shade-nav-btn" data-screen="trade">VIEW MARKET</button>` : ""}
+          ${n.type === "alert" ? `<button type="button" class="button vc-shade-nav-btn" data-screen="location">OPEN MAP</button>` : ""}
+          <button type="button" class="button danger vc-shade-dismiss-btn" data-id="${n.id}">DISMISS</button>
+        </div>
+      </article>
+    `).join("");
+      return `
+      <div class="notification-shade">
+        <div class="shade-handle" id="vc-shade-handle" title="Click or slide up to close" role="button" tabindex="0"></div>
+        <div class="shade-heading">
+          <div>
+            <small>ARGON NOTIFICATION SYSTEM</small>
+            <b>SHADE DRAWER</b>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" class="button" id="vc-shade-close-btn" style="height:24px;padding:0 8px;font-size:7px;letter-spacing:.08em;">\u25B2 CLOSE</button>
+            <button type="button" class="button danger" id="vc-shade-clear-all-btn" style="height:24px;padding:0 8px;font-size:7px;">DISMISS ALL</button>
+          </div>
+        </div>
+        <div class="quick-controls">
+          <button type="button" id="vc-shade-qc-radio">
+            ${renderPhoneIcon("radio", 16)}
+            <span>FM RADIO</span>
+          </button>
+          <button type="button" id="vc-shade-qc-mute">
+            ${renderPhoneIcon("volume", 16)}
+            <span>MUTE SFX</span>
+          </button>
+          <button type="button" id="vc-shade-qc-gps">
+            ${renderPhoneIcon("pin", 16)}
+            <span>CLEAR GPS</span>
+          </button>
+        </div>
+        <div class="message-tabs">
+          <button type="button" class="${filter === "all" ? "active" : ""}" data-filter="all">ALL</button>
+          <button type="button" class="${filter === "market" ? "active" : ""}" data-filter="market">MARKET</button>
+          <button type="button" class="${filter === "alert" ? "active" : ""}" data-filter="alert">HEAT</button>
+          <button type="button" class="${filter === "system" ? "active" : ""}" data-filter="system">SYSTEM</button>
+        </div>
+        <div class="shade-messages">
+          ${cardsHtml.length ? cardsHtml : '<div style="text-align:center;padding:24px;color:var(--muted);font:8px var(--font-mono);">NO NOTIFICATIONS</div>'}
+        </div>
+      </div>
+    `;
+    }
+    _bindPhoneDOMEvents() {
+      if (typeof document === "undefined" || !this.phoneDisplayEl) return;
+      const statusbarBtn = document.getElementById("vc-phone-statusbar");
+      if (statusbarBtn) {
+        statusbarBtn.addEventListener("click", () => {
+          this.toggleNotificationShade();
         });
       }
-      container.querySelectorAll(".vc-gps-btn").forEach((btn) => {
+      const backBtn = document.getElementById("vc-phone-back-btn");
+      if (backBtn) {
+        backBtn.addEventListener("click", () => {
+          if (this.notificationsOpen) {
+            this.notificationsOpen = false;
+            this._playSFX("ui_tab");
+            this._renderPhone();
+          } else {
+            this.navigateTo("home");
+          }
+        });
+      }
+      const closeBtn = document.getElementById("vc-phone-close-btn");
+      if (closeBtn) {
+        closeBtn.addEventListener("click", () => {
+          this.closePhone();
+        });
+      }
+      this.phoneDisplayEl.querySelectorAll(".bottom-nav button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nav = btn.getAttribute("data-nav");
+          if (nav) this.navigateTo(nav);
+        });
+      });
+      this.phoneDisplayEl.querySelectorAll(".app-tile").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sc = btn.getAttribute("data-screen");
+          if (sc) this.navigateTo(sc);
+        });
+      });
+      const dealerSelect = document.getElementById("vc-trade-dealer-select");
+      if (dealerSelect) {
+        dealerSelect.addEventListener("change", (e) => {
+          this.selectedDealerId = e.target.value;
+          this._renderPhone();
+        });
+      }
+      this.phoneDisplayEl.querySelectorAll(".vc-trade-step-dec").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this.stepperQty = Math.max(1, this.stepperQty - 1);
+          this._renderPhone();
+        });
+      });
+      this.phoneDisplayEl.querySelectorAll(".vc-trade-step-inc").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this.stepperQty = Math.min(50, this.stepperQty + 1);
+          this._renderPhone();
+        });
+      });
+      this.phoneDisplayEl.querySelectorAll(".vc-buy-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const commId = btn.getAttribute("data-comm");
+          const dealer = this._getCurrentDealer();
+          this._executeContrabandTrade(dealer, commId, "buy", this.stepperQty);
+        });
+      });
+      this.phoneDisplayEl.querySelectorAll(".vc-sell-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const commId = btn.getAttribute("data-comm");
+          const dealer = this._getCurrentDealer();
+          this._executeContrabandTrade(dealer, commId, "sell", this.stepperQty);
+        });
+      });
+      this.phoneDisplayEl.querySelectorAll(".vc-max-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const commId = btn.getAttribute("data-comm");
+          const dealer = this._getCurrentDealer();
+          this._executeContrabandTrade(dealer, commId, "buymax", 999);
+        });
+      });
+      this.phoneDisplayEl.querySelectorAll("[data-vault-comm]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this.selectedVaultComm = btn.getAttribute("data-vault-comm");
+          this._renderPhone();
+        });
+      });
+      const depositBtn = document.getElementById("vc-vault-deposit-btn");
+      if (depositBtn) {
+        depositBtn.addEventListener("click", () => {
+          this._executeVaultTransfer("to_vault", this.selectedVaultComm, this.vaultQty);
+        });
+      }
+      const withdrawBtn = document.getElementById("vc-vault-withdraw-btn");
+      if (withdrawBtn) {
+        withdrawBtn.addEventListener("click", () => {
+          this._executeVaultTransfer("to_case", this.selectedVaultComm, this.vaultQty);
+        });
+      }
+      const vaultGpsBtn = document.getElementById("vc-vault-gps-btn");
+      if (vaultGpsBtn) {
+        vaultGpsBtn.addEventListener("click", () => {
+          this.setWaypoint(-30, -8, "STARFISH MANSION SAFEHOUSE", "#ffd60a");
+          this.closePhone();
+        });
+      }
+      this.phoneDisplayEl.querySelectorAll(".vc-start-rampage-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const rId = btn.getAttribute("data-id");
+          this.closePhone();
+          this.startRampage(rId);
+        });
+      });
+      this.phoneDisplayEl.querySelectorAll(".vc-rampage-gps-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           const x = parseFloat(btn.getAttribute("data-x"));
           const z = parseFloat(btn.getAttribute("data-z"));
-          const label = btn.getAttribute("data-label") || "DEALER HOTSPOT";
-          const color = btn.getAttribute("data-color") || "#00f6ff";
-          this.setWaypoint(x, z, label, color);
-          this.togglePDA(false);
+          const label = btn.getAttribute("data-label");
+          this.setWaypoint(x, z, `RAMPAGE: ${label}`, "#ff006e");
+          this.closePhone();
         });
       });
-      container.querySelectorAll(".vc-jump-dealer-btn").forEach((btn) => {
+      this.phoneDisplayEl.querySelectorAll(".vc-gps-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const dId = btn.getAttribute("data-dealer");
-          if (dId) {
-            this.selectedDealerId = dId;
-            this.activePDATab = "market";
-            this._renderPDAContent();
+          const x = parseFloat(btn.getAttribute("data-x"));
+          const z = parseFloat(btn.getAttribute("data-z"));
+          const label = btn.getAttribute("data-label") || "SECRET TARGET";
+          const color = btn.getAttribute("data-color") || "#39ff14";
+          this.setWaypoint(x, z, label, color);
+          this.closePhone();
+        });
+      });
+      const missionGpsBtn = document.getElementById("vc-mission-gps-btn");
+      if (missionGpsBtn) {
+        missionGpsBtn.addEventListener("click", () => {
+          this.setWaypoint(25, -24, "MISSION: NARCO BUST", "#ffd60a");
+          this.closePhone();
+        });
+      }
+      const missionAcceptBtn = document.getElementById("vc-mission-accept-btn");
+      if (missionAcceptBtn) {
+        missionAcceptBtn.addEventListener("click", () => {
+          this._callout("MISSION ACCEPTED: NARCO BUST", "KEN ROSENBERG", "#ffd60a");
+          this.setWaypoint(25, -24, "MISSION: NARCO BUST", "#ffd60a");
+          this.closePhone();
+        });
+      }
+      const radioPrev = document.getElementById("vc-radio-prev-btn");
+      if (radioPrev) {
+        radioPrev.addEventListener("click", () => {
+          if (this.audioEngine) {
+            this.audioEngine.cycleRadioStation?.(-1);
+            this._renderPhone();
+          }
+        });
+      }
+      const radioNext = document.getElementById("vc-radio-next-btn");
+      if (radioNext) {
+        radioNext.addEventListener("click", () => {
+          if (this.audioEngine) {
+            this.audioEngine.cycleRadioStation?.(1);
+            this._renderPhone();
+          }
+        });
+      }
+      const radioPlay = document.getElementById("vc-radio-play-btn");
+      if (radioPlay) {
+        radioPlay.addEventListener("click", () => {
+          if (this.audioEngine) {
+            this.audioEngine.toggleRadioPlayPause?.();
+            this._renderPhone();
+          }
+        });
+      }
+      this.phoneDisplayEl.querySelectorAll("[data-station]").forEach((card) => {
+        card.addEventListener("click", () => {
+          const stId = card.getAttribute("data-station");
+          if (this.audioEngine && stId) {
+            this.audioEngine.setRadioStation?.(stId);
+            this._renderPhone();
           }
         });
       });
-    }
-    _renderPDAMarketTab(container, dealer) {
-      const dealerButtons = DEALERS.map(
-        (d) => `
-        <button type="button" class="vc-btn ${d.id === dealer.id ? "vc-btn-green" : "vc-btn-cyan"} vc-select-dealer-btn" data-dealer="${d.id}" style="font-size:12px;padding:4px 9px;">
-          ${d.district}
-        </button>
-      `
-      ).join("");
-      let rowsHtml = "";
-      const prices = this.marketPrices[dealer.id] || {};
-      for (const comm of COMMODITIES) {
-        const pInfo = prices[comm.id] || { price: comm.basePrice, diffPct: 0, tag: "STANDARD" };
-        const owned = this.briefcase[comm.id] || 0;
-        const diffColor = pInfo.diffPct <= -25 ? "#00f6ff" : pInfo.diffPct >= 40 ? "#39ff14" : "#ffffff";
-        const diffStr = pInfo.diffPct >= 0 ? `+${pInfo.diffPct}%` : `${pInfo.diffPct}%`;
-        rowsHtml += `
-        <tr>
-          <td>
-            <strong style="color:${comm.color};font-size:14px;">${comm.icon} ${comm.name}</strong><br/>
-            <span style="font-size:11px;color:#b8c7e0;">Avg: $${comm.basePrice.toLocaleString()} / ${comm.unit}</span>
-          </td>
-          <td>
-            <span style="font-size:15px;font-weight:700;color:${diffColor};">$${pInfo.price.toLocaleString()}</span>
-            <span style="font-size:11px;color:${diffColor};">(${diffStr})</span><br/>
-            ${pInfo.tag !== "STANDARD" ? `<span class="vc-badge" style="background:${pInfo.diffPct < 0 ? "#00f6ff" : "#39ff14"};">${pInfo.tag}</span>` : ""}
-          </td>
-          <td style="font-weight:700;color:#ffe600;">${owned} units</td>
-          <td>
-            <div style="display:flex;gap:5px;flex-wrap:wrap;">
-              <button type="button" class="vc-btn vc-trade-btn" data-action="buy1" data-comm="${comm.id}" style="font-size:11px;padding:4px 8px;">BUY 1</button>
-              <button type="button" class="vc-btn vc-btn-cyan vc-trade-btn" data-action="buymax" data-comm="${comm.id}" style="font-size:11px;padding:4px 8px;">BUY MAX</button>
-              <button type="button" class="vc-btn vc-btn-pink vc-trade-btn" data-action="sell1" data-comm="${comm.id}" style="font-size:11px;padding:4px 8px;">SELL 1</button>
-              <button type="button" class="vc-btn vc-btn-green vc-trade-btn" data-action="sellall" data-comm="${comm.id}" style="font-size:11px;padding:4px 8px;">SELL ALL</button>
-            </div>
-          </td>
-        </tr>
-      `;
+      const radioVolSlider = document.getElementById("vc-radio-vol-slider");
+      if (radioVolSlider) {
+        radioVolSlider.addEventListener("input", (e) => {
+          const val = parseInt(e.target.value, 10);
+          this.displaySettings.musicVolume = val;
+          const disp = document.getElementById("vc-radio-vol-val");
+          if (disp) disp.textContent = `${val}%`;
+          if (this.audioEngine) {
+            this.audioEngine.setMusicVolume?.(val / 100);
+          }
+        });
       }
-      container.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">${dealerButtons}</div>
-        <button type="button" class="vc-btn" id="vc-market-gps-btn" style="font-size:12px;padding:4px 10px;">
-          \u{1F4CD} GPS TO ${dealer.name.toUpperCase()}
-        </button>
-      </div>
-      <div style="margin-bottom:8px;padding:6px 10px;background:#1a0933;border:1px solid #ff2a9d;display:flex;justify-content:space-between;font-size:12px;">
-        <span>\u{1F91D} ACTIVE CONTACT: <strong>${dealer.name}</strong> (${dealer.contact})</span>
-        <span style="color:#ff2a9d;">\u{1F6A8} ACPD SURVEILLANCE: ${dealer.surveillanceLabel}</span>
-      </div>
-      <table class="vc-market-table">
-        <thead>
-          <tr>
-            <th>COMMODITY</th>
-            <th>LOCAL PRICE vs AVG</th>
-            <th>BRIEFCASE</th>
-            <th>SYNDICATE TRADE</th>
-          </tr>
-        </thead>
-        <tbody>${rowsHtml}</tbody>
-      </table>
-    `;
-      container.querySelectorAll(".vc-select-dealer-btn").forEach((btn) => {
+      this.phoneDisplayEl.querySelectorAll(".vc-poi-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-          this.selectedDealerId = btn.getAttribute("data-dealer") || DEALERS[0].id;
+          const x = parseFloat(btn.getAttribute("data-x"));
+          const z = parseFloat(btn.getAttribute("data-z"));
+          const label = btn.getAttribute("data-label") || "POI";
+          this.setWaypoint(x, z, label, "#38f28c");
+          this.closePhone();
+        });
+      });
+      const clearWpBtn = document.getElementById("vc-loc-clear-wp-btn");
+      if (clearWpBtn) {
+        clearWpBtn.addEventListener("click", () => {
+          this.clearWaypoint();
+          this._renderPhone();
+        });
+      }
+      const expandMapBtn = document.getElementById("vc-loc-expand-full-map-btn");
+      if (expandMapBtn) {
+        expandMapBtn.addEventListener("click", () => {
+          this.closePhone();
+          if (typeof this.callbacks.onOpenFullMap === "function") {
+            this.callbacks.onOpenFullMap();
+          }
+        });
+      }
+      this.phoneDisplayEl.querySelectorAll(".vc-contact-call-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const name = btn.getAttribute("data-name");
+          const clip = btn.getAttribute("data-clip");
+          this._playSFX("pager_beep");
+          if (clip) this._playVoice(clip);
+          this._callout(`CALL CONNECTED: ${name.toUpperCase()}`, "ENCRYPTED LINE", "#ffd60a");
+        });
+      });
+      const celToggle = document.getElementById("vc-set-cel-toggle");
+      if (celToggle) {
+        celToggle.addEventListener("click", () => {
+          this.displaySettings.celShading = !this.displaySettings.celShading;
+          if (typeof this.world.setCelShading === "function") {
+            this.world.setCelShading(this.displaySettings.celShading);
+          }
+          this._renderPhone();
+        });
+      }
+      const scanToggle = document.getElementById("vc-set-scanlines-toggle");
+      if (scanToggle) {
+        scanToggle.addEventListener("click", () => {
+          this.displaySettings.scanlines = !this.displaySettings.scanlines;
+          this._renderPhone();
+        });
+      }
+      const shadeHandle = document.getElementById("vc-shade-handle");
+      if (shadeHandle) {
+        shadeHandle.addEventListener("click", () => {
+          this.notificationsOpen = false;
           this._playSFX("ui_tab");
-          this._renderPDAContent();
-        });
-      });
-      const gpsBtn = container.querySelector("#vc-market-gps-btn");
-      if (gpsBtn) {
-        gpsBtn.addEventListener("click", () => {
-          this.setWaypoint(dealer.x, dealer.z, `${dealer.name} (${dealer.district})`, dealer.color);
-          this.togglePDA(false);
+          this._renderPhone();
         });
       }
-      container.querySelectorAll(".vc-trade-btn").forEach((btn) => {
+      const shadeCloseBtn = document.getElementById("vc-shade-close-btn");
+      if (shadeCloseBtn) {
+        shadeCloseBtn.addEventListener("click", () => {
+          this.notificationsOpen = false;
+          this._playSFX("ui_tab");
+          this._renderPhone();
+        });
+      }
+      this.phoneDisplayEl.querySelectorAll(".message-tabs button").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const action = btn.getAttribute("data-action");
-          const commId = btn.getAttribute("data-comm");
-          this._executeContrabandTrade(dealer, commId, action);
+          this.activeNotificationTab = btn.getAttribute("data-filter") || "all";
+          this._renderPhone();
         });
       });
+      const clearAllBtn = document.getElementById("vc-shade-clear-all-btn");
+      if (clearAllBtn) {
+        clearAllBtn.addEventListener("click", () => {
+          this.notifications = [];
+          this._renderPhone();
+        });
+      }
+      this.phoneDisplayEl.querySelectorAll(".vc-shade-dismiss-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = parseFloat(btn.getAttribute("data-id"));
+          this.notifications = this.notifications.filter((n) => n.id !== id);
+          this._renderPhone();
+        });
+      });
+      this.phoneDisplayEl.querySelectorAll(".vc-shade-nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sc = btn.getAttribute("data-screen");
+          this.navigateTo(sc);
+        });
+      });
+      const qcRadio = document.getElementById("vc-shade-qc-radio");
+      if (qcRadio) {
+        qcRadio.addEventListener("click", () => {
+          if (this.audioEngine) {
+            this.audioEngine.toggleRadioPlayPause?.();
+            this._renderPhone();
+          }
+        });
+      }
+      const qcMute = document.getElementById("vc-shade-qc-mute");
+      if (qcMute) {
+        qcMute.addEventListener("click", () => {
+          if (this.audioEngine) {
+            const cur = this.audioEngine.muted || false;
+            this.audioEngine.setMuted?.(!cur);
+            this._callout(!cur ? "AUDIO MUTED" : "AUDIO UNMUTED", "SETTINGS");
+          }
+        });
+      }
+      const qcGps = document.getElementById("vc-shade-qc-gps");
+      if (qcGps) {
+        qcGps.addEventListener("click", () => {
+          this.clearWaypoint();
+          this._renderPhone();
+        });
+      }
     }
-    _executeContrabandTrade(dealer, commId, action) {
+    _executeContrabandTrade(dealer, commId, action, reqQty = 1) {
       const comm = COMMODITIES.find((c) => c.id === commId);
       if (!comm) return;
       const pInfo = this.marketPrices[dealer.id] && this.marketPrices[dealer.id][commId] || {
@@ -42724,14 +45592,14 @@
       const freeSpace = Math.max(0, this.briefcaseCap - this.getBriefcaseUsed());
       const owned = this.briefcase[commId] || 0;
       let tradedUnits = 0;
-      if (action === "buy1" || action === "buymax") {
+      if (action === "buy" || action === "buymax") {
         const affordable = Math.floor(cash / unitPrice);
-        const qty = action === "buy1" ? Math.min(1, freeSpace, affordable) : Math.min(freeSpace, affordable);
+        const qty = action === "buy" ? Math.min(reqQty, freeSpace, affordable) : Math.min(freeSpace, affordable);
         if (qty <= 0) {
           this._playSFX("ui_error");
           this._callout(
-            freeSpace <= 0 ? "BRIEFCASE FULL (50/50)! DEPOSIT IN STARFISH VAULT OR SELL." : "INSUFFICIENT CASH FOR TRADE!",
-            "PAGER TRADE"
+            freeSpace <= 0 ? "BRIEFCASE FULL (50/50)! STORE IN VAULT OR SELL." : "INSUFFICIENT CASH FOR TRADE!",
+            "CYBERCELL TRADE"
           );
           return;
         }
@@ -42742,8 +45610,8 @@
         tradedUnits = qty;
         this._playSFX("cash_register");
         this._callout(`BOUGHT ${qty}x ${comm.name} @ $${unitPrice.toLocaleString()} (-$${totalCost.toLocaleString()})`, dealer.name);
-      } else if (action === "sell1" || action === "sellall") {
-        const qty = action === "sell1" ? Math.min(1, owned) : owned;
+      } else if (action === "sell" || action === "sellall") {
+        const qty = action === "sell" ? Math.min(reqQty, owned) : owned;
         if (qty <= 0) {
           this._playSFX("ui_error");
           return;
@@ -42758,179 +45626,79 @@
       }
       if (tradedUnits >= 3 && Math.random() < dealer.surveillance * 0.45) {
         this._triggerPoliceWanted(2, "2-STAR ACPD UNDERCOVER STING!");
-        this._callout(`\u{1F6A8} 2-STAR ACPD STING! UNDERCOVER VICE DETECTIVES AMBUSHED THE DEAL AT ${dealer.name.toUpperCase()}!`, "ACPD DISPATCH");
+        this.addNotification({
+          type: "alert",
+          title: "ACPD AMBUSH!",
+          body: `Undercover Vice detectives ambushed your deal at ${dealer.name.toUpperCase()}! 2-Star heat triggered.`,
+          time: "JUST NOW"
+        });
       }
-      this._renderPDAContent();
+      this._renderPhone();
     }
-    _renderPDAStashTab(container) {
-      let rowsHtml = "";
-      for (const comm of COMMODITIES) {
-        const inBriefcase = this.briefcase[comm.id] || 0;
-        const inVault = this.safehouseStash[comm.id] || 0;
-        rowsHtml += `
-        <tr>
-          <td><strong style="color:${comm.color};">${comm.icon} ${comm.name}</strong></td>
-          <td style="color:#00f6ff;font-weight:700;">${inBriefcase} units</td>
-          <td style="color:#ffe600;font-weight:700;">${inVault} units</td>
-          <td>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="vc-btn vc-stash-btn" data-dir="to_vault_1" data-comm="${comm.id}" style="font-size:11px;padding:4px 8px;">STORE 1 \u2794</button>
-              <button type="button" class="vc-btn vc-btn-cyan vc-stash-btn" data-dir="to_vault_all" data-comm="${comm.id}" style="font-size:11px;padding:4px 8px;">STORE ALL \u2794</button>
-              <button type="button" class="vc-btn vc-btn-pink vc-stash-btn" data-dir="to_case_1" data-comm="${comm.id}" style="font-size:11px;padding:4px 8px;">\u2B05 TAKE 1</button>
-              <button type="button" class="vc-btn vc-btn-green vc-stash-btn" data-dir="to_case_max" data-comm="${comm.id}" style="font-size:11px;padding:4px 8px;">\u2B05 TAKE MAX</button>
-            </div>
-          </td>
-        </tr>
-      `;
+    _executeVaultTransfer(dir, commId, reqQty = 1) {
+      const inCase = this.briefcase[commId] || 0;
+      const inVault = this.safehouseStash[commId] || 0;
+      const vaultFree = Math.max(0, this.stashCap - this.getStashUsed());
+      const caseFree = Math.max(0, this.briefcaseCap - this.getBriefcaseUsed());
+      if (dir === "to_vault") {
+        const qty = Math.min(reqQty, inCase, vaultFree);
+        if (qty > 0) {
+          this.briefcase[commId] -= qty;
+          this.safehouseStash[commId] += qty;
+          this._playSFX("stash_transfer");
+          this._callout(`STORED ${qty}x IN STARFISH VAULT`, "SAFEHOUSE");
+        } else {
+          this._playSFX("ui_error");
+        }
+      } else {
+        const qty = Math.min(reqQty, inVault, caseFree);
+        if (qty > 0) {
+          this.safehouseStash[commId] -= qty;
+          this.briefcase[commId] += qty;
+          this._playSFX("stash_transfer");
+          this._callout(`WITHDREW ${qty}x TO BRIEFCASE`, "SAFEHOUSE");
+        } else {
+          this._playSFX("ui_error");
+        }
       }
-      container.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div>
-          <strong style="color:#ffe600;">\u{1F3DB}\uFE0F STARFISH ISLAND MANSION SAFEHOUSE VAULT (x: -30, z: -8)</strong><br/>
-          <span style="font-size:12px;color:#b8c7e0;">Hoard low-priced Fire Sale contraband in your 500-unit vault until a Kingpin Surge arrives!</span>
-        </div>
-        <button type="button" class="vc-btn" id="vc-stash-gps-btn" style="font-size:12px;padding:5px 10px;">
-          \u{1F4CD} GPS TO MANSION VAULT
+      this._renderPhone();
+    }
+    _buildSecretsAndAviationGPSHtml() {
+      let aviationButtonsHtml = "";
+      const targets = typeof AVIATION_GPS_TARGETS !== "undefined" ? AVIATION_GPS_TARGETS : [];
+      for (const tgt of targets) {
+        aviationButtonsHtml += `
+        <button type="button" class="button vc-gps-btn" data-x="${tgt.x}" data-z="${tgt.z}" data-label="${tgt.label}" data-color="${tgt.color}" style="font-size:7px;padding:4px 6px;">
+          \u{1F4CD} ${tgt.label}
         </button>
-      </div>
-      <table class="vc-market-table">
-        <thead>
-          <tr>
-            <th>COMMODITY</th>
-            <th>MOBILE BRIEFCASE (${this.getBriefcaseUsed()}/${this.briefcaseCap})</th>
-            <th>MANSION VAULT (${this.getStashUsed()}/${this.stashCap})</th>
-            <th>TRANSFER STOCK</th>
-          </tr>
-        </thead>
-        <tbody>${rowsHtml}</tbody>
-      </table>
-    `;
-      const gpsBtn = container.querySelector("#vc-stash-gps-btn");
-      if (gpsBtn) {
-        gpsBtn.addEventListener("click", () => {
-          this.setWaypoint(-30, -8, "STARFISH MANSION VAULT", "#ffe600");
-          this.togglePDA(false);
-        });
-      }
-      container.querySelectorAll(".vc-stash-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const dir = btn.getAttribute("data-dir");
-          const commId = btn.getAttribute("data-comm");
-          const inCase = this.briefcase[commId] || 0;
-          const inVault = this.safehouseStash[commId] || 0;
-          const vaultFree = Math.max(0, this.stashCap - this.getStashUsed());
-          const caseFree = Math.max(0, this.briefcaseCap - this.getBriefcaseUsed());
-          if (dir === "to_vault_1" || dir === "to_vault_all") {
-            const qty = dir === "to_vault_1" ? Math.min(1, inCase, vaultFree) : Math.min(inCase, vaultFree);
-            if (qty > 0) {
-              this.briefcase[commId] -= qty;
-              this.safehouseStash[commId] += qty;
-              this._playSFX("stash_transfer");
-            }
-          } else {
-            const qty = dir === "to_case_1" ? Math.min(1, inVault, caseFree) : Math.min(inVault, caseFree);
-            if (qty > 0) {
-              this.safehouseStash[commId] -= qty;
-              this.briefcase[commId] += qty;
-              this._playSFX("stash_transfer");
-            }
-          }
-          this._renderPDAContent();
-        });
-      });
-    }
-    _renderPDARampagesTab(container) {
-      let html = `
-      <div style="margin-bottom:10px;color:#ffe600;font-weight:700;">
-        \u{1F480} 1986 ARGON CITY RAMPAGE CHALLENGES \u2014 BUILD 5X GRAND THEFT ARGON COMBO CHAINS FOR +$5,000 BONUS!
-      </div>
-    `;
-      for (const key of Object.keys(RAMPAGE_DEFS)) {
-        const r = RAMPAGE_DEFS[key];
-        html += `
-        <div class="vc-pager-card" style="border-left-color:${r.color};">
-          <div>
-            <strong style="color:${r.color};font-size:16px;">\u{1F480} ${r.title} (${r.district})</strong>
-            <div style="color:#ffffff;margin-top:3px;">${r.subtitle}</div>
-            <div style="color:#39ff14;font-size:12px;margin-top:4px;">
-              REWARD: +$${r.rewardCash.toLocaleString()} CASH + FULL HEALTH & ARMOR RESTORE
-            </div>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:6px;min-width:165px;">
-            <button type="button" class="vc-btn vc-btn-pink vc-launch-rampage-btn" data-id="${r.id}" style="font-size:12px;padding:6px 10px;">
-              \u{1F525} START RAMPAGE NOW
-            </button>
-            <button type="button" class="vc-btn vc-btn-cyan vc-gps-rampage-btn" data-x="${r.x}" data-z="${r.z}" data-label="${r.title}" style="font-size:12px;padding:5px 10px;">
-              \u{1F4CD} SET SKULL GPS
-            </button>
-          </div>
-        </div>
       `;
       }
-      html += this._buildSecretsAndAviationGPSHtml();
-      container.innerHTML = html;
-      container.querySelectorAll(".vc-launch-rampage-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const rId = btn.getAttribute("data-id");
-          this.togglePDA(false);
-          this.startRampage(rId);
-        });
-      });
-      container.querySelectorAll(".vc-gps-rampage-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const x = parseFloat(btn.getAttribute("data-x"));
-          const z = parseFloat(btn.getAttribute("data-z"));
-          const label = btn.getAttribute("data-label");
-          this.setWaypoint(x, z, `RAMPAGE: ${label}`, "#ff006e");
-          this.togglePDA(false);
-        });
-      });
-      container.querySelectorAll(".vc-gps-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const x = parseFloat(btn.getAttribute("data-x"));
-          const z = parseFloat(btn.getAttribute("data-z"));
-          const label = btn.getAttribute("data-label") || "SECRET TARGET";
-          const color = btn.getAttribute("data-color") || "#39ff14";
-          this.setWaypoint(x, z, label, color);
-          this.togglePDA(false);
-        });
-      });
+      let tikiButtonsHtml = "";
+      for (const tiki of this.tikiPackages) {
+        const collected = tiki.collected;
+        tikiButtonsHtml += `
+        <button type="button" class="button vc-gps-btn" data-x="${tiki.x}" data-z="${tiki.z}" data-label="${tiki.label}" data-color="#00f6ff" style="font-size:7px;padding:4px 6px;opacity:${collected ? "0.4" : "1.0"};">
+          ${collected ? "\u2713" : "\u{1F4CD}"} ${tiki.label}
+        </button>
+      `;
+      }
+      return `
+      <div style="margin-top:10px;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:4px;">
+        <small style="color:var(--cyan);font:700 7px var(--font-mono);display:block;margin-bottom:6px;">
+          SECRET AVIATION & FLIGHT RADAR GPS
+        </small>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;">
+          ${aviationButtonsHtml}
+        </div>
+        <small style="color:var(--gold);font:700 7px var(--font-mono);display:block;margin:10px 0 6px;">
+          HIDDEN JADE TIKIS (${this.tikiCollectedCount}/10 COLLECTED)
+        </small>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;">
+          ${tikiButtonsHtml}
+        </div>
+      </div>
+    `;
     }
-    // ============================================================================
-    // GPS WAYPOINT SYSTEM
-    // ============================================================================
-    setWaypoint(x, z, label = "SYNDICATE TARGET", color = "#00f6ff") {
-      this.waypoint = { x, z, label, color };
-      if (this.waypointBeaconMesh) {
-        this.waypointBeaconMesh.position.set(x, 13, z);
-        this.waypointBeaconMesh.visible = true;
-      }
-      if (this.waypointArrowMesh) {
-        this.waypointArrowMesh.visible = true;
-      }
-      this._playSFX("waypoint_set");
-      this._callout(`GPS WAYPOINT LOCKED: ${label.toUpperCase()}`, "VICE GPS");
-      if (this.callbacks.onWaypointChange) {
-        try {
-          this.callbacks.onWaypointChange(this.waypoint);
-        } catch (_) {
-        }
-      }
-    }
-    clearWaypoint() {
-      this.waypoint = null;
-      if (this.waypointBeaconMesh) this.waypointBeaconMesh.visible = false;
-      if (this.waypointArrowMesh) this.waypointArrowMesh.visible = false;
-      if (this.callbacks.onWaypointChange) {
-        try {
-          this.callbacks.onWaypointChange(null);
-        } catch (_) {
-        }
-      }
-    }
-    // ============================================================================
-    // 1980s ARGON CITY RAMPAGES & GRAND THEFT ARGON COMBO CHAIN MULTIPLIERS
-    // ============================================================================
     startRampage(rampageId = "neon_arcade_blitz") {
       const def = RAMPAGE_DEFS[rampageId] || RAMPAGE_DEFS.neon_arcade_blitz;
       this.activeRampage = {
@@ -43253,497 +46021,7 @@
     }
   };
 
-  // src/vfx_hud_audio.js
-  var WEAPON_CATALOG = [
-    {
-      id: "fists",
-      aliases: ["fists", "unarmed", "brass_knuckles", "knuckles", "melee", "fist"],
-      name: "BRASS KNUCKLES",
-      shortName: "KNUCKLES",
-      defaultAmmo: "\u221E",
-      slot: 0,
-      sfx: "melee"
-    },
-    {
-      id: "katana",
-      aliases: ["katana", "sword", "blade"],
-      name: "ARGON KATANA",
-      shortName: "KATANA",
-      defaultAmmo: "\u221E",
-      slot: 1,
-      sfx: "katana"
-    },
-    {
-      id: "stun_baton",
-      aliases: ["stun_baton", "baton", "taser", "shock_baton"],
-      name: "NEON SHOCK BATON",
-      shortName: "SHOCK BATON",
-      defaultAmmo: "\u221E",
-      slot: 2,
-      sfx: "stun_baton"
-    },
-    {
-      id: "revolver",
-      aliases: ["revolver", "pistol", "python", "colt", "handgun", "magnum"],
-      name: "COLT PYTHON .357",
-      shortName: "PYTHON .357",
-      defaultAmmo: "144-6",
-      slot: 3,
-      sfx: "revolver"
-    },
-    {
-      id: "mac10",
-      aliases: ["mac10", "smg", "uzi", "micro_smg", "mac-10", "submachine"],
-      name: "MAC-10 MICRO-SMG",
-      shortName: "MAC-10",
-      defaultAmmo: "580-0",
-      slot: 4,
-      sfx: "mac10"
-    },
-    {
-      id: "shotgun",
-      aliases: ["shotgun", "stubby", "pump", "sawed_off"],
-      name: "STUBBY SHOTGUN",
-      shortName: "SHOTGUN",
-      defaultAmmo: "64-2",
-      slot: 5,
-      sfx: "shotgun"
-    },
-    {
-      id: "m16",
-      aliases: ["m16", "rifle", "assault_rifle", "ar15", "carbine"],
-      name: "M16 ASSAULT RIFLE",
-      shortName: "M16 RIFLE",
-      defaultAmmo: "601-2",
-      slot: 6,
-      sfx: "m16"
-    },
-    {
-      id: "flamethrower",
-      aliases: ["flamethrower", "flame", "burner"],
-      name: "FLAMETHROWER",
-      shortName: "FLAMER",
-      defaultAmmo: "250-0",
-      slot: 7,
-      sfx: "flamethrower"
-    },
-    {
-      id: "rpg",
-      aliases: ["rpg", "rocket", "rocket_launcher", "bazooka", "RPG"],
-      name: "RPG-7 LAUNCHER",
-      shortName: "RPG-7",
-      defaultAmmo: "12-1",
-      slot: 8,
-      sfx: "rpg"
-    }
-  ];
-  var RADIO_STATIONS = [
-    {
-      id: "wave_103",
-      name: "WAVE 103",
-      genre: "80s Synth-Pop & New Wave",
-      src: "./assets/audio/radio/wave_103.mp3",
-      djIntro: "dj_wave_intro",
-      color: "#00f0ff",
-      bpm: 118,
-      rootNote: 220,
-      // A3
-      chordProg: [0, 8, 3, 10]
-      // Am - F - C - G
-    },
-    {
-      id: "flash_fm",
-      name: "FLASH FM",
-      genre: "Upbeat 80s Dance Pop",
-      src: "./assets/audio/radio/flash_fm.mp3",
-      djIntro: "dj_flash_intro",
-      color: "#ff2a85",
-      bpm: 126,
-      rootNote: 261.63,
-      // C4
-      chordProg: [0, 5, 9, 7]
-      // C - F - Am - G
-    },
-    {
-      id: "emotion_983",
-      name: "EMOTION 98.3",
-      genre: "Sunset Power Ballads",
-      src: "./assets/audio/radio/emotion_983.mp3",
-      djIntro: null,
-      color: "#ffb800",
-      bpm: 92,
-      rootNote: 196,
-      // G3
-      chordProg: [0, 9, 5, 7]
-      // G - Em - C - D
-    },
-    {
-      id: "v_rock",
-      name: "V-ROCK",
-      genre: "Hard Rock & Heavy Metal",
-      src: "./assets/audio/radio/v_rock.mp3",
-      djIntro: null,
-      color: "#ff3b30",
-      bpm: 142,
-      rootNote: 164.81,
-      // E3
-      chordProg: [0, 3, 5, 7]
-      // E5 - G5 - A5 - B5
-    },
-    {
-      id: "off",
-      name: "RADIO OFF",
-      genre: "ACPD Scanner Only",
-      src: null,
-      djIntro: null,
-      color: "#8e99ad",
-      bpm: 0,
-      rootNote: 0,
-      chordProg: [0]
-    }
-  ];
-  var VOICE_CLIPS = {
-    protag_carjack: {
-      file: "protag_carjack_01",
-      speaker: "RICO",
-      subtitle: "Step out of the car, pal. I need these keys more than you do.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_carjack_01: {
-      file: "protag_carjack_01",
-      speaker: "RICO",
-      subtitle: "Step out of the car, pal. I need these keys more than you do.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_carjack_02: {
-      file: "protag_carjack_02",
-      speaker: "RICO",
-      subtitle: "Nice ride. Take a walk down Ocean Drive while I borrow the wheel.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_carjack_03: {
-      file: "protag_carjack_03",
-      speaker: "RICO",
-      subtitle: "Don't play hero. Step onto the curb and nobody gets hurt.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_carjack_04: {
-      file: "protag_carjack_04",
-      speaker: "RICO",
-      subtitle: "Consider this vehicle requisitioned for Argon City business.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_takedown: {
-      file: "protag_takedown_01",
-      speaker: "RICO",
-      subtitle: "That's one less ACPD cruiser on my tail.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_takedown_01: {
-      file: "protag_takedown_01",
-      speaker: "RICO",
-      subtitle: "That's one less ACPD cruiser on my tail.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_takedown_02: {
-      file: "protag_takedown_02",
-      speaker: "RICO",
-      subtitle: "Tell Metro Squad to send a tow truck to Ocean Beach.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_takedown_03: {
-      file: "protag_takedown_03",
-      speaker: "RICO",
-      subtitle: "Cops can't hold a line in the corners. Stay in the rearview.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_takedown_04: {
-      file: "protag_takedown_04",
-      speaker: "RICO",
-      subtitle: "Scrap metal. Keep sending patrol cars if you want the fleet wrecked.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_escape: {
-      file: "protag_escape_01",
-      speaker: "RICO",
-      subtitle: "Lost 'em in the neon. Heat's off, back to business.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_escape_01: {
-      file: "protag_escape_01",
-      speaker: "RICO",
-      subtitle: "Lost 'em in the neon. Heat's off, back to business.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_escape_02: {
-      file: "protag_escape_02",
-      speaker: "RICO",
-      subtitle: "ACPD is chasing ghosts now. Clear roads ahead.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_deal: {
-      file: "protag_deal_01",
-      speaker: "RICO",
-      subtitle: "Pure Starfish Island merchandise. Count the bills and keep it quiet.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_deal_01: {
-      file: "protag_deal_01",
-      speaker: "RICO",
-      subtitle: "Pure Starfish Island merchandise. Count the bills and keep it quiet.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_deal_02: {
-      file: "protag_deal_02",
-      speaker: "RICO",
-      subtitle: "Clean weight, clean cash. Pleasure doing business in Argon City.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_rampage: {
-      file: "protag_rampage_01",
-      speaker: "RICO",
-      subtitle: "You picked the wrong boulevard to start a war.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_rampage_01: {
-      file: "protag_rampage_01",
-      speaker: "RICO",
-      subtitle: "You picked the wrong boulevard to start a war.",
-      isDispatch: false,
-      category: "protag"
-    },
-    protag_rampage_02: {
-      file: "protag_rampage_02",
-      speaker: "RICO",
-      subtitle: "Lock and load. Let's clear out this turf once and for all.",
-      isDispatch: false,
-      category: "protag"
-    },
-    cartel_taunt: {
-      file: "cartel_taunt",
-      speaker: "CARTEL",
-      subtitle: "You stepped on Diaz turf! Light him up!",
-      isDispatch: false
-    },
-    dispatch_ocean_drive: {
-      file: "dispatch_ocean_drive",
-      speaker: "ACPD DISPATCH",
-      subtitle: "[10-31] All units: suspect tearing down Ocean Drive!",
-      isDispatch: true
-    },
-    dispatch_swat: {
-      file: "dispatch_swat",
-      speaker: "ACPD DISPATCH",
-      subtitle: "[CODE 3] Deploy ACPD Enforcers & roadblocks immediately!",
-      isDispatch: true
-    },
-    dispatch_boat: {
-      file: "dispatch_boat",
-      speaker: "ACPD DISPATCH",
-      subtitle: "[MARINE 1] Suspect watercraft high-speed in Argon Bay!",
-      isDispatch: true
-    },
-    dj_flash_intro: {
-      file: "dj_flash_intro",
-      speaker: "TONI (FLASH FM)",
-      subtitle: "\u266A You are locked into Flash FM \u2014 music for the 80s generation!",
-      isDispatch: false
-    },
-    dj_wave_intro: {
-      file: "dj_wave_intro",
-      speaker: "ADAM FIRST (WAVE 103)",
-      subtitle: "\u266A Wave 103 \u2014 where Argon City catches the new wave!",
-      isDispatch: false
-    },
-    // Ambient Pass-By Street Chatter (ped_chat_01..ped_chat_06 + alias ped_chat)
-    ped_chat: {
-      file: "ped_chat_01",
-      speaker: "WALL ST YUPPIE",
-      subtitle: "Buy synthetic, dump savings and loans! Look pal, I'm closing a million-dollar condo on my Motorola brick phone!",
-      isDispatch: false,
-      category: "ped_chat"
-    },
-    ped_chat_01: {
-      file: "ped_chat_01",
-      speaker: "WALL ST YUPPIE",
-      subtitle: "Buy synthetic, dump savings and loans! Look pal, I'm closing a million-dollar condo on my Motorola brick phone!",
-      isDispatch: false,
-      category: "ped_chat"
-    },
-    ped_chat_02: {
-      file: "ped_chat_02",
-      speaker: "MIAMI LOCAL",
-      subtitle: "Everyone who's anyone is heading to the Malibu Club tonight. If you're not wearing pastel linen, don't even bother!",
-      isDispatch: false,
-      category: "ped_chat"
-    },
-    ped_chat_03: {
-      file: "ped_chat_03",
-      speaker: "MIAMI LOCAL",
-      subtitle: "Two cafecitos and a crate of Cohibas, hermano. Best afternoon on Ocean Drive if the Metro Squad stays away.",
-      isDispatch: false,
-      category: "ped_chat"
-    },
-    ped_chat_04: {
-      file: "ped_chat_04",
-      speaker: "BEACH SKATER",
-      subtitle: "Fresh batteries in the Walkman and Flash FM on the dial\u2014nobody's ruining my Ocean Beach groove today!",
-      isDispatch: false,
-      category: "ped_chat"
-    },
-    ped_chat_05: {
-      file: "ped_chat_05",
-      speaker: "MIAMI LOCAL",
-      subtitle: "Another day in paradise... eighty-eight degrees in the shade and every tourist thinks they're on Argon Nights.",
-      isDispatch: false,
-      category: "ped_chat"
-    },
-    ped_chat_06: {
-      file: "ped_chat_06",
-      speaker: "WALL ST YUPPIE",
-      subtitle: "My husband parked his yacht at the Marina and bought two Italian sports cars before breakfast. Only in Argon City!",
-      isDispatch: false,
-      category: "ped_chat"
-    },
-    // Startled / Sidewalk Dodge (ped_panic_01..ped_panic_03 + alias ped_panic)
-    ped_panic: {
-      file: "ped_panic_01",
-      speaker: "BEACH SKATER",
-      subtitle: "Watch the sidewalk, maniac! You almost clipped my neon rollerblades!",
-      isDispatch: false,
-      category: "ped_panic"
-    },
-    ped_panic_01: {
-      file: "ped_panic_01",
-      speaker: "BEACH SKATER",
-      subtitle: "Watch the sidewalk, maniac! You almost clipped my neon rollerblades!",
-      isDispatch: false,
-      category: "ped_panic"
-    },
-    ped_panic_02: {
-      file: "ped_panic_02",
-      speaker: "MIAMI LOCAL",
-      subtitle: "Are you out of your mind?! This is an Art Deco promenade, not the Daytona Five Hundred!",
-      isDispatch: false,
-      category: "ped_panic"
-    },
-    ped_panic_03: {
-      file: "ped_panic_03",
-      speaker: "WALL ST YUPPIE",
-      subtitle: "Easy on the throttle, pal! Somebody call ACPD before he flattens the whole boulevard!",
-      isDispatch: false,
-      category: "ped_panic"
-    },
-    // Bumped / Carjacked / Insult (ped_insult_01..ped_insult_03 + alias ped_insult)
-    ped_insult: {
-      file: "ped_insult_01",
-      speaker: "WALL ST YUPPIE",
-      subtitle: "Hey! Watch the Italian linen suit, pal! Do you have any idea what dry cleaning costs on Ocean Beach?!",
-      isDispatch: false,
-      category: "ped_insult"
-    },
-    ped_insult_01: {
-      file: "ped_insult_01",
-      speaker: "WALL ST YUPPIE",
-      subtitle: "Hey! Watch the Italian linen suit, pal! Do you have any idea what dry cleaning costs on Ocean Beach?!",
-      isDispatch: false,
-      category: "ped_insult"
-    },
-    ped_insult_02: {
-      file: "ped_insult_02",
-      speaker: "MIAMI LOCAL",
-      subtitle: "Hey, watch the paint job, amigo! That's a classic V8 you're messing with!",
-      isDispatch: false,
-      category: "ped_insult"
-    },
-    ped_insult_03: {
-      file: "ped_insult_03",
-      speaker: "WALL ST YUPPIE",
-      subtitle: "He just yanked me right out of my leased convertible! My designer sunglasses are still on the dash!",
-      isDispatch: false,
-      category: "ped_insult"
-    }
-  };
-  var VOICE_CATEGORY_POOLS = {
-    protag_carjack: ["protag_carjack_01", "protag_carjack_02", "protag_carjack_03", "protag_carjack_04"],
-    protag_takedown: ["protag_takedown_01", "protag_takedown_02", "protag_takedown_03", "protag_takedown_04"],
-    protag_escape: ["protag_escape_01", "protag_escape_02"],
-    protag_deal: ["protag_deal_01", "protag_deal_02"],
-    protag_rampage: ["protag_rampage_01", "protag_rampage_02"],
-    ped_chat: ["ped_chat_01", "ped_chat_02", "ped_chat_03", "ped_chat_04", "ped_chat_05", "ped_chat_06"],
-    ped_panic: ["ped_panic_01", "ped_panic_02", "ped_panic_03"],
-    ped_insult: ["ped_insult_01", "ped_insult_02", "ped_insult_03"]
-  };
-  var DEFAULT_CITY_BLOCKS = [
-    // Ocean Beach (East Island)
-    { x: 68, z: -135, w: 32, d: 44, district: "OCEAN BEACH" },
-    { x: 68, z: -75, w: 32, d: 46, district: "OCEAN BEACH" },
-    { x: 68, z: -15, w: 32, d: 46, district: "OCEAN BEACH" },
-    { x: 68, z: 45, w: 32, d: 46, district: "OCEAN BEACH" },
-    { x: 68, z: 105, w: 32, d: 46, district: "OCEAN BEACH" },
-    { x: 24, z: -135, w: 30, d: 44, district: "WASHINGTON BEACH" },
-    { x: 24, z: -75, w: 30, d: 46, district: "WASHINGTON BEACH" },
-    { x: 24, z: -15, w: 30, d: 46, district: "OCEAN BEACH" },
-    { x: 24, z: 45, w: 30, d: 46, district: "OCEAN BEACH" },
-    { x: 24, z: 105, w: 30, d: 46, district: "OCEAN BEACH" },
-    // Starfish Island (Center Mansion Island)
-    { x: -25, z: -20, w: 34, d: 28, district: "STARFISH ISLAND" },
-    { x: -25, z: 22, w: 34, d: 26, district: "STARFISH ISLAND" },
-    // Little Haiti & Argon Port Marina (West Mainland)
-    { x: -78, z: -135, w: 34, d: 44, district: "LITTLE HAITI" },
-    { x: -78, z: -75, w: 34, d: 46, district: "LITTLE HAITI" },
-    { x: -78, z: -15, w: 34, d: 46, district: "LITTLE HAITI" },
-    { x: -78, z: 45, w: 34, d: 46, district: "ARGON PORT MARINA" },
-    { x: -78, z: 105, w: 34, d: 46, district: "ARGON PORT MARINA" },
-    { x: -124, z: -135, w: 34, d: 44, district: "LITTLE HAITI" },
-    { x: -124, z: -75, w: 34, d: 46, district: "LITTLE HAITI" },
-    { x: -124, z: -15, w: 34, d: 46, district: "LITTLE HAITI" },
-    { x: -124, z: 45, w: 34, d: 46, district: "ARGON PORT MARINA" },
-    { x: -124, z: 105, w: 34, d: 46, district: "ARGON PORT MARINA" }
-  ];
-  var DEFAULT_BRIDGES = [
-    { x: -2, z: 0, w: 24, d: 14 },
-    { x: -51, z: 0, w: 24, d: 14 },
-    { x: -26, z: -95, w: 68, d: 12 },
-    { x: -26, z: 95, w: 68, d: 12 }
-  ];
-  var DEFAULT_POIS = {
-    safehouses: [
-      { x: 74, z: 48, label: "Ocean View Safehouse" },
-      { x: -25, z: -18, label: "Starfish Estate" }
-    ],
-    gasStations: [
-      { x: 26, z: -18, label: "Ocean Gas & Pay-Spray" },
-      { x: -76, z: 42, label: "Little Haiti Fuel" }
-    ],
-    dealers: [
-      { x: 32, z: -68, label: "Kurt (Synth Runner)" },
-      { x: 62, z: 98, label: "Rico (Pier Contact)" },
-      { x: -22, z: 24, label: "Marco (Island Dealer)" },
-      { x: -82, z: -64, label: "Zoe (Haiti Contact)" }
-    ],
-    rampages: [
-      { x: 84, z: -12, label: "Ocean Drive Rampage" },
-      { x: -72, z: -12, label: "Boulevard Rampage" }
-    ]
-  };
+  // src/audio/audio_engine.js
   var ViceAudioEngine = class {
     constructor(onSubtitleCallback = null) {
       this.ctx = null;
@@ -43791,18 +46069,33 @@
       if (typeof window === "undefined") return;
       const unlock = () => {
         this.ensureContext();
-        if (this.ctx && this.ctx.state === "suspended") {
-          this.ctx.resume().catch(() => {
-          });
+        if (this.ctx) {
+          if (this.ctx.state === "suspended") {
+            this.ctx.resume().then(() => {
+              if (this.ctx && this.ctx.state === "running") {
+                this.unlocked = true;
+                if (!this.radioPaused && (!this.currentRadioAudio || this.currentRadioAudio.paused)) {
+                  this._startRadioPlaybackForCurrentStation();
+                }
+              }
+            }).catch(() => {
+            });
+          } else if (this.ctx.state === "running") {
+            this.unlocked = true;
+            if (!this.radioPaused && (!this.currentRadioAudio || this.currentRadioAudio.paused)) {
+              this._startRadioPlaybackForCurrentStation();
+            }
+          }
         }
-        if (!this.unlocked && this.ctx && this.ctx.state === "running") {
-          this.unlocked = true;
+        if (!this.radioPaused && (!this.currentRadioAudio || this.currentRadioAudio.paused)) {
           this._startRadioPlaybackForCurrentStation();
         }
       };
       window.addEventListener("pointerdown", unlock, { passive: true });
+      window.addEventListener("mousedown", unlock, { passive: true });
       window.addEventListener("keydown", unlock, { passive: true });
       window.addEventListener("touchstart", unlock, { passive: true });
+      window.addEventListener("click", unlock, { passive: true });
     }
     ensureContext() {
       if (this.ctx || typeof window === "undefined") return this.ctx;
@@ -43811,10 +46104,10 @@
       try {
         this.ctx = new AudioCtx();
         this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = 0.85;
+        this.masterGain.gain.value = 0.9;
         this.masterGain.connect(this.ctx.destination);
         this.musicGain = this.ctx.createGain();
-        this.musicGain.gain.value = 0.36;
+        this.musicGain.gain.value = 0.65;
         this.musicGain.connect(this.masterGain);
         this.sfxGain = this.ctx.createGain();
         this.sfxGain.gain.value = 0.65;
@@ -43884,10 +46177,13 @@
           const audio = new Audio();
           audio.preload = "auto";
           audio.loop = true;
-          audio.volume = 0.42;
+          audio.volume = 0.65;
           audio.src = inlineMap[station.id] || station.src;
           audio.addEventListener("error", () => {
             audio.__vcLoadFailed = true;
+          });
+          audio.addEventListener("canplaythrough", () => {
+            audio.__vcLoadFailed = false;
           });
           this.radioElements.set(station.id, audio);
         } catch (_) {
@@ -43896,17 +46192,17 @@
       for (const key of Object.keys(VOICE_CLIPS)) {
         const clip = VOICE_CLIPS[key];
         const inlineUri = inlineMap[key] || inlineMap[clip.file];
-        const wavSrc = inlineUri || `./assets/audio/voice/${clip.file}.wav`;
+        const mp3Src = inlineUri || `./assets/audio/voice/${clip.file}.mp3`;
         try {
           const audio = new Audio();
           audio.preload = "auto";
-          audio.src = wavSrc;
+          audio.src = mp3Src;
           audio.addEventListener(
             "error",
             () => {
-              if (!audio.__vcTriedMp3 && !inlineUri) {
-                audio.__vcTriedMp3 = true;
-                audio.src = `./assets/audio/voice/${clip.file}.mp3`;
+              if (!audio.__vcTriedWav && !inlineUri) {
+                audio.__vcTriedWav = true;
+                audio.src = `./assets/audio/voice/${clip.file}.wav`;
               } else {
                 audio.__vcLoadFailed = true;
               }
@@ -43926,6 +46222,11 @@
     }
     toggleRadioPlayPause() {
       this.ensureContext();
+      if (this.ctx && this.ctx.state === "suspended") {
+        this.ctx.resume().catch(() => {
+        });
+      }
+      this.unlocked = true;
       const offIndex = RADIO_STATIONS.findIndex((s) => s.id === "off");
       const isCurrentlyOff = this.stationIndex === (offIndex >= 0 ? offIndex : RADIO_STATIONS.length - 1);
       if (this.radioPaused || isCurrentlyOff) {
@@ -43937,6 +46238,7 @@
         const station = RADIO_STATIONS[this.stationIndex];
         if (this.currentRadioAudio) {
           try {
+            this.currentRadioAudio.volume = 0.65;
             const p = this.currentRadioAudio.play();
             if (p && typeof p.catch === "function") p.catch(() => {
             });
@@ -43958,12 +46260,24 @@
       }
     }
     cycleRadioStation(direction = 1) {
+      this.ensureContext();
+      if (this.ctx && this.ctx.state === "suspended") {
+        this.ctx.resume().catch(() => {
+        });
+      }
+      this.unlocked = true;
       const len = RADIO_STATIONS.length;
       const step = typeof direction === "number" && Number.isFinite(direction) ? direction : 1;
       const nextIndex = ((this.stationIndex + step) % len + len) % len;
       return this.setRadioStation(nextIndex);
     }
     setRadioStation(stationIdOrIndex) {
+      this.ensureContext();
+      if (this.ctx && this.ctx.state === "suspended") {
+        this.ctx.resume().catch(() => {
+        });
+      }
+      this.unlocked = true;
       let idx = 0;
       if (typeof stationIdOrIndex === "number") {
         idx = (stationIdOrIndex % RADIO_STATIONS.length + RADIO_STATIONS.length) % RADIO_STATIONS.length;
@@ -44001,10 +46315,28 @@
     }
     _startRadioPlaybackForCurrentStation() {
       const station = RADIO_STATIONS[this.stationIndex];
-      if (!station || !station.src || this.muted) return;
-      const audio = this.radioElements.get(station.id);
+      if (!station || !station.src || this.muted || this.radioPaused) return;
+      let audio = this.radioElements.get(station.id);
+      if (!audio) {
+        try {
+          audio = new Audio();
+          audio.preload = "auto";
+          audio.loop = true;
+          audio.volume = 0.65;
+          audio.src = station.src;
+          audio.addEventListener("error", () => {
+            audio.__vcLoadFailed = true;
+          });
+          audio.addEventListener("canplaythrough", () => {
+            audio.__vcLoadFailed = false;
+          });
+          this.radioElements.set(station.id, audio);
+        } catch (_) {
+        }
+      }
       if (audio && !audio.__vcLoadFailed) {
         this.currentRadioAudio = audio;
+        audio.volume = 0.65;
         try {
           const playPromise = audio.play();
           if (playPromise && typeof playPromise.catch === "function") {
@@ -44387,7 +46719,15 @@
      * warm 80s synthesized fallback loop if static MP3 is still loading.
      */
     update(dt, gameState = {}) {
-      if (!this.ctx || this.ctx.state !== "running" || this.muted) return;
+      if (!this.ctx) return;
+      if (this.ctx.state === "suspended") {
+        if (this.unlocked) {
+          this.ctx.resume().catch(() => {
+          });
+        }
+        return;
+      }
+      if (this.ctx.state !== "running" || this.muted) return;
       const now = this.ctx.currentTime;
       const inVehicle = Boolean(gameState.inVehicle || gameState.driving || gameState.currentVehicle);
       const inAircraft = Boolean(
@@ -44467,13 +46807,76 @@
       const gain = this.ctx.createGain();
       osc.type = station.id === "v_rock" ? "sawtooth" : "triangle";
       osc.frequency.setValueAtTime(barStep % 2 === 0 ? freq * 0.5 : freq, t);
-      gain.gain.setValueAtTime(0.09, t);
+      gain.gain.setValueAtTime(0.22, t);
       gain.gain.exponentialRampToValueAtTime(1e-3, t + 0.19);
       osc.connect(gain);
       gain.connect(this.musicGain);
       osc.start(t);
       osc.stop(t + 0.2);
+      if (barStep === 0 || barStep === 4) {
+        const kickOsc = this.ctx.createOscillator();
+        const kickGain = this.ctx.createGain();
+        kickOsc.type = "sine";
+        kickOsc.frequency.setValueAtTime(130, t);
+        kickOsc.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+        kickGain.gain.setValueAtTime(0.25, t);
+        kickGain.gain.exponentialRampToValueAtTime(1e-3, t + 0.14);
+        kickOsc.connect(kickGain);
+        kickGain.connect(this.musicGain);
+        kickOsc.start(t);
+        kickOsc.stop(t + 0.15);
+      } else if (barStep === 2 || barStep === 6) {
+        this._playNoiseBurst(0.08, 1800, 0.16, "bandpass");
+      }
     }
+  };
+
+  // src/ui/hud_system.js
+  var DEFAULT_CITY_BLOCKS = [
+    // North-East: Taj Mahal Complex & Mughal Charbagh Gardens
+    { x: 75, z: -85, w: 50, d: 50, district: "TAJ RIVERFRONT" },
+    // North-East: Antilia Luxury High-Rise
+    { x: 42, z: -45, w: 28, d: 28, district: "ANTILIA HIGH-RISE" },
+    // North-West: Jaipur Royal Palace & Amber Fort
+    { x: -75, z: -75, w: 76, d: 76, district: "JAIPUR ROYAL PALACE" },
+    // South-Center: India Gate & Central Vista (Rajpath)
+    { x: 0, z: 75, w: 28, d: 28, district: "CENTRAL VISTA" },
+    { x: -42, z: 45, w: 28, d: 24, district: "CENTRAL VISTA" },
+    { x: 42, z: 45, w: 28, d: 24, district: "CENTRAL VISTA" },
+    // South-West: Old Heritage Colonial Quarter (Fort / Ballard Estate Grid)
+    { x: -80, z: 45, w: 32, d: 26, district: "OLD HERITAGE QUARTER" },
+    { x: -80, z: 95, w: 32, d: 28, district: "OLD HERITAGE QUARTER" },
+    { x: -115, z: 45, w: 26, d: 26, district: "OLD HERITAGE QUARTER" },
+    { x: -115, z: 95, w: 26, d: 28, district: "OLD HERITAGE QUARTER" },
+    // Center: Central Chowk Bazaar Commercial Blocks
+    { x: -22, z: -22, w: 20, d: 20, district: "CENTRAL CHOWK" },
+    { x: 22, z: -22, w: 20, d: 20, district: "CENTRAL CHOWK" },
+    { x: -22, z: 22, w: 20, d: 20, district: "CENTRAL CHOWK" },
+    { x: 22, z: 22, w: 20, d: 20, district: "CENTRAL CHOWK" }
+  ];
+  var DEFAULT_BRIDGES = [
+    // Eastern River Expressway Suspension Bridge
+    { x: 88, z: -30, w: 84, d: 14 }
+  ];
+  var DEFAULT_POIS = {
+    safehouses: [
+      { x: 42, z: -45, label: "Antilia Sky Penthouse" },
+      { x: -75, z: -75, label: "Jaipur Palace Suite" },
+      { x: -80, z: 75, label: "Colonial Heritage Haveli" }
+    ],
+    gasStations: [
+      { x: 22, z: -15, label: "Central Chowk Fuel & Service" },
+      { x: -65, z: 25, label: "Heritage Quarter Petrol" }
+    ],
+    dealers: [
+      { x: 12, z: -10, label: "Chowk Bazaar Contact" },
+      { x: 85, z: -60, label: "Riverfront Smuggler" },
+      { x: -70, z: -60, label: "Royal Armory Liaison" }
+    ],
+    rampages: [
+      { x: 0, z: 95, label: "Central Vista Rampage" },
+      { x: -95, z: 60, label: "Fort Basti Rampage" }
+    ]
   };
   var VFXHudAndAudioSystem = class {
     constructor(scene, camera, world = null, callbacks = {}) {
@@ -45422,6 +47825,15 @@
       if (this.callouts.length > 4) {
         this.callouts.length = 4;
       }
+      if (typeof this.callbacks.onNotification === "function") {
+        this.callbacks.onNotification({
+          type: "alert",
+          title: upper,
+          body: subtext ? String(subtext).toUpperCase() : "",
+          color: color || "#00e5ff",
+          time: Date.now()
+        });
+      }
     }
     /**
      * Triggers the Bottom-Right District Stencil Banner ('OCEAN BEACH', etc.)
@@ -45439,25 +47851,23 @@
     }
     toggleRadioPlayPause() {
       const station = this.audio.toggleRadioPlayPause();
-      const isPaused = this.audio.radioPaused;
-      if (isPaused) {
-        this.addCallout("RADIO PAUSED \u23F8", "PRESS R TO RESUME", "#ffd043");
-        this.audio.playSFX("ui_click", { volume: 0.35 });
-      } else {
-        this.addCallout(`\u25B6 ${station.name}`, station.genre || "NOW PLAYING", station.color || "#00f0ff");
-        this.audio.playSFX("ui_click", { volume: 0.45 });
-      }
+      const isPaused = this.audio.isRadioPaused ? this.audio.isRadioPaused() : Boolean(this.audio.radioPaused);
       this.callbacks.onToggleRadioPlayPause?.(isPaused, station);
+      this.callbacks.onRadioStateChanged?.(station, isPaused);
       return { paused: isPaused, station };
     }
     cycleRadioStation(direction = 1) {
       const station = this.audio.cycleRadioStation(direction);
-      this.addCallout(`\u266A ${station.name}`, station.genre, station.color);
+      const isPaused = this.audio.isRadioPaused ? this.audio.isRadioPaused() : Boolean(this.audio.radioPaused);
       this.callbacks.onCycleRadio?.(station);
+      this.callbacks.onRadioStateChanged?.(station, isPaused);
       return station;
     }
     setRadioStation(stationId) {
-      return this.audio.setRadioStation(stationId);
+      const station = this.audio.setRadioStation(stationId);
+      const isPaused = this.audio.isRadioPaused ? this.audio.isRadioPaused() : Boolean(this.audio.radioPaused);
+      this.callbacks.onRadioStateChanged?.(station, isPaused);
+      return station;
     }
     getCurrentRadioStation() {
       return this.audio.getCurrentRadioStation();
@@ -45621,13 +48031,17 @@
         if (e.code === "KeyQ" && !e.repeat) {
           this.hudState.weaponWheelOpen = true;
           this.audio.playSFX("ui_click", { volume: 0.4 });
-        } else if (e.code === "KeyR" && !e.repeat) {
-          if (this.callbacks.handleRadioKey !== false) {
-            if (e.shiftKey) {
-              this.cycleRadioStation(1);
-            } else {
-              this.toggleRadioPlayPause();
-            }
+        } else if (e.code === "KeyN" && !e.repeat) {
+          this.minimapZoomScale = Math.min(1.2, (this.minimapZoomScale || 0.62) * 1.25);
+          this.audio.playSFX("ui_click", { volume: 0.35 });
+        } else if (e.code === "KeyB" && !e.repeat) {
+          this.minimapZoomScale = Math.max(0.35, (this.minimapZoomScale || 0.62) / 1.25);
+          this.audio.playSFX("ui_click", { volume: 0.35 });
+        } else if (e.code === "KeyM" && !e.repeat) {
+          if (typeof this.callbacks.onToggleFullMap === "function") {
+            const origX = this.hitRegions.minimap?.cx || 108;
+            const origY = this.hitRegions.minimap?.cy || window.innerHeight - 108;
+            this.callbacks.onToggleFullMap({ originX: origX, originY: origY });
           }
         } else if ((e.code === "BracketRight" || e.key === "]") && !e.repeat) {
           this.cycleRadioStation(1);
@@ -45692,6 +48106,17 @@
           this.toggleRadioPlayPause();
           return;
         }
+        if (this.hitRegions.minimap && this._pointInCircle(x, y, this.hitRegions.minimap.cx, this.hitRegions.minimap.cy, this.hitRegions.minimap.radius)) {
+          this.audio.playSFX("ui_open", { volume: 0.5 });
+          if (typeof this.callbacks.onOpenFullMap === "function") {
+            this.callbacks.onOpenFullMap({
+              originX: this.hitRegions.minimap.cx,
+              originY: this.hitRegions.minimap.cy,
+              radius: this.hitRegions.minimap.radius
+            });
+          }
+          return;
+        }
       });
       window.addEventListener(
         "touchstart",
@@ -45707,6 +48132,9 @@
     }
     _pointInRect(x, y, r) {
       return Boolean(r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+    }
+    _pointInCircle(x, y, cx, cy, radius) {
+      return Math.hypot(x - cx, y - cy) <= radius;
     }
     _updateWeaponWheelHover(mx, my) {
       const cx = this.hudWidth * 0.5;
@@ -45987,7 +48415,6 @@
       }
       this._drawTopRightHudCluster(ctx, W, H);
       this._drawBottomLeftRadarMinimap(ctx, W, H, gameState);
-      this._drawTopLeftArcadeCallouts(ctx, W, H);
       this._drawBottomRightDistrictAndRadio(ctx, W, H);
       if (this.hudState.isAircraft) {
         this._drawFlightHudBadge(ctx, W, H);
@@ -46020,28 +48447,47 @@
       ctx.save();
       ctx.font = '900 22px Impact, "Arial Black", sans-serif';
       const clockWidth = ctx.measureText(clockStr).width;
-      const pagerX = row1Right - clockWidth - 96;
+      const pagerW = 88;
+      const pagerX = row1Right - clockWidth - pagerW - 14;
       const pagerY = topY + 2;
-      this.hitRegions.pager = { x: pagerX - 6, y: pagerY - 4, w: 84, h: 36 };
+      this.hitRegions.pager = { x: pagerX - 4, y: pagerY - 4, w: pagerW + 8, h: 36 };
+      const hasUnread = Number(hs.unreadCount || 0) > 0;
+      const pulseGlow = hasUnread ? 0.5 + 0.5 * Math.sin(this.elapsedTime * 6) : 0;
+      const badgeBorderColor = hasUnread ? pulseGlow > 0.5 ? "#ff006e" : "#00e5ff" : "#203041";
       ctx.save();
-      ctx.translate(pagerX + 18, pagerY + 14);
-      ctx.rotate(-0.07);
-      this._drawRoundedComicRect(ctx, -18, -12, 36, 24, 3, "#ffd93b", "#000000", 3.5);
+      this._drawRoundedComicRect(
+        ctx,
+        pagerX,
+        pagerY,
+        pagerW,
+        30,
+        6,
+        "rgba(8, 14, 20, 0.92)",
+        badgeBorderColor,
+        hasUnread ? 2.5 : 1.8
+      );
+      const iconX = pagerX + 8;
+      const iconY = pagerY + 6;
+      ctx.fillStyle = "#6a7882";
+      ctx.fillRect(iconX + 11, iconY - 3, 3, 4);
+      ctx.fillStyle = "#1a242e";
+      ctx.strokeStyle = badgeBorderColor;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(-16, -10);
-      ctx.lineTo(0, 3);
-      ctx.lineTo(16, -10);
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "#000000";
+      ctx.roundRect ? ctx.roundRect(iconX, iconY, 15, 20, 2) : ctx.rect(iconX, iconY, 15, 20);
+      ctx.fill();
       ctx.stroke();
-      ctx.restore();
-      this._drawComicText(ctx, String(hs.unreadCount), pagerX + 42, pagerY + 22, {
-        font: '900 21px Impact, "Arial Black", sans-serif',
-        fill: "#ffffff",
+      ctx.fillStyle = hasUnread ? "#00e5ff" : "#0a1016";
+      ctx.fillRect(iconX + 2.5, iconY + 3, 10, 11);
+      const countStr = hasUnread ? `\u{1F4E7} ${hs.unreadCount}` : "ARGON";
+      this._drawComicText(ctx, countStr, pagerX + 31, pagerY + 20, {
+        font: '900 13px "Courier New", monospace',
+        fill: hasUnread ? "#ffd043" : "#71808f",
         stroke: "#000000",
-        strokeWidth: 5,
+        strokeWidth: 3,
         align: "left"
       });
+      ctx.restore();
       this._drawComicText(ctx, clockStr, row1Right, pagerY + 22, {
         font: '900 23px Impact, "Arial Black", sans-serif',
         fill: "#ffffff",
@@ -46521,7 +48967,11 @@
       const radius = size * 0.5;
       const cx = 24 + radius;
       const cy = H - 24 - radius;
-      const worldToRadarScale = 0.62;
+      this.hitRegions.minimap = { x: cx - radius, y: cy - radius, w: size, h: size, cx, cy, radius };
+      const speed = Math.hypot(hs.playerVx || 0, hs.playerVz || 0);
+      const speedRatio = Math.min(1, Math.max(0, speed / 35));
+      const baseZoomScale = this.minimapZoomScale || 0.62;
+      const worldToRadarScale = baseZoomScale * (1 - speedRatio * 0.35);
       ctx.save();
       ctx.save();
       ctx.beginPath();
@@ -46534,14 +48984,16 @@
       ctx.rotate(-hs.cameraYaw);
       const px2 = hs.playerX;
       const pz2 = hs.playerZ;
-      ctx.fillStyle = "#23262e";
-      ctx.fillRect((2 - px2) * worldToRadarScale, (-180 - pz2) * worldToRadarScale, 92 * worldToRadarScale, 360 * worldToRadarScale);
-      ctx.fillStyle = "#e5cf9e";
-      ctx.fillRect((88 - px2) * worldToRadarScale, (-180 - pz2) * worldToRadarScale, 28 * worldToRadarScale, 360 * worldToRadarScale);
-      ctx.fillStyle = "#23262e";
-      ctx.fillRect((-46 - px2) * worldToRadarScale, (-42 - pz2) * worldToRadarScale, 42 * worldToRadarScale, 84 * worldToRadarScale);
-      ctx.fillStyle = "#23262e";
-      ctx.fillRect((-155 - px2) * worldToRadarScale, (-180 - pz2) * worldToRadarScale, 102 * worldToRadarScale, 360 * worldToRadarScale);
+      ctx.fillStyle = "#22252c";
+      ctx.fillRect((-135 - px2) * worldToRadarScale, (-135 - pz2) * worldToRadarScale, 270 * worldToRadarScale, 270 * worldToRadarScale);
+      ctx.fillStyle = "#10465c";
+      ctx.fillRect((68 - px2) * worldToRadarScale, (-135 - pz2) * worldToRadarScale, 67 * worldToRadarScale, 155 * worldToRadarScale);
+      ctx.fillStyle = "#4a5460";
+      ctx.fillRect((64 - px2) * worldToRadarScale, (-135 - pz2) * worldToRadarScale, 4 * worldToRadarScale, 155 * worldToRadarScale);
+      ctx.fillStyle = "#342622";
+      ctx.fillRect((-125 - px2) * worldToRadarScale, (-125 - pz2) * worldToRadarScale, 80 * worldToRadarScale, 80 * worldToRadarScale);
+      ctx.fillStyle = "#183822";
+      ctx.fillRect((-16 - px2) * worldToRadarScale, (15 - pz2) * worldToRadarScale, 32 * worldToRadarScale, 110 * worldToRadarScale);
       const bridges = gameState.bridges || this.world?.bridges || DEFAULT_BRIDGES;
       ctx.fillStyle = "#323642";
       ctx.strokeStyle = "#000000";
@@ -47079,76 +49531,19 @@
       const hs = this.hudState;
       const rightX = W - 24;
       const bottomY = H - 24;
-      ctx.save();
-      const bannerSlide = hs.districtBannerTimer > 3.6 ? (hs.districtBannerTimer - 3.6) * 40 : 0;
-      this._drawComicText(ctx, hs.district || "OCEAN BEACH", rightX + bannerSlide, bottomY, {
-        font: 'italic 900 30px Impact, "Arial Black", sans-serif',
-        fill: "#ffffff",
-        stroke: "#000000",
-        strokeWidth: 7,
-        align: "right"
-      });
-      ctx.font = 'italic 900 30px Impact, "Arial Black", sans-serif';
-      const distW = Math.min(260, ctx.measureText(hs.district || "OCEAN BEACH").width);
-      this._drawRoundedComicRect(
-        ctx,
-        rightX - distW,
-        bottomY + 6,
-        distW,
-        5,
-        2,
-        "#ff2a85",
-        "#000000",
-        2
-      );
-      ctx.restore();
-      const station = this.audio.getCurrentRadioStation();
-      const isPaused = this.audio.radioPaused || station.id === "off";
-      const radioLabel = this.audio.radioPaused ? `\u23F8 ${station.name} (PAUSED)` : `\u266A ${station.name}`;
-      const radioColor = this.audio.radioPaused ? "#ffd043" : station.color || "#00f0ff";
-      ctx.save();
-      ctx.font = '900 13px Impact, "Arial Black", sans-serif';
-      const textW = ctx.measureText(radioLabel).width;
-      const pillW = Math.max(166, Math.ceil(textW + 48));
-      const pillH = 30;
-      const pillX = rightX - pillW;
-      const pillY = bottomY - 64;
-      this.hitRegions.radio = { x: pillX, y: pillY, w: pillW, h: pillH };
-      this._drawRoundedComicRect(
-        ctx,
-        pillX,
-        pillY,
-        pillW,
-        pillH,
-        15,
-        "rgba(14, 18, 28, 0.88)",
-        isPaused ? "#ffd043" : "#000000",
-        isPaused ? 2.5 : 3.2
-      );
-      for (let b = 0; b < 3; b++) {
-        const bh = isPaused ? 3 : 5 + Math.abs(Math.sin(this.elapsedTime * (8 + b * 3) + b)) * 12;
-        ctx.fillStyle = isPaused ? "#8e99ad" : station.color || "#00f0ff";
-        ctx.fillRect(pillX + 13 + b * 5, pillY + 21 - bh, 3.5, bh);
-      }
-      this._drawComicText(ctx, radioLabel, pillX + 34, pillY + 21, {
-        font: '900 13px Impact, "Arial Black", sans-serif',
-        fill: radioColor,
-        stroke: "#000000",
-        strokeWidth: 4,
-        align: "left"
-      });
-      ctx.restore();
+      this.hitRegions.radio = null;
       const cx = typeof hs.chunkX === "number" ? hs.chunkX : Math.round((hs.playerX || 0) / 120);
       const cz = typeof hs.chunkZ === "number" ? hs.chunkZ : Math.round((hs.playerZ || 0) / 120);
       const isOuter = Boolean(hs.isOuterChunk ?? (Math.abs(cx) > 1 || Math.abs(cz) > 1));
-      const chunkText = isOuter ? `\u{1F310} PROCEDURAL CHUNK (${cx}, ${cz}) \u2022 INFINITE WORLD` : `\u{1F310} CHUNK (${cx}, ${cz}) \u2022 ARGON CORE`;
+      if (!isOuter) return;
+      const chunkText = `\u{1F310} PROCEDURAL CHUNK (${cx}, ${cz}) \u2022 INFINITE WORLD`;
       ctx.save();
       ctx.font = '900 12px Impact, "Arial Black", sans-serif';
       const chunkTextW = ctx.measureText(chunkText).width;
       const chunkPillW = Math.max(166, Math.ceil(chunkTextW + 24));
       const chunkPillH = 25;
       const chunkPillX = rightX - chunkPillW;
-      const chunkPillY = pillY - chunkPillH - 7;
+      const chunkPillY = bottomY - chunkPillH;
       this._drawRoundedComicRect(
         ctx,
         chunkPillX,
@@ -47156,14 +49551,14 @@
         chunkPillW,
         chunkPillH,
         12,
-        isOuter ? "rgba(8, 28, 34, 0.92)" : "rgba(14, 18, 28, 0.86)",
-        isOuter ? "#00f0ff" : "#000000",
+        "rgba(8, 28, 34, 0.92)",
+        "#00f0ff",
         2.8
       );
-      const pulseCyanGreen = isOuter && Math.sin(this.elapsedTime * 6) > 0 ? "#39ff14" : "#00f0ff";
+      const pulseCyanGreen = Math.sin(this.elapsedTime * 6) > 0 ? "#39ff14" : "#00f0ff";
       this._drawComicText(ctx, chunkText, chunkPillX + chunkPillW * 0.5, chunkPillY + 17.5, {
         font: '900 12px Impact, "Arial Black", sans-serif',
-        fill: isOuter ? pulseCyanGreen : "#00f0ff",
+        fill: pulseCyanGreen,
         stroke: "#000000",
         strokeWidth: 3.6,
         align: "center"
@@ -47479,6 +49874,1213 @@
     }
   };
 
+  // src/ui/map_coords.js
+  var ROAD_NODES2 = [
+    // --- Central Vista & Rajpath Axis (x = 0) ---
+    { id: "cv_n120", x: 0, z: -120, label: "North Gate" },
+    { id: "cv_n80", x: 0, z: -80, label: "North Vista" },
+    { id: "cv_n40", x: 0, z: -40, label: "Bazaar Approach" },
+    { id: "cv_chowk", x: 0, z: 0, label: "Central Chowk" },
+    { id: "cv_p25", x: 0, z: 25, label: "Rajpath North" },
+    { id: "cv_p50", x: 0, z: 50, label: "Secretariat Plaza" },
+    { id: "cv_gate", x: 0, z: 75, label: "India Gate" },
+    { id: "cv_p100", x: 0, z: 100, label: "Memorial Boulevard" },
+    { id: "cv_p125", x: 0, z: 125, label: "South Vista Gate" },
+    // --- East Riverfront Avenue (x = 42) ---
+    { id: "ea_n120", x: 42, z: -120, label: "Riverfront North" },
+    { id: "ea_taj", x: 42, z: -85, label: "Taj West Cross" },
+    { id: "ea_antilia", x: 42, z: -45, label: "Antilia Tower" },
+    { id: "ea_bridge", x: 42, z: -30, label: "Expressway Interchange" },
+    { id: "ea_chowk", x: 42, z: 0, label: "East Chowk Link" },
+    { id: "ea_p45", x: 42, z: 45, label: "South Block Wing" },
+    { id: "ea_p75", x: 42, z: 75, label: "East Vista Cross" },
+    { id: "ea_p120", x: 42, z: 120, label: "Riverfront South" },
+    // --- Taj Mahal Complex & Riverbank Promenade (x = 75) ---
+    { id: "taj_north", x: 75, z: -120, label: "Yamuna Riverbank" },
+    { id: "taj_gate", x: 75, z: -85, label: "Taj Mahal Promenade" },
+    { id: "taj_gardens", x: 75, z: -55, label: "Charbagh Gardens" },
+    // --- Eastern River Expressway Suspension Bridge (z = -30) ---
+    { id: "br_mid", x: 88, z: -30, label: "River Bridge Pylon" },
+    { id: "br_east", x: 130, z: -30, label: "East Bridge Pier" },
+    // --- Inner West Corridor (x = -40) ---
+    { id: "wh_n120", x: -40, z: -120, label: "Royal Bypass North" },
+    { id: "wh_n80", x: -40, z: -80, label: "Palace Cross" },
+    { id: "wh_n45", x: -40, z: -45, label: "Royal Avenue" },
+    { id: "wh_chowk", x: -40, z: 0, label: "West Chowk Link" },
+    { id: "wh_p25", x: -40, z: 25, label: "Heritage North" },
+    { id: "wh_p50", x: -40, z: 50, label: "North Block Wing" },
+    { id: "wh_p75", x: -40, z: 75, label: "Heritage East" },
+    { id: "wh_p120", x: -40, z: 120, label: "Heritage South" },
+    // --- Colonial Heritage Quarter / Fort District (x = -80) ---
+    { id: "col_n120", x: -80, z: -120, label: "Amber Ridge North" },
+    { id: "col_jaipur", x: -80, z: -75, label: "Jaipur Palace Gate" },
+    { id: "col_n45", x: -80, z: -45, label: "Palace West" },
+    { id: "col_w0", x: -80, z: 0, label: "Fort West Link" },
+    { id: "col_p30", x: -80, z: 30, label: "Old Mint Street" },
+    { id: "col_clock", x: -80, z: 75, label: "Victoria Clock Tower" },
+    { id: "col_p115", x: -80, z: 115, label: "Colonial Docks" },
+    // --- Outer Heritage Perimeter (x = -115) ---
+    { id: "cfw_n75", x: -115, z: -75, label: "Amber Bastion West" },
+    { id: "cfw_p30", x: -115, z: 30, label: "Fort Seawall North" },
+    { id: "cfw_clock", x: -115, z: 75, label: "Customs House" },
+    { id: "cfw_p115", x: -115, z: 115, label: "Fort Seawall South" }
+  ];
+  var ROAD_EDGES2 = [
+    // Central Vista vertical axis
+    ["cv_n120", "cv_n80"],
+    ["cv_n80", "cv_n40"],
+    ["cv_n40", "cv_chowk"],
+    ["cv_chowk", "cv_p25"],
+    ["cv_p25", "cv_p50"],
+    ["cv_p50", "cv_gate"],
+    ["cv_gate", "cv_p100"],
+    ["cv_p100", "cv_p125"],
+    // East Riverfront Avenue vertical axis
+    ["ea_n120", "ea_taj"],
+    ["ea_taj", "ea_antilia"],
+    ["ea_antilia", "ea_bridge"],
+    ["ea_bridge", "ea_chowk"],
+    ["ea_chowk", "ea_p45"],
+    ["ea_p45", "ea_p75"],
+    ["ea_p75", "ea_p120"],
+    // Taj Mahal & Riverbank connections
+    ["ea_n120", "taj_north"],
+    ["ea_taj", "taj_gate"],
+    ["taj_north", "taj_gate"],
+    ["taj_gate", "taj_gardens"],
+    ["taj_gardens", "ea_antilia"],
+    // River Expressway Bridge
+    ["ea_bridge", "br_mid"],
+    ["br_mid", "br_east"],
+    // Inner West Corridor vertical axis
+    ["wh_n120", "wh_n80"],
+    ["wh_n80", "wh_n45"],
+    ["wh_n45", "wh_chowk"],
+    ["wh_chowk", "wh_p25"],
+    ["wh_p25", "wh_p50"],
+    ["wh_p50", "wh_p75"],
+    ["wh_p75", "wh_p120"],
+    // Colonial Fort Corridor vertical axis
+    ["col_n120", "col_jaipur"],
+    ["col_jaipur", "col_n45"],
+    ["col_n45", "col_w0"],
+    ["col_w0", "col_p30"],
+    ["col_p30", "col_clock"],
+    ["col_clock", "col_p115"],
+    // Outer Fort West vertical axis
+    ["cfw_n75", "col_jaipur"],
+    ["cfw_p30", "cfw_clock"],
+    ["cfw_clock", "cfw_p115"],
+    // --- Horizontal Cross Streets & District Connectors ---
+    // North Ring Link (z = -120)
+    ["col_n120", "wh_n120"],
+    ["wh_n120", "cv_n120"],
+    ["cv_n120", "ea_n120"],
+    // Jaipur Palace to Taj West Link (z ≈ -80)
+    ["col_jaipur", "wh_n80"],
+    ["wh_n80", "cv_n80"],
+    ["cv_n80", "ea_taj"],
+    // Antilia / Palace Mid-Cross (z = -45)
+    ["col_n45", "wh_n45"],
+    ["wh_n45", "cv_n40"],
+    ["cv_n40", "ea_antilia"],
+    // Central Chowk East-West Grand Cross (z = 0)
+    ["col_w0", "wh_chowk"],
+    ["wh_chowk", "cv_chowk"],
+    ["cv_chowk", "ea_chowk"],
+    // Secretariat & North/South Block Cross (z = 45 / 50)
+    ["col_p30", "wh_p25"],
+    ["cfw_p30", "col_p30"],
+    ["wh_p50", "cv_p50"],
+    ["cv_p50", "ea_p45"],
+    // India Gate & Victoria Clock Tower Grand Promenade (z = 75)
+    ["cfw_clock", "col_clock"],
+    ["col_clock", "wh_p75"],
+    ["wh_p75", "cv_gate"],
+    ["cv_gate", "ea_p75"],
+    // South Ring Link (z = 115 / 125)
+    ["cfw_p115", "col_p115"],
+    ["col_p115", "wh_p120"],
+    ["wh_p120", "cv_p125"],
+    ["cv_p125", "ea_p120"]
+  ];
+  var ADJACENCY = /* @__PURE__ */ new Map();
+  for (const n of ROAD_NODES2) {
+    ADJACENCY.set(n.id, []);
+  }
+  for (const [u, v] of ROAD_EDGES2) {
+    const nodeU = ROAD_NODES2.find((n) => n.id === u);
+    const nodeV = ROAD_NODES2.find((n) => n.id === v);
+    if (nodeU && nodeV) {
+      const dist = Math.hypot(nodeU.x - nodeV.x, nodeU.z - nodeV.z);
+      ADJACENCY.get(u).push({ id: v, dist });
+      ADJACENCY.get(v).push({ id: u, dist });
+    }
+  }
+  function findNearestRoadNode(x, z) {
+    let closest = ROAD_NODES2[0];
+    let minD = Infinity;
+    for (let i = 0; i < ROAD_NODES2.length; i++) {
+      const n = ROAD_NODES2[i];
+      const d = Math.hypot(n.x - x, n.z - z);
+      if (d < minD) {
+        minD = d;
+        closest = n;
+      }
+    }
+    return closest;
+  }
+  function calculateGpsRoute(startX, startZ, targetX, targetZ) {
+    const startNode = findNearestRoadNode(startX, startZ);
+    const targetNode = findNearestRoadNode(targetX, targetZ);
+    if (startNode.id === targetNode.id) {
+      return [
+        { x: startX, z: startZ },
+        { x: startNode.x, z: startNode.z },
+        { x: targetX, z: targetZ }
+      ];
+    }
+    const openSet = /* @__PURE__ */ new Set([startNode.id]);
+    const cameFrom = /* @__PURE__ */ new Map();
+    const gScore = /* @__PURE__ */ new Map();
+    const fScore = /* @__PURE__ */ new Map();
+    for (const n of ROAD_NODES2) {
+      gScore.set(n.id, Infinity);
+      fScore.set(n.id, Infinity);
+    }
+    gScore.set(startNode.id, 0);
+    fScore.set(startNode.id, Math.hypot(startNode.x - targetNode.x, startNode.z - targetNode.z));
+    while (openSet.size > 0) {
+      let currentId = null;
+      let lowestF = Infinity;
+      for (const id of openSet) {
+        const f = fScore.get(id);
+        if (f < lowestF) {
+          lowestF = f;
+          currentId = id;
+        }
+      }
+      if (currentId === targetNode.id) {
+        const path = [];
+        let curr = currentId;
+        while (curr) {
+          const node = ROAD_NODES2.find((n) => n.id === curr);
+          if (node) path.unshift({ x: node.x, z: node.z });
+          curr = cameFrom.get(curr);
+        }
+        return [
+          { x: startX, z: startZ },
+          ...path,
+          { x: targetX, z: targetZ }
+        ];
+      }
+      openSet.delete(currentId);
+      const neighbors = ADJACENCY.get(currentId) || [];
+      for (const edge of neighbors) {
+        const tentativeG = gScore.get(currentId) + edge.dist;
+        if (tentativeG < gScore.get(edge.id)) {
+          cameFrom.set(edge.id, currentId);
+          gScore.set(edge.id, tentativeG);
+          const neighborNode = ROAD_NODES2.find((n) => n.id === edge.id);
+          const h = Math.hypot(neighborNode.x - targetNode.x, neighborNode.z - targetNode.z);
+          fScore.set(edge.id, tentativeG + h);
+          openSet.add(edge.id);
+        }
+      }
+    }
+    return [
+      { x: startX, z: startZ },
+      { x: targetX, z: targetZ }
+    ];
+  }
+  var WorldMapCoordinates = class {
+    constructor() {
+      this.viewWidth = 800;
+      this.viewHeight = 600;
+      this.panX = 0;
+      this.panZ = 0;
+      this.zoom = 1;
+      this.baseScale = 1.85;
+    }
+    updateViewport(width, height) {
+      this.viewWidth = width;
+      this.viewHeight = height;
+    }
+    setPan(worldX, worldZ) {
+      this.panX = worldX;
+      this.panZ = worldZ;
+    }
+    setZoom(zoomVal) {
+      this.zoom = Math.max(0.3, Math.min(6, zoomVal));
+    }
+    /**
+     * Converts world coordinates (x, z) to canvas screen pixels (px, py).
+     */
+    worldToCanvas(wx, wz) {
+      const scale = this.baseScale * this.zoom;
+      const cx = this.viewWidth * 0.5;
+      const cy = this.viewHeight * 0.5;
+      const px2 = cx + (wx - this.panX) * scale;
+      const py2 = cy + (wz - this.panZ) * scale;
+      return { x: px2, y: py2 };
+    }
+    /**
+     * Converts canvas screen pixels (px, py) to world coordinates (wx, wz).
+     */
+    canvasToWorld(px2, py2) {
+      const scale = this.baseScale * this.zoom;
+      const cx = this.viewWidth * 0.5;
+      const cy = this.viewHeight * 0.5;
+      const wx = this.panX + (px2 - cx) / scale;
+      const wz = this.panZ + (py2 - cy) / scale;
+      return { x: wx, z: wz };
+    }
+    /**
+     * Zoom centered at a specific canvas screen point (anchorX, anchorY).
+     */
+    zoomAtCanvasPoint(factor, anchorX, anchorY) {
+      const worldBefore = this.canvasToWorld(anchorX, anchorY);
+      this.setZoom(this.zoom * factor);
+      const worldAfter = this.canvasToWorld(anchorX, anchorY);
+      this.panX += worldBefore.x - worldAfter.x;
+      this.panZ += worldBefore.z - worldAfter.z;
+    }
+  };
+
+  // src/ui/map_window.js
+  var FullMapWindow = class {
+    constructor(options = {}) {
+      this.options = options;
+      this.callbacks = options.callbacks || {};
+      this.isOpen = false;
+      this.coords = new WorldMapCoordinates();
+      this.activeFilter = "all";
+      this.playerX = 84;
+      this.playerZ = 48;
+      this.playerHeading = 0;
+      this.activeWaypoint = null;
+      this.gpsRoute = null;
+      this.isDragging = false;
+      this.dragStartX = 0;
+      this.dragStartY = 0;
+      this.mouseCanvasX = 0;
+      this.mouseCanvasY = 0;
+      this.isMouseInside = false;
+      this.animTime = 0;
+      this.rafId = null;
+      this._initDOM();
+      this._bindEvents();
+    }
+    _initDOM() {
+      if (typeof document === "undefined") return;
+      if (!document.getElementById("vc-full-map-styles")) {
+        const style = document.createElement("style");
+        style.id = "vc-full-map-styles";
+        style.textContent = `
+        #vc-map-window {
+          position: fixed;
+          inset: 0;
+          z-index: 9200;
+          display: none;
+          background: #06090e;
+          opacity: 0;
+          transform-origin: 108px calc(100vh - 108px);
+          transform: scale(0.18);
+          transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease-out;
+          user-select: none;
+          -webkit-user-select: none;
+          overflow: hidden;
+          font-family: 'Space Mono', monospace, sans-serif;
+          color: #f0f6fc;
+        }
+        #vc-map-window.vc-map-open {
+          display: block;
+          opacity: 1;
+          transform: scale(1);
+        }
+        #vc-map-canvas {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          cursor: crosshair;
+        }
+        .vc-map-overlay-header {
+          position: absolute;
+          top: 14px;
+          left: 18px;
+          right: 18px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          pointer-events: none;
+          z-index: 10;
+        }
+        .vc-map-header-left {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          background: rgba(8, 14, 22, 0.92);
+          padding: 8px 16px;
+          border: 1px solid #1a2a3a;
+          border-left: 3px solid #00e5ff;
+          border-radius: 4px;
+          backdrop-filter: blur(6px);
+          pointer-events: auto;
+          box-shadow: 0 4px 18px rgba(0,0,0,0.6);
+        }
+        .vc-map-header-left b {
+          font-size: 14px;
+          letter-spacing: .12em;
+          color: #fff;
+        }
+        .vc-map-header-left small {
+          font-size: 8px;
+          color: #00e5ff;
+          letter-spacing: .15em;
+        }
+        .vc-map-header-center {
+          display: flex;
+          gap: 8px;
+          pointer-events: auto;
+        }
+        .vc-map-btn {
+          height: 32px;
+          padding: 0 14px;
+          background: rgba(14, 24, 34, 0.92);
+          border: 1px solid #20354b;
+          border-radius: 4px;
+          color: #00e5ff;
+          font: 700 8px 'Space Mono', monospace;
+          letter-spacing: .1em;
+          cursor: pointer;
+          transition: background .15s, border-color .15s, color .15s;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          backdrop-filter: blur(6px);
+        }
+        .vc-map-btn:hover {
+          background: #193147;
+          border-color: #00e5ff;
+          color: #fff;
+          box-shadow: 0 0 12px rgba(0, 229, 255, 0.35);
+        }
+        .vc-map-btn.primary {
+          background: #00e5ff;
+          color: #05090e;
+          border-color: #00e5ff;
+        }
+        .vc-map-btn.primary:hover {
+          background: #38f2ff;
+          color: #000;
+        }
+        .vc-map-btn.danger {
+          color: #ff006e;
+          border-color: #4a1529;
+        }
+        .vc-map-btn.danger:hover {
+          background: #361020;
+          border-color: #ff006e;
+        }
+        .vc-map-overlay-footer {
+          position: absolute;
+          bottom: 14px;
+          left: 18px;
+          right: 18px;
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-end;
+          pointer-events: none;
+          z-index: 10;
+        }
+        .vc-map-inspector {
+          background: rgba(8, 14, 22, 0.92);
+          padding: 10px 16px;
+          border: 1px solid #1a2a3a;
+          border-left: 3px solid #ffd60a;
+          border-radius: 4px;
+          backdrop-filter: blur(6px);
+          pointer-events: auto;
+          min-width: 290px;
+          box-shadow: 0 4px 18px rgba(0,0,0,0.6);
+        }
+        .vc-map-inspector .title {
+          font-size: 8px;
+          color: #ffd60a;
+          letter-spacing: .15em;
+          margin-bottom: 4px;
+        }
+        .vc-map-inspector .coords {
+          font-size: 11px;
+          color: #fff;
+          font-weight: 700;
+          margin-bottom: 2px;
+        }
+        .vc-map-inspector .district {
+          font-size: 8px;
+          color: #8da2b5;
+          letter-spacing: .08em;
+          margin-bottom: 4px;
+        }
+        .vc-map-inspector .hints {
+          font-size: 7px;
+          color: #556c80;
+          letter-spacing: .05em;
+        }
+        .vc-map-filters {
+          display: flex;
+          gap: 6px;
+          background: rgba(8, 14, 22, 0.92);
+          padding: 6px 10px;
+          border: 1px solid #1a2a3a;
+          border-radius: 4px;
+          backdrop-filter: blur(6px);
+          pointer-events: auto;
+          box-shadow: 0 4px 18px rgba(0,0,0,0.6);
+        }
+        .vc-map-filter-pill {
+          height: 26px;
+          padding: 0 10px;
+          border: 1px solid transparent;
+          background: transparent;
+          color: #7b91a3;
+          font: 700 7px 'Space Mono', monospace;
+          letter-spacing: .08em;
+          border-radius: 3px;
+          cursor: pointer;
+          transition: .15s ease;
+        }
+        .vc-map-filter-pill:hover {
+          color: #fff;
+          background: #13202e;
+        }
+        .vc-map-filter-pill.active {
+          color: #00e5ff;
+          background: #112638;
+          border-color: #00e5ff;
+        }
+        .vc-map-zoom-controls {
+          position: absolute;
+          right: 18px;
+          bottom: 74px;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          pointer-events: auto;
+          z-index: 10;
+        }
+        .vc-map-zoom-btn {
+          width: 34px;
+          height: 34px;
+          background: rgba(8, 14, 22, 0.92);
+          border: 1px solid #1a2a3a;
+          border-radius: 4px;
+          color: #00e5ff;
+          font: 700 14px 'Space Mono', monospace;
+          display: grid;
+          place-items: center;
+          cursor: pointer;
+          backdrop-filter: blur(6px);
+          transition: .15s;
+        }
+        .vc-map-zoom-btn:hover {
+          background: #172c3d;
+          border-color: #00e5ff;
+          color: #fff;
+        }
+      `;
+        document.head.appendChild(style);
+      }
+      let mapModal = document.getElementById("vc-map-window");
+      if (!mapModal) {
+        mapModal = document.createElement("div");
+        mapModal.id = "vc-map-window";
+        mapModal.innerHTML = `
+        <canvas id="vc-full-map-canvas"></canvas>
+
+        <header class="vc-map-overlay-header">
+          <div class="vc-map-header-left">
+            <div>
+              <small>ARGON CITY STORIES // 1986</small>
+              <b>FULL ARCHIPELAGO MAP</b>
+            </div>
+          </div>
+          <div class="vc-map-header-center">
+            <button type="button" class="vc-map-btn" id="vc-map-recenter-btn" title="Center on player (F)">
+              <span>\u2299</span> RE-CENTER (F)
+            </button>
+            <button type="button" class="vc-map-btn primary" id="vc-map-teleport-btn" title="Teleport to waypoint (T)">
+              <span>\u26A1</span> TELEPORT (T)
+            </button>
+            <button type="button" class="vc-map-btn danger" id="vc-map-clear-wp-btn" title="Clear current GPS waypoint">
+              <span>\u2715</span> CLEAR GPS
+            </button>
+          </div>
+          <button type="button" class="vc-map-btn" id="vc-map-close-btn" style="pointer-events:auto;" title="Close map (ESC or M)">
+            CLOSE [ESC]
+          </button>
+        </header>
+
+        <div class="vc-map-zoom-controls">
+          <button type="button" class="vc-map-zoom-btn" id="vc-map-zoom-in" title="Zoom In (+)">+</button>
+          <button type="button" class="vc-map-zoom-btn" id="vc-map-zoom-out" title="Zoom Out (-)">\u2212</button>
+        </div>
+
+        <footer class="vc-map-overlay-footer">
+          <div class="vc-map-inspector">
+            <div class="title" id="vc-map-insp-turf">GPS SATELLITE FIX</div>
+            <div class="coords" id="vc-map-insp-coords">X: 84.0 | Z: 48.0</div>
+            <div class="district" id="vc-map-insp-dist">OCEAN BEACH \xB7 TARGET: NO WAYPOINT</div>
+            <div class="hints">RIGHT-CLICK: SET WAYPOINT \xB7 DRAG: PAN \xB7 SCROLL: ZOOM</div>
+          </div>
+
+          <div class="vc-map-filters">
+            <button type="button" class="vc-map-filter-pill active" data-filter="all">ALL</button>
+            <button type="button" class="vc-map-filter-pill" data-filter="safehouses">SAFEHOUSES</button>
+            <button type="button" class="vc-map-filter-pill" data-filter="dealers">DEALERS</button>
+            <button type="button" class="vc-map-filter-pill" data-filter="gas">GAS / RE-SPRAY</button>
+            <button type="button" class="vc-map-filter-pill" data-filter="rampages">RAMPAGES</button>
+            <button type="button" class="vc-map-filter-pill" data-filter="tikis">TIKIS</button>
+          </div>
+        </footer>
+      `;
+        document.body.appendChild(mapModal);
+      }
+      this.modalEl = mapModal;
+      this.canvas = document.getElementById("vc-full-map-canvas");
+      this.ctx = this.canvas ? this.canvas.getContext("2d") : null;
+    }
+    _bindEvents() {
+      if (typeof window === "undefined") return;
+      window.addEventListener("resize", () => {
+        if (this.isOpen) this._resizeCanvas();
+      });
+      const closeBtn = document.getElementById("vc-map-close-btn");
+      if (closeBtn) closeBtn.addEventListener("click", () => this.close());
+      const recenterBtn = document.getElementById("vc-map-recenter-btn");
+      if (recenterBtn) recenterBtn.addEventListener("click", () => this.focusOnPlayer());
+      const teleportBtn = document.getElementById("vc-map-teleport-btn");
+      if (teleportBtn) teleportBtn.addEventListener("click", () => this.teleportToWaypoint());
+      const clearWpBtn = document.getElementById("vc-map-clear-wp-btn");
+      if (clearWpBtn) clearWpBtn.addEventListener("click", () => this.clearWaypoint());
+      const zoomInBtn = document.getElementById("vc-map-zoom-in");
+      if (zoomInBtn) zoomInBtn.addEventListener("click", () => this.zoomAtCenter(1.3));
+      const zoomOutBtn = document.getElementById("vc-map-zoom-out");
+      if (zoomOutBtn) zoomOutBtn.addEventListener("click", () => this.zoomAtCenter(0.77));
+      this.modalEl?.querySelectorAll(".vc-map-filter-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this.activeFilter = btn.getAttribute("data-filter") || "all";
+          this.modalEl.querySelectorAll(".vc-map-filter-pill").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+        });
+      });
+      if (this.canvas) {
+        this.canvas.addEventListener("mousedown", (e) => this._handleMouseDown(e));
+        this.canvas.addEventListener("mouseenter", () => {
+          this.isMouseInside = true;
+        });
+        this.canvas.addEventListener("mouseleave", () => {
+          this.isMouseInside = false;
+        });
+        window.addEventListener("mousemove", (e) => this._handleMouseMove(e));
+        window.addEventListener("mouseup", (e) => this._handleMouseUp(e));
+        this.canvas.addEventListener("wheel", (e) => this._handleWheel(e), { passive: false });
+        this.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+      }
+      window.addEventListener("keydown", (e) => {
+        if (!this.isOpen) return;
+        if (e.key === "Escape" || e.code === "KeyM") {
+          e.preventDefault();
+          this.close();
+        } else if (e.code === "KeyF") {
+          e.preventDefault();
+          this.focusOnPlayer();
+        } else if (e.code === "KeyT") {
+          e.preventDefault();
+          this.teleportToWaypoint();
+        } else if (e.code === "KeyW" || e.code === "ArrowUp") {
+          this.coords.panZ -= 30 / this.coords.zoom;
+        } else if (e.code === "KeyS" || e.code === "ArrowDown") {
+          this.coords.panZ += 30 / this.coords.zoom;
+        } else if (e.code === "KeyA" || e.code === "ArrowLeft") {
+          this.coords.panX -= 30 / this.coords.zoom;
+        } else if (e.code === "KeyD" || e.code === "ArrowRight") {
+          this.coords.panX += 30 / this.coords.zoom;
+        }
+      });
+    }
+    _resizeCanvas() {
+      if (!this.canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      this.canvas.width = w * dpr;
+      this.canvas.height = h * dpr;
+      this.coords.updateViewport(w, h);
+    }
+    open(origin = null) {
+      if (this.isOpen) return;
+      this.isOpen = true;
+      if (this.modalEl) {
+        const origX = origin?.originX || 108;
+        const origY = origin?.originY || window.innerHeight - 108;
+        this.modalEl.style.transformOrigin = `${origX}px ${origY}px`;
+        this.modalEl.classList.add("vc-map-open");
+      }
+      this._resizeCanvas();
+      this.focusOnPlayer();
+      this._startLoop();
+    }
+    close() {
+      if (!this.isOpen) return;
+      this.isOpen = false;
+      if (this.modalEl) {
+        this.modalEl.classList.remove("vc-map-open");
+      }
+      if (this.rafId) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      this.callbacks.onClose?.();
+    }
+    toggle(origin = null) {
+      if (this.isOpen) this.close();
+      else this.open(origin);
+    }
+    focusOnPlayer() {
+      this.coords.setPan(this.playerX, this.playerZ);
+    }
+    zoomAtCenter(factor) {
+      const cx = window.innerWidth * 0.5;
+      const cy = window.innerHeight * 0.5;
+      this.coords.zoomAtCanvasPoint(factor, cx, cy);
+    }
+    setPlayerState(x, z, heading = 0) {
+      this.playerX = x;
+      this.playerZ = z;
+      this.playerHeading = heading;
+    }
+    setWaypoint(x, z, label = "WAYPOINT", color = "#00f0ff") {
+      this.activeWaypoint = { x, z, label, color };
+      this.gpsRoute = calculateGpsRoute(this.playerX, this.playerZ, x, z);
+      this.callbacks.onWaypointChange?.(this.activeWaypoint);
+    }
+    clearWaypoint() {
+      this.activeWaypoint = null;
+      this.gpsRoute = null;
+      this.callbacks.onWaypointChange?.(null);
+    }
+    teleportToWaypoint() {
+      const target = this.activeWaypoint || this.coords.canvasToWorld(this.mouseCanvasX, this.mouseCanvasY);
+      if (!target) return;
+      if (typeof this.callbacks.onTeleport === "function") {
+        this.callbacks.onTeleport(target.x, target.z);
+      }
+      this.focusOnPlayer();
+      this.close();
+    }
+    // ============================================================================
+    // INTERACTION HANDLERS
+    // ============================================================================
+    _handleMouseDown(e) {
+      if (e.button === 0) {
+        this.isDragging = true;
+        this.dragStartX = e.clientX;
+        this.dragStartY = e.clientY;
+      } else if (e.button === 2) {
+        const worldPos = this.coords.canvasToWorld(e.clientX, e.clientY);
+        const district = this._getDistrictAt(worldPos.x, worldPos.z);
+        this.setWaypoint(worldPos.x, worldPos.z, `TARGET: ${district}`, "#00e5ff");
+        this.callbacks.onPlaySFX?.("ui_click", { volume: 0.5 });
+      }
+    }
+    _handleMouseMove(e) {
+      this.mouseCanvasX = e.clientX;
+      this.mouseCanvasY = e.clientY;
+      if (this.isDragging) {
+        const dx = e.clientX - this.dragStartX;
+        const dy = e.clientY - this.dragStartY;
+        this.dragStartX = e.clientX;
+        this.dragStartY = e.clientY;
+        const scale = this.coords.baseScale * this.coords.zoom;
+        this.coords.panX -= dx / scale;
+        this.coords.panZ -= dy / scale;
+      }
+      if (this.isOpen) {
+        this._updateInspector(e.clientX, e.clientY);
+      }
+    }
+    _handleMouseUp(e) {
+      if (e.button === 0) {
+        this.isDragging = false;
+      }
+    }
+    _handleWheel(e) {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.15 : 0.87;
+      this.coords.zoomAtCanvasPoint(factor, e.clientX, e.clientY);
+    }
+    _updateInspector(clientX, clientY) {
+      const world = this.coords.canvasToWorld(clientX, clientY);
+      const coordsEl = document.getElementById("vc-map-insp-coords");
+      if (coordsEl) coordsEl.textContent = `X: ${world.x.toFixed(1)} | Z: ${world.z.toFixed(1)}`;
+      const distEl = document.getElementById("vc-map-insp-dist");
+      const district = this._getDistrictAt(world.x, world.z);
+      const toPlayerDist = Math.hypot(world.x - this.playerX, world.z - this.playerZ).toFixed(0);
+      let wpInfo = "NO ACTIVE WAYPOINT";
+      if (this.activeWaypoint) {
+        const wpDist = Math.hypot(this.activeWaypoint.x - this.playerX, this.activeWaypoint.z - this.playerZ).toFixed(0);
+        wpInfo = `WAYPOINT: ${wpDist}m AWAY`;
+      }
+      if (distEl) distEl.textContent = `${district} \xB7 CURSOR: ${toPlayerDist}m \xB7 ${wpInfo}`;
+    }
+    _getDistrictAt(x, z) {
+      if (x > 0) return "OCEAN BEACH (CARTEL TURF)";
+      if (x >= -48 && x <= 0) return "STARFISH ISLAND (MANSION LUXURY)";
+      if (z < -30) return "LITTLE HAITI (GANG SECTOR)";
+      return "DOWNTOWN PORT (INDUSTRIAL HIGH-SECURITY)";
+    }
+    // ============================================================================
+    // RENDER LOOP
+    // ============================================================================
+    _startLoop() {
+      const loop = (ts) => {
+        if (!this.isOpen) return;
+        this.animTime = ts * 1e-3;
+        this._render();
+        this.rafId = requestAnimationFrame(loop);
+      };
+      this.rafId = requestAnimationFrame(loop);
+    }
+    _render() {
+      if (!this.ctx || !this.canvas) return;
+      const ctx = this.ctx;
+      const dpr = window.devicePixelRatio || 1;
+      const W = this.canvas.width / dpr;
+      const H = this.canvas.height / dpr;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = "#0a1d27";
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "rgba(0, 229, 255, 0.04)";
+      ctx.lineWidth = 1;
+      const gridStep = 40 * this.coords.zoom;
+      for (let gx = 0; gx < W; gx += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, H);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy < H; gy += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(W, gy);
+        ctx.stroke();
+      }
+      this._drawLandmasses(ctx);
+      this._drawRoadNetwork(ctx);
+      this._drawCityBlocks(ctx);
+      this._drawBridges(ctx);
+      if (this.gpsRoute && this.gpsRoute.length > 1) {
+        this._drawGpsRibbon(ctx);
+      }
+      this._drawPoiMarkers(ctx);
+      this._drawPlayerPointer(ctx);
+      this._drawCursorCrosshairs(ctx, W, H);
+      ctx.restore();
+    }
+    _drawLandmasses(ctx) {
+      const slabTL = this.coords.worldToCanvas(-135, -135);
+      const slabBR = this.coords.worldToCanvas(135, 135);
+      ctx.fillStyle = "#181b22";
+      ctx.fillRect(slabTL.x, slabTL.y, slabBR.x - slabTL.x, slabBR.y - slabTL.y);
+      ctx.strokeStyle = "#3e4654";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(slabTL.x, slabTL.y, slabBR.x - slabTL.x, slabBR.y - slabTL.y);
+      const riverTL = this.coords.worldToCanvas(68, -135);
+      const riverBR = this.coords.worldToCanvas(135, 20);
+      ctx.fillStyle = "#0f485e";
+      ctx.fillRect(riverTL.x, riverTL.y, riverBR.x - riverTL.x, riverBR.y - riverTL.y);
+      const ghatTL = this.coords.worldToCanvas(64, -135);
+      const ghatBR = this.coords.worldToCanvas(68, 20);
+      ctx.fillStyle = "#424a56";
+      ctx.fillRect(ghatTL.x, ghatTL.y, ghatBR.x - ghatTL.x, ghatBR.y - ghatTL.y);
+      const jfTL = this.coords.worldToCanvas(-125, -125);
+      const jfBR = this.coords.worldToCanvas(-45, -45);
+      ctx.fillStyle = "#3a241e";
+      ctx.fillRect(jfTL.x, jfTL.y, jfBR.x - jfTL.x, jfBR.y - jfTL.y);
+      ctx.strokeStyle = "#8a4e3b";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(jfTL.x, jfTL.y, jfBR.x - jfTL.x, jfBR.y - jfTL.y);
+      const tajTL = this.coords.worldToCanvas(48, -125);
+      const tajBR = this.coords.worldToCanvas(64, -45);
+      ctx.fillStyle = "#153c22";
+      ctx.fillRect(tajTL.x, tajTL.y, tajBR.x - tajTL.x, tajBR.y - tajTL.y);
+      const cvTL = this.coords.worldToCanvas(-18, 15);
+      const cvBR = this.coords.worldToCanvas(18, 125);
+      ctx.fillStyle = "#163820";
+      ctx.fillRect(cvTL.x, cvTL.y, cvBR.x - cvTL.x, cvBR.y - cvTL.y);
+      const can1TL = this.coords.worldToCanvas(-14, 25);
+      const can1BR = this.coords.worldToCanvas(-10, 115);
+      ctx.fillStyle = "#20788c";
+      ctx.fillRect(can1TL.x, can1TL.y, can1BR.x - can1TL.x, can1BR.y - can1TL.y);
+      const can2TL = this.coords.worldToCanvas(10, 25);
+      const can2BR = this.coords.worldToCanvas(14, 115);
+      ctx.fillRect(can2TL.x, can2TL.y, can2BR.x - can2TL.x, can2BR.y - can2TL.y);
+      const colTL = this.coords.worldToCanvas(-125, 20);
+      const colBR = this.coords.worldToCanvas(-35, 125);
+      ctx.fillStyle = "#25232a";
+      ctx.fillRect(colTL.x, colTL.y, colBR.x - colTL.x, colBR.y - colTL.y);
+    }
+    _drawRoadNetwork(ctx) {
+      const scale = this.coords.baseScale * this.coords.zoom;
+      const roadWidth = Math.max(3, 7 * this.coords.zoom);
+      ctx.save();
+      ctx.strokeStyle = "#2b3644";
+      ctx.lineWidth = roadWidth;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (let i = 0; i < ROAD_EDGES.length; i++) {
+        const [uId, vId] = ROAD_EDGES[i];
+        const u = ROAD_NODES.find((n) => n.id === uId);
+        const v = ROAD_NODES.find((n) => n.id === vId);
+        if (u && v) {
+          const p1 = this.coords.worldToCanvas(u.x, u.z);
+          const p2 = this.coords.worldToCanvas(v.x, v.z);
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+      }
+      const chowkCenter = this.coords.worldToCanvas(0, 0);
+      ctx.beginPath();
+      ctx.arc(chowkCenter.x, chowkCenter.y, 16 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+      const clockCenter = this.coords.worldToCanvas(-80, 75);
+      ctx.beginPath();
+      ctx.arc(clockCenter.x, clockCenter.y, 12 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    _drawCityBlocks(ctx) {
+      ctx.save();
+      ctx.fillStyle = "#d82236";
+      ctx.strokeStyle = "#05080c";
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < DEFAULT_CITY_BLOCKS.length; i++) {
+        const b = DEFAULT_CITY_BLOCKS[i];
+        const tl = this.coords.worldToCanvas(b.x - b.w * 0.5, b.z - b.d * 0.5);
+        const br = this.coords.worldToCanvas(b.x + b.w * 0.5, b.z + b.d * 0.5);
+        const w = br.x - tl.x;
+        const h = br.y - tl.y;
+        if (w > 2 && h > 2) {
+          ctx.fillRect(tl.x, tl.y, w, h);
+          ctx.strokeRect(tl.x, tl.y, w, h);
+        }
+      }
+      ctx.restore();
+    }
+    _drawBridges(ctx) {
+      ctx.save();
+      ctx.fillStyle = "#3a4754";
+      ctx.strokeStyle = "#00e5ff";
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < DEFAULT_BRIDGES.length; i++) {
+        const b = DEFAULT_BRIDGES[i];
+        const tl = this.coords.worldToCanvas(b.x - b.w * 0.5, b.z - b.d * 0.5);
+        const br = this.coords.worldToCanvas(b.x + b.w * 0.5, b.z + b.d * 0.5);
+        const bw = br.x - tl.x;
+        const bh = br.y - tl.y;
+        ctx.fillRect(tl.x, tl.y, bw, bh);
+        ctx.strokeRect(tl.x, tl.y, bw, bh);
+      }
+      ctx.restore();
+    }
+    /**
+     * Decision 2: Neon-Cyan Pulsing Ribbons (0.8s cycle, width 5px with glow)
+     */
+    _drawGpsRibbon(ctx) {
+      const pulse = 0.6 + 0.4 * Math.sin(this.animTime * 7.85);
+      const pts = this.gpsRoute.map((p) => this.coords.worldToCanvas(p.x, p.z));
+      ctx.save();
+      ctx.strokeStyle = `rgba(0, 229, 255, ${pulse * 0.4})`;
+      ctx.lineWidth = Math.max(6, 11 * this.coords.zoom);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.shadowColor = "#00e5ff";
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) {
+        ctx.lineTo(pts[i].x, pts[i].y);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(0, 229, 255, ${pulse})`;
+      ctx.lineWidth = Math.max(3.5, 5.5 * this.coords.zoom);
+      ctx.shadowBlur = 0;
+      ctx.stroke();
+      const chevronOffset = this.animTime * 60 % 30;
+      ctx.fillStyle = "#ffffff";
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p1 = pts[i];
+        const p2 = pts[i + 1];
+        const segLen = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        if (segLen > 24) {
+          const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+          for (let d = chevronOffset; d < segLen - 12; d += 40) {
+            const cx = p1.x + Math.cos(angle) * d;
+            const cy = p1.y + Math.sin(angle) * d;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(angle);
+            ctx.beginPath();
+            ctx.moveTo(-4, -3);
+            ctx.lineTo(2, 0);
+            ctx.lineTo(-4, 3);
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+      ctx.restore();
+    }
+    _drawPoiMarkers(ctx) {
+      const f = this.activeFilter;
+      const BHARAT_LANDMARKS = [
+        { x: 75, z: -85, label: "Taj Mahal", glyph: "\u{1F3DB}\uFE0F", color: "#ffffff" },
+        { x: 42, z: -45, label: "Antilia Luxury Tower", glyph: "\u{1F3E2}", color: "#00e5ff" },
+        { x: -75, z: -75, label: "Jaipur Palace / Fort", glyph: "\u{1F3F0}", color: "#ff7043" },
+        { x: 0, z: 75, label: "India Gate", glyph: "\u26E9\uFE0F", color: "#ffd54f" },
+        { x: -80, z: 75, label: "Old Heritage Quarter", glyph: "\u{1F570}\uFE0F", color: "#ab47bc" },
+        { x: 88, z: -30, label: "Expressway Bridge", glyph: "\u{1F309}", color: "#42a5f5" },
+        { x: 0, z: 0, label: "Central Chowk Bazaar", glyph: "\u{1F3AA}", color: "#ff4081" }
+      ];
+      BHARAT_LANDMARKS.forEach((lm) => {
+        const pt = this.coords.worldToCanvas(lm.x, lm.z);
+        this._drawLandmarkIcon(ctx, pt.x, pt.y, lm.label, lm.glyph, lm.color);
+      });
+      if (f === "all" || f === "safehouses") {
+        DEFAULT_POIS.safehouses.forEach((sh) => {
+          const pt = this.coords.worldToCanvas(sh.x, sh.z);
+          this._drawHouseIcon(ctx, pt.x, pt.y, sh.label);
+        });
+      }
+      if (f === "all" || f === "gas") {
+        DEFAULT_POIS.gasStations.forEach((gs) => {
+          const pt = this.coords.worldToCanvas(gs.x, gs.z);
+          this._drawGasIcon(ctx, pt.x, pt.y, gs.label);
+        });
+      }
+      if (f === "all" || f === "dealers") {
+        DEFAULT_POIS.dealers.forEach((dl) => {
+          const pt = this.coords.worldToCanvas(dl.x, dl.z);
+          this._drawDealerIcon(ctx, pt.x, pt.y, dl.label);
+        });
+      }
+      if (f === "all" || f === "rampages") {
+        DEFAULT_POIS.rampages.forEach((rp) => {
+          const pt = this.coords.worldToCanvas(rp.x, rp.z);
+          this._drawRampageIcon(ctx, pt.x, pt.y, rp.label);
+        });
+      }
+      if (this.activeWaypoint) {
+        const pt = this.coords.worldToCanvas(this.activeWaypoint.x, this.activeWaypoint.z);
+        this._drawWaypointMarker(ctx, pt.x, pt.y, this.activeWaypoint.label);
+      }
+    }
+    _drawLandmarkIcon(ctx, x, y, label, glyph, accentColor = "#00f0ff") {
+      ctx.save();
+      ctx.shadowColor = accentColor;
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = "#0b1016";
+      ctx.beginPath();
+      ctx.arc(x, y, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.font = "11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(glyph, x, y + 1);
+      if (this.coords.zoom >= 0.75) {
+        ctx.font = 'bold 10px "Inter", -apple-system, sans-serif';
+        const tw = ctx.measureText(label).width;
+        const lx = x;
+        const ly = y + 18;
+        ctx.fillStyle = "rgba(5, 8, 14, 0.88)";
+        ctx.strokeStyle = accentColor;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(lx - tw * 0.5 - 5, ly - 7, tw + 10, 15, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(label, lx, ly);
+      }
+      ctx.restore();
+    }
+    _drawHouseIcon(ctx, x, y, label) {
+      ctx.save();
+      ctx.fillStyle = "#2ee866";
+      ctx.beginPath();
+      ctx.arc(x, y, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#05080c";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#05080c";
+      ctx.beginPath();
+      ctx.moveTo(x, y - 5);
+      ctx.lineTo(x + 5, y);
+      ctx.lineTo(x + 3, y);
+      ctx.lineTo(x + 3, y + 4);
+      ctx.lineTo(x - 3, y + 4);
+      ctx.lineTo(x - 3, y);
+      ctx.lineTo(x - 5, y);
+      ctx.closePath();
+      ctx.fill();
+      if (this.coords.zoom > 0.8) {
+        ctx.font = '700 8px "Space Mono", monospace';
+        ctx.fillStyle = "#2ee866";
+        ctx.fillText(label, x + 12, y + 3);
+      }
+      ctx.restore();
+    }
+    _drawGasIcon(ctx, x, y, label) {
+      ctx.save();
+      ctx.fillStyle = "#00f6ff";
+      ctx.beginPath();
+      ctx.arc(x, y, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#05080c";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#05080c";
+      ctx.fillRect(x - 3, y - 4, 6, 8);
+      if (this.coords.zoom > 0.8) {
+        ctx.font = '700 8px "Space Mono", monospace';
+        ctx.fillStyle = "#00f6ff";
+        ctx.fillText(label, x + 12, y + 3);
+      }
+      ctx.restore();
+    }
+    _drawDealerIcon(ctx, x, y, label) {
+      ctx.save();
+      ctx.fillStyle = "#ffaa00";
+      ctx.beginPath();
+      ctx.arc(x, y, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#05080c";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.font = '900 9px "Arial Black", sans-serif';
+      ctx.fillStyle = "#05080c";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("$", x, y + 1);
+      if (this.coords.zoom > 0.8) {
+        ctx.font = '700 8px "Space Mono", monospace';
+        ctx.fillStyle = "#ffaa00";
+        ctx.textAlign = "left";
+        ctx.fillText(label, x + 12, y + 3);
+      }
+      ctx.restore();
+    }
+    _drawRampageIcon(ctx, x, y, label) {
+      ctx.save();
+      ctx.fillStyle = "#ff006e";
+      ctx.beginPath();
+      ctx.arc(x, y, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#05080c";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.font = '900 9px "Arial Black", sans-serif';
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("\u2620", x, y);
+      if (this.coords.zoom > 0.8) {
+        ctx.font = '700 8px "Space Mono", monospace';
+        ctx.fillStyle = "#ff006e";
+        ctx.textAlign = "left";
+        ctx.fillText(label, x + 12, y + 3);
+      }
+      ctx.restore();
+    }
+    _drawWaypointMarker(ctx, x, y, label) {
+      const pulse = 0.5 + 0.5 * Math.sin(this.animTime * 8);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, 14 + pulse * 6, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(0, 229, 255, ${0.4 + pulse * 0.5})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#00e5ff";
+      ctx.beginPath();
+      ctx.moveTo(x, y - 10);
+      ctx.lineTo(x + 8, y);
+      ctx.lineTo(x, y + 10);
+      ctx.lineTo(x - 8, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#05080c";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.font = '700 9px "Space Mono", monospace';
+      ctx.fillStyle = "#00e5ff";
+      ctx.fillText(label, x + 16, y + 3);
+      ctx.restore();
+    }
+    _drawPlayerPointer(ctx) {
+      const pt = this.coords.worldToCanvas(this.playerX, this.playerZ);
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(this.playerHeading);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 36, -Math.PI * 0.65, -Math.PI * 0.35);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(9, 10);
+      ctx.lineTo(0, 5);
+      ctx.lineTo(-9, 10);
+      ctx.closePath();
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.strokeStyle = "#05080c";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+    }
+    _drawCursorCrosshairs(ctx, W, H) {
+      if (!this.isMouseInside) return;
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 214, 10, 0.45)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(0, this.mouseCanvasY);
+      ctx.lineTo(W, this.mouseCanvasY);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(this.mouseCanvasX, 0);
+      ctx.lineTo(this.mouseCanvasX, H);
+      ctx.stroke();
+      ctx.restore();
+    }
+  };
+
   // src/main.js
   var ViceCityChinatownEngine = class {
     constructor() {
@@ -47533,15 +51135,22 @@
       this._groundPlane = new Plane(new Vector3(0, 1, 0), 0);
       this._aimHitPoint = new Vector3();
       this.world = new ViceCityWorld(this.renderer);
+      this.wasmEngine = this.world.wasmCameraBridge;
       this.vfxHud = new VFXHudAndAudioSystem(this.world.scene, this.world.camera, this.world, {
-        onOpenPager: () => this.economySystem?.togglePDA(),
-        onTogglePager: () => this.economySystem?.togglePDA(),
+        onOpenPager: () => this.economySystem?.openPhone("home"),
+        onTogglePager: () => this.economySystem?.togglePhone(),
         onSelectWeapon: (weaponId) => this.combatSystem?.selectWeapon(weaponId),
         onCycleThrowable: () => this.combatSystem?.cycleThrowable(),
-        onCycleRadio: () => {
-          const st = this.vfxHud.cycleRadioStation();
+        onCycleRadio: (st) => {
           if (st && st.id === "flash_fm") this.vfxHud.playVoice("dj_flash_intro");
           else if (st && st.id === "wave_103") this.vfxHud.playVoice("dj_wave_intro");
+          this.economySystem?.onRadioStateChanged?.(st, this.vfxHud.audio.isRadioPaused());
+        },
+        onToggleRadioPlayPause: (isPaused, st) => {
+          this.economySystem?.onRadioStateChanged?.(st, isPaused);
+        },
+        onRadioStateChanged: (st, isPaused) => {
+          this.economySystem?.onRadioStateChanged?.(st, isPaused);
         }
       });
       this.vehicleSystem = new VehicleTrafficPoliceSystem(this.world.scene, this.world, {
@@ -47694,6 +51303,10 @@
         this.combatSystem,
         this.vehicleSystem,
         {
+          audioEngine: this.vfxHud?.audio,
+          onNotification: (notif) => {
+            this.economySystem?.addNotification(notif);
+          },
           onCallout: (text, subtext = "", color = "#00f0ff") => {
             this.vfxHud.addCallout(text, subtext, color);
           },
@@ -47715,6 +51328,44 @@
           }
         }
       );
+      this.mapWindow = new FullMapWindow({
+        callbacks: {
+          onClose: () => {
+            this.vfxHud.playSFX("ui_close", { volume: 0.4 });
+          },
+          onWaypointChange: (wp) => {
+            if (wp) {
+              this.economySystem?.setWaypoint(wp.x, wp.z, wp.label, wp.color);
+              this.vfxHud.addCallout("GPS LOCKED", wp.label, "#00e5ff");
+            } else {
+              this.economySystem?.clearWaypoint();
+            }
+          },
+          onTeleport: (x, z) => {
+            this.combatSystem.teleportPlayer(x, 0.5, z);
+            this.vfxHud.addCallout("WARPED TO LOCATION", `X: ${x.toFixed(0)} | Z: ${z.toFixed(0)}`, "#ffd60a");
+            this.vfxHud.playSFX("powerup", { volume: 0.6 });
+          },
+          onPlaySFX: (sfxId, opts) => {
+            this.vfxHud.playSFX(sfxId, opts);
+          }
+        }
+      });
+      if (this.economySystem?.callbacks) {
+        this.economySystem.callbacks.onOpenFullMap = () => {
+          const origX = this.vfxHud?.hitRegions?.minimap?.cx || 108;
+          const origY = this.vfxHud?.hitRegions?.minimap?.cy || window.innerHeight - 108;
+          this.mapWindow.open({ originX: origX, originY: origY });
+        };
+      }
+      if (this.vfxHud?.callbacks) {
+        this.vfxHud.callbacks.onOpenPager = () => this.economySystem?.openPhone("home");
+        this.vfxHud.callbacks.onTogglePager = () => this.economySystem?.togglePhone();
+        this.vfxHud.callbacks.onNotification = (notif) => this.economySystem?.addNotification(notif);
+        this.vfxHud.callbacks.onRadioStateChanged = (st, isPaused) => this.economySystem?.onRadioStateChanged?.(st, isPaused);
+        this.vfxHud.callbacks.onOpenFullMap = (origin) => this.mapWindow.open(origin);
+        this.vfxHud.callbacks.onToggleFullMap = (origin) => this.mapWindow.toggle(origin);
+      }
       this._setupInitialHeroScenario();
       this._bindEvents();
       this.lastFrameTime = performance.now();
@@ -47741,7 +51392,7 @@
       const allVehicles = this.vehicleSystem.getVehicles() || [];
       let heroCar = allVehicles.find((v) => v.type === "cheetah" && v.striped);
       if (!heroCar) {
-        heroCar = this.vehicleSystem.spawnVehicle("cheetah", 83.2, -26, Math.PI, {
+        heroCar = this.vehicleSystem.spawnVehicle("cheetah", 0, 25, 0, {
           colorHex: 15079726,
           striped: true,
           requiresHotwire: false,
@@ -47750,9 +51401,9 @@
           isParked: false
         });
       } else {
-        heroCar.x = 83.2;
-        heroCar.z = -26;
-        heroCar.rotationY = Math.PI;
+        heroCar.x = 0;
+        heroCar.z = 25;
+        heroCar.rotationY = 0;
         heroCar.isParked = false;
         heroCar.isTraffic = false;
       }
@@ -47769,8 +51420,8 @@
       this.combatSystem.enterVehicle(heroCar);
       this.vehicleSystem.enterVehicle(heroCar, this.combatSystem.getPlayerState());
       this.vehicleSystem.clearWanted();
-      this.world.cameraFocus.set(80.5, 0.8, -26);
-      this.world.cameraCurrentPos.set(87, 25.5, -14);
+      this.world.cameraFocus.set(0, 0.8, 25);
+      this.world.cameraCurrentPos.set(0, 25.5, 12);
       this.world.updateCamera(0.016, {
         position: { x: heroCar.x, y: 0, z: heroCar.z },
         velocity: { x: 0, y: 0, z: 0 },
@@ -48218,6 +51869,9 @@
         }
       }
     }
+    isAnyModalOpen() {
+      return Boolean(this.economySystem?.isModalOpen() || this.mapWindow?.isOpen);
+    }
     _bindEvents() {
       window.addEventListener("resize", () => {
         this.world.resize(window.innerWidth, window.innerHeight);
@@ -48244,7 +51898,14 @@
           this.economySystem.togglePDA();
           return;
         }
-        if (this.economySystem.isModalOpen()) {
+        if (code === "KeyM" && !wasDown) {
+          this._clearAllKeys();
+          const origX = this.vfxHud?.hitRegions?.minimap?.cx || 108;
+          const origY = this.vfxHud?.hitRegions?.minimap?.cy || window.innerHeight - 108;
+          this.mapWindow.toggle({ originX: origX, originY: origY });
+          return;
+        }
+        if (this.isAnyModalOpen()) {
           return;
         }
         if (code === "Space" && !wasDown) {
@@ -48286,11 +51947,14 @@
           }
         }
         if (code === "KeyR" && !wasDown) {
-          const station = this.vfxHud.cycleRadioStation();
-          if (station) {
-            this.vfxHud.addCallout(`\u266A ${station.name}`, station.genre || "ARGON RADIO", "#00f0ff");
-            if (station.id === "flash_fm") this.vfxHud.playVoice("dj_flash_intro");
-            else if (station.id === "wave_103") this.vfxHud.playVoice("dj_wave_intro");
+          if (e.shiftKey) {
+            const station = this.vfxHud.cycleRadioStation(1);
+            if (station?.id === "flash_fm") this.vfxHud.playVoice("dj_flash_intro");
+            else if (station?.id === "wave_103") this.vfxHud.playVoice("dj_wave_intro");
+            this.economySystem?.onRadioStateChanged?.(station, this.vfxHud.audio.isRadioPaused());
+          } else {
+            const res = this.vfxHud.toggleRadioPlayPause();
+            this.economySystem?.onRadioStateChanged?.(res.station, res.paused);
           }
         }
         if ((code === "KeyC" || code === "KeyV") && !wasDown) {
@@ -48326,7 +51990,7 @@
         this._updateMouseWorldAim(e.clientX, e.clientY);
       });
       this.renderer.domElement.addEventListener("mousedown", (e) => {
-        if (this.economySystem.isModalOpen()) return;
+        if (this.isAnyModalOpen()) return;
         if (e.button === 0) {
           this.inputState.mouseDown = true;
           this.inputState.fire = true;
@@ -48348,7 +52012,7 @@
       window.addEventListener(
         "wheel",
         (e) => {
-          if (this.economySystem.isModalOpen()) return;
+          if (this.isAnyModalOpen()) return;
           if (e.shiftKey) {
             this.world.adjustCameraZoom(e.deltaY > 0 ? 1.5 : -1.5);
             return;
@@ -48672,7 +52336,7 @@
     step(dt = 0.016, renderFrame = true) {
       const safeDt = Math.min(0.05, Math.max(1e-3, Number(dt) || 0.016));
       const touch = this.vfxHud.getTouchInput() || {};
-      const modalOpen = this.economySystem.isModalOpen();
+      const modalOpen = this.isAnyModalOpen();
       this.inputState.forward = !modalOpen && Boolean(this.keys.KeyW || this.keys.ArrowUp || touch.moveY < -0.2);
       this.inputState.backward = !modalOpen && Boolean(this.keys.KeyS || this.keys.ArrowDown || touch.moveY > 0.2);
       this.inputState.left = !modalOpen && Boolean(this.keys.KeyA || this.keys.ArrowLeft || touch.moveX < -0.2);
@@ -48695,6 +52359,9 @@
         }
       }
       this.economySystem.update(safeDt, playerState, this.inputState);
+      const curDistrict = this.world.getDistrictAt ? this.world.getDistrictAt(playerState.x, playerState.z) : playerState.district || "OCEAN BEACH";
+      this.economySystem.setLiveLocation(curDistrict, playerState.x, playerState.z);
+      this.mapWindow?.setPlayerState(playerState.x, playerState.z, playerState.heading || playerState.rotationY || 0);
       this._updateContextPrompt(playerState);
       const isAircraft = Boolean(
         activeVeh && (activeVeh.isAircraft || activeVeh.type === "skimmer_plane" || activeVeh.type === "maverick_heli")
@@ -48745,6 +52412,7 @@
       }
       const wantedState = this.vehicleSystem.getWantedHUDState();
       const economyState = this.economySystem.getEconomyHUDState();
+      this.wasmEngine?.updateEconomy(this.elapsedTime);
       const hudGameState = this._buildHudGameState(
         playerState,
         wantedState,
@@ -48769,10 +52437,24 @@
       this._rafId = requestAnimationFrame((ts) => this._loop(ts));
     }
   };
-  window.addEventListener("DOMContentLoaded", () => {
-    window.__VICE_CITY__ = new ViceCityChinatownEngine();
-    window.__GRAND_THEFT_ARGON__ = window.__VICE_CITY__;
-  });
+  function initGame() {
+    if (!window.__VICE_CITY__) {
+      try {
+        window.__VICE_CITY__ = new ViceCityChinatownEngine();
+        window.__GRAND_THEFT_ARGON__ = window.__VICE_CITY__;
+        console.log("\u{1F3AE} Grand Theft Argon initialized successfully!");
+      } catch (err) {
+        console.error("Fatal initialization error in ViceCityChinatownEngine:", err);
+      }
+    }
+  }
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") {
+      window.addEventListener("DOMContentLoaded", initGame);
+    } else {
+      initGame();
+    }
+  }
 })();
 /**
  * IGNORE_COPYRIGHT: Standalone simulation vendor library.
