@@ -1,5 +1,7 @@
 import { WasmCameraBridge } from '../wasm/index.js';
 import * as THREE from '../../assets/vendor/three.module.js';
+import { ProceduralWorldTracer, TILE_TYPES, TILE_SURFACE_CONFIG } from './procedural_world_tracer.js';
+import { World3DProceduralGenerator, LegendRegistrationEngine, PROCEDURAL_GRID_REGISTRY } from './procedural_world_generator.js';
 
 /**
  * Grand Theft Argon: Argon City Stories / Grand Theft Argon — 3D World, Neon-Pastel Cel-Shading & Camera Rig
@@ -132,6 +134,18 @@ export class ViceCityWorld {
       : isCapture
         ? 1986
         : Math.floor(Math.random() * 900000) + 100000;
+    // Hybrid Voxel-to-Raster Level Generator
+    this.worldTracer = new ProceduralWorldTracer({
+      gridResolution: 128,
+      worldBounds: { minX: -135, maxX: 135, minZ: -135, maxZ: 135 },
+      imageSource: '/assets/images/gta_bharat_map.jpg'
+    });
+    // S2 3D Procedural World Presentation Engine
+    this.worldGenerator = new World3DProceduralGenerator({
+      scene: this.scene,
+      celConfig: {},
+      worldTracer: this.worldTracer
+    });
     this.proceduralCityGroup = new THREE.Group();
     this.proceduralBlockFootprints = [];
     this.proceduralWindowMaterials = [];
@@ -863,6 +877,214 @@ export class ViceCityWorld {
       ctx.closePath();
       ctx.fill();
       ctx.restore();
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 4;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  _createHighwayTexture(lanes = 4) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+
+    // Smooth high-speed expressway dark charcoal asphalt
+    ctx.fillStyle = '#2f323a';
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Fine tire friction grain
+    for (let i = 0; i < 600; i++) {
+      const ax = (i * 103) % 510;
+      const ay = (i * 137) % 510;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(25, 27, 32, 0.45)' : 'rgba(100, 106, 118, 0.22)';
+      ctx.fillRect(ax, ay, 2, 2);
+    }
+
+    // High-speed dual wheel rut streaks in each lane
+    const laneCenters = [85, 185, 327, 427];
+    for (const lc of laneCenters) {
+      ctx.fillStyle = 'rgba(20, 22, 28, 0.40)';
+      ctx.fillRect(lc - 28, 0, 18, 512);
+      ctx.fillRect(lc + 10, 0, 18, 512);
+    }
+
+    // Outer Shoulder White Fog Lines (Continuous 12px)
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(16, 0, 12, 512);
+    ctx.fillRect(484, 0, 12, 512);
+
+    // Center divider dual solid yellow lines (Class 0 Expressway Median)
+    ctx.fillStyle = '#242730';
+    ctx.fillRect(246, 0, 20, 512);
+    ctx.fillStyle = '#fbbf24'; // Vivid Highway Yellow
+    ctx.fillRect(248, 0, 6, 512);
+    ctx.fillRect(258, 0, 6, 512);
+
+    // Amber Cat's Eye Retroreflectors along center divider
+    for (let y = 16; y < 512; y += 48) {
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(254, y, 4, 8);
+    }
+
+    // Dashed white inner lane dividers
+    for (let y = 20; y < 512; y += 96) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(135, y, 8, 52);
+      ctx.fillRect(369, y, 8, 52);
+    }
+
+    // High-speed white highway speed limits & arrows
+    ctx.save();
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+    ctx.font = '900 28px "Arial Black", Impact, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('100', 85, 220);
+    ctx.fillText('100', 427, 220);
+
+    // Highway directional arrows
+    ctx.fillRect(181, 380, 8, 54);
+    ctx.beginPath();
+    ctx.moveTo(185, 355);
+    ctx.lineTo(200, 385);
+    ctx.lineTo(170, 385);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillRect(323, 380, 8, 54);
+    ctx.beginPath();
+    ctx.moveTo(327, 355);
+    ctx.lineTo(342, 385);
+    ctx.lineTo(312, 385);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 4;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  _createBoulevardTexture(lanes = 6) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+
+    // Rich ceremonial Rajpath dark asphalt
+    ctx.fillStyle = '#424652';
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Fine mineral grain
+    for (let i = 0; i < 700; i++) {
+      const ax = (i * 89) % 510;
+      const ay = (i * 163) % 510;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(30, 33, 40, 0.35)' : 'rgba(120, 126, 138, 0.20)';
+      ctx.fillRect(ax, ay, 2, 2);
+    }
+
+    // 6 Lanes: dividers at ~x = 85, 170, 256 (center), 341, 427
+    const laneCenters = [42, 128, 213, 299, 384, 470];
+    for (const lc of laneCenters) {
+      ctx.fillStyle = 'rgba(25, 28, 35, 0.28)';
+      ctx.fillRect(lc - 20, 0, 14, 512);
+      ctx.fillRect(lc + 8, 0, 14, 512);
+    }
+
+    // Curbside gutter seams
+    ctx.fillStyle = '#2b2e36';
+    ctx.fillRect(0, 0, 6, 512);
+    ctx.fillRect(506, 0, 6, 512);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(6, 0, 6, 512);
+    ctx.fillRect(500, 0, 6, 512);
+
+    // Center divider double white solid lines
+    ctx.fillStyle = '#262932';
+    ctx.fillRect(250, 0, 12, 512);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(251, 0, 4, 512);
+    ctx.fillRect(257, 0, 4, 512);
+
+    // Dashed white lane dividers for intermediate lanes
+    const dashX = [85, 170, 341, 427];
+    for (const dx of dashX) {
+      for (let y = 16; y < 512; y += 80) {
+        ctx.fillStyle = '#22252e';
+        ctx.fillRect(dx - 1, y - 1, 8, 46);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(dx, y, 6, 44);
+      }
+    }
+
+    // Ceremonial Rajpath "VIP / BUS" stencils
+    ctx.save();
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.88)'; // Ceremonial Gold
+    ctx.font = '900 26px "Arial Black", Impact, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('VIP', 42, 180);
+    ctx.fillText('LANE', 42, 215);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.fillText('BUS', 470, 360);
+    ctx.restore();
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 4;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  _createCobblestoneRoadTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+
+    // Heritage terracotta and sandstone mortar base
+    ctx.fillStyle = '#3a322e';
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Grid of handcrafted antique cobblestone pavers
+    const stoneColors = ['#6d554b', '#7c6257', '#5a463e', '#886d5e', '#624d43', '#72584c'];
+    const rowH = 32;
+    const colW = 42;
+
+    for (let y = 0; y < 512; y += rowH) {
+      const rowIdx = Math.floor(y / rowH);
+      const xOffset = (rowIdx % 2) * (colW * 0.5);
+      for (let x = -colW; x < 512 + colW; x += colW) {
+        const color = stoneColors[((rowIdx * 7) + Math.abs(Math.floor(x / colW))) % stoneColors.length];
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        const px = x + xOffset + 3;
+        const py = y + 3;
+        const pw = colW - 6;
+        const ph = rowH - 6;
+        if (ctx.roundRect) {
+          ctx.roundRect(px, py, pw, ph, 4);
+        } else {
+          ctx.rect(px, py, pw, ph);
+        }
+        ctx.fill();
+
+        // Highlight upper edge
+        ctx.fillStyle = 'rgba(255, 235, 215, 0.14)';
+        ctx.fillRect(px + 1, py + 1, pw - 2, 2);
+
+        // Shadow bottom edge
+        ctx.fillStyle = 'rgba(20, 15, 12, 0.35)';
+        ctx.fillRect(px + 1, py + ph - 2, pw - 2, 2);
+      }
     }
 
     const tex = new THREE.CanvasTexture(canvas);
@@ -7329,6 +7551,15 @@ export class ViceCityWorld {
   }
 
   isWaterAt(x, z) {
+    // --- 0. GTA BHARAT PROCEDURAL TRACER QUERY WITHIN [-135, 135] ---
+    if (this.worldTracer && this.worldTracer.isReady && Math.abs(x) <= 135.0 && Math.abs(z) <= 135.0) {
+      // Yamuna Expressway suspension bridge deck (y = 3.22m, z ~ -30, x: 42..132) is NOT water!
+      if (x >= 42.0 && x <= 132.0 && Math.abs(z - (-30.0)) <= 8.5) {
+        return false;
+      }
+      return this.worldTracer.isWaterAt(x, z);
+    }
+
     // --- 1. OUTER PROCEDURAL CHUNKS BEYOND [-180, 180] ---
     if (Math.abs(x) > 180.0 || Math.abs(z) > 180.0) {
       // Frontier North/South Gateway Bridges at x = -120, -115, 0, 40, 80, +120 spanning across z = ±180..±192
@@ -7479,6 +7710,20 @@ export class ViceCityWorld {
     return true;
   }
 
+  checkLegendProximity(x, z) {
+    if (this.worldGenerator) {
+      return this.worldGenerator.checkTriggerProximity(x, z);
+    }
+    return null;
+  }
+
+  getGroundFriction(x, z) {
+    if (this.worldTracer && this.worldTracer.isReady && Math.abs(x) <= 135.0 && Math.abs(z) <= 135.0) {
+      return this.worldTracer.getGroundFriction(x, z);
+    }
+    return 1.0;
+  }
+
   getWaterHeight(x = 0, z = 0) {
     return -0.25 + Math.sin(this.elapsedTime * 1.8 + x * 0.08 + z * 0.06) * 0.04;
   }
@@ -7501,6 +7746,44 @@ export class ViceCityWorld {
 
     if (this.isWaterAt(x, z)) {
       return -0.35;
+    }
+// --- GTA BHARAT DIORAMA ELEVATIONS & GRADE-SEPARATED HIGHWAYS ---
+    // 1. Yamuna River Expressway Cable-Stayed Bridge Deck (x: 42..132, z ≈ -30, y = 3.22m)
+    if (x >= 42.0 && x <= 132.0 && Math.abs(z - (-30.0)) <= 8.5) {
+      return 3.22;
+    }
+
+    // 2. Yamuna River Expressway Approach Ramp (x: 24..42, z ≈ -30, y: 0.02 -> 3.22m)
+    if (x >= 24.0 && x < 42.0 && Math.abs(z - (-30.0)) <= 8.5) {
+      const t = (x - 24.0) / 18.0;
+      const smoothT = t * t * (3 - 2 * t);
+      return THREE.MathUtils.lerp(0.02, 3.22, smoothT);
+    }
+
+    // 3. Amber Fort Mountain Serpentine Hill Ramp (x: -65..-40, z: -83..-73, y: 0.02 -> 2.05m)
+    if (x >= -65.0 && x <= -40.0 && z >= -83.0 && z <= -72.0) {
+      const t = (-40.0 - x) / 25.0;
+      return THREE.MathUtils.lerp(0.02, 2.05, THREE.MathUtils.clamp(t, 0, 1));
+    }
+
+    // 4. Amber Fort Plateau & Fortress Courtyard (x: -110..-40, z: -110..-40)
+    if (x >= -110.0 && x <= -40.0 && z >= -110.0 && z <= -40.0) {
+      if (x >= -95.0 && x <= -55.0 && z >= -95.0 && z <= -55.0) {
+        return 2.05;
+      }
+      return 1.25;
+    }
+
+    // 5. Taj Mahal Monument Marble Terrace (x: 45..105, z: -115..-55)
+    if (x >= 45.0 && x <= 105.0 && z >= -115.0 && z <= -55.0) {
+      return 2.20;
+    }
+
+    // 6. Yamuna River Channel & Sunken Ghats (x: 64..135, z: -135..30)
+    if (x > 64.0 && x <= 135.0 && z >= -135.0 && z <= 30.0) {
+      if (x <= 67.5) return -0.05;
+      if (x <= 70.5) return -0.22;
+      return -0.38;
     }
 
     // 2. Outer Procedural Chunks beyond [-180, 180]
@@ -7961,7 +8244,349 @@ export class ViceCityWorld {
 
     // 10. Streetlights & Boulevard Trees
     this._buildBharatStreetFurnitureAndTrees();
+
+    // 11. Traced Procedural City Buildings (from Blueprint Raster-to-Voxel Grid)
+    this._buildTracedProceduralBuildings();
+
+    // 12. S2 3D Procedural World Generation (Road Ribbons, Extruded Buildings, Legend Triggers & Landmarks)
+    if (this.worldGenerator) {
+      const procData = this.worldGenerator.generateWorld();
+      if (procData.buildingColliders) {
+        this.buildingColliders.push(...procData.buildingColliders);
+      }
+    }
   }
+
+// ============================================================================
+  // PROCEDURAL ROAD & TERRAIN SYSTEM (San Andreas Unity Node & NavMesh Architecture)
+  // ============================================================================
+
+  _createExtrudedRoadSegment({
+    x = 0,
+    z = 0,
+    width = 14,
+    length = 100,
+    isEastWest = false,
+    y = 0.02,
+    textureType = 'urban', // 'highway' | 'boulevard' | 'urban' | 'cobblestone'
+    lanes = 4,
+    withSidewalks = true,
+    swWidth = 2.4,
+    withMedian = false,
+    medianWidth = 2.4,
+    medianHeight = 0.22,
+  }) {
+    const group = new THREE.Group();
+
+    // Select Road Asphalt Texture
+    let roadTex;
+    if (textureType === 'highway') {
+      roadTex = this._createHighwayTexture(lanes);
+    } else if (textureType === 'boulevard') {
+      roadTex = this._createBoulevardTexture(lanes);
+    } else if (textureType === 'cobblestone') {
+      roadTex = this._createCobblestoneRoadTexture();
+    } else {
+      roadTex = this._createRoadSegmentTexture(lanes);
+    }
+
+    roadTex.repeat.set(1, Math.max(1, Math.round(length / (textureType === 'cobblestone' ? 8 : 18))));
+    const roadMat = new THREE.MeshToonMaterial({
+      map: roadTex,
+      gradientMap: this.toonGradientMap,
+    });
+
+    // Main Asphalt Deck Geometry
+    const deckGeo = new THREE.PlaneGeometry(width, length);
+    deckGeo.rotateX(-Math.PI / 2);
+    if (isEastWest) deckGeo.rotateY(Math.PI / 2);
+
+    const deckMesh = new THREE.Mesh(deckGeo, roadMat);
+    deckMesh.position.set(x, y, z);
+    deckMesh.receiveShadow = true;
+    group.add(deckMesh);
+
+    // Elevated Concrete Sidewalks & Beveled Curbs
+    if (withSidewalks) {
+      const swHeight = 0.14;
+      const swTex = this._createSidewalkTexture();
+      const curbMat = this._createToonMaterial(0xd8dce4);
+
+      if (!isEastWest) {
+        swTex.repeat.set(1, Math.max(1, Math.round(length / 4.5)));
+        const swMat = new THREE.MeshToonMaterial({
+          color: 0xffffff,
+          map: swTex,
+          gradientMap: this.toonGradientMap,
+        });
+
+        const swL = new THREE.Mesh(new THREE.BoxGeometry(swWidth, swHeight, length), swMat);
+        swL.position.set(x - width / 2 - swWidth / 2, y + swHeight / 2 - 0.01, z);
+        addComicOutline(swL);
+
+        const swR = new THREE.Mesh(new THREE.BoxGeometry(swWidth, swHeight, length), swMat);
+        swR.position.set(x + width / 2 + swWidth / 2, y + swHeight / 2 - 0.01, z);
+        addComicOutline(swR);
+
+        // Stone Curb Risers along asphalt edge
+        const curbL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, length), curbMat);
+        curbL.position.set(x - width / 2 - 0.15, y + 0.07, z);
+        const curbR = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, length), curbMat);
+        curbR.position.set(x + width / 2 + 0.15, y + 0.07, z);
+
+        group.add(swL, swR, curbL, curbR);
+      } else {
+        swTex.repeat.set(Math.max(1, Math.round(length / 4.5)), 1);
+        const swMat = new THREE.MeshToonMaterial({
+          color: 0xffffff,
+          map: swTex,
+          gradientMap: this.toonGradientMap,
+        });
+
+        const swN = new THREE.Mesh(new THREE.BoxGeometry(length, swHeight, swWidth), swMat);
+        swN.position.set(x, y + swHeight / 2 - 0.01, z - width / 2 - swWidth / 2);
+        addComicOutline(swN);
+
+        const swS = new THREE.Mesh(new THREE.BoxGeometry(length, swHeight, swWidth), swMat);
+        swS.position.set(x, y + swHeight / 2 - 0.01, z + width / 2 + swWidth / 2);
+        addComicOutline(swS);
+
+        const curbN = new THREE.Mesh(new THREE.BoxGeometry(length, 0.16, 0.3), curbMat);
+        curbN.position.set(x, y + 0.07, z - width / 2 - 0.15);
+        const curbS = new THREE.Mesh(new THREE.BoxGeometry(length, 0.16, 0.3), curbMat);
+        curbS.position.set(x, y + 0.07, z + width / 2 + 0.15);
+
+        group.add(swN, swS, curbN, curbS);
+      }
+    }
+
+    // Raised Landscaped Central Median Island (Class 0 Highway & Class 1 Boulevard)
+    if (withMedian && medianWidth > 0) {
+      const grassTex = this._createGrassTexture();
+      grassTex.repeat.set(1, Math.max(1, Math.round(length / 8)));
+      const medianLawnMat = new THREE.MeshToonMaterial({
+        color: 0xffffff,
+        map: grassTex,
+        gradientMap: this.toonGradientMap,
+      });
+      const curbMat = this._createToonMaterial(0xdfd8cc);
+
+      if (!isEastWest) {
+        // Raised grass bed
+        const medianBed = new THREE.Mesh(
+          new THREE.BoxGeometry(medianWidth - 0.4, medianHeight, length),
+          medianLawnMat
+        );
+        medianBed.position.set(x, y + medianHeight * 0.5, z);
+        addComicOutline(medianBed);
+
+        // Surrounding concrete curb border
+        const medCurbL = new THREE.Mesh(new THREE.BoxGeometry(0.22, medianHeight + 0.04, length), curbMat);
+        medCurbL.position.set(x - medianWidth * 0.5 + 0.11, y + medianHeight * 0.5, z);
+        const medCurbR = new THREE.Mesh(new THREE.BoxGeometry(0.22, medianHeight + 0.04, length), curbMat);
+        medCurbR.position.set(x + medianWidth * 0.5 - 0.11, y + medianHeight * 0.5, z);
+
+        group.add(medianBed, medCurbL, medCurbR);
+      } else {
+        const medianBed = new THREE.Mesh(
+          new THREE.BoxGeometry(length, medianHeight, medianWidth - 0.4),
+          medianLawnMat
+        );
+        medianBed.position.set(x, y + medianHeight * 0.5, z);
+        addComicOutline(medianBed);
+
+        const medCurbN = new THREE.Mesh(new THREE.BoxGeometry(length, medianHeight + 0.04, 0.22), curbMat);
+        medCurbN.position.set(x, y + medianHeight * 0.5, z - medianWidth * 0.5 + 0.11);
+        const medCurbS = new THREE.Mesh(new THREE.BoxGeometry(length, medianHeight + 0.04, 0.22), curbMat);
+        medCurbS.position.set(x, y + medianHeight * 0.5, z + medianWidth * 0.5 - 0.11);
+
+        group.add(medianBed, medCurbN, medCurbS);
+      }
+    }
+
+    return group;
+  }
+
+  _createElevatedRampSegment({
+    startX = 0,
+    startZ = 0,
+    startY = 0.02,
+    endX = 0,
+    endZ = 0,
+    endY = 3.2,
+    width = 16,
+    lanes = 4,
+    hasMedian = true,
+  }) {
+    const rampGroup = new THREE.Group();
+
+    const dx = endX - startX;
+    const dz = endZ - startZ;
+    const dy = endY - startY;
+    const spanH = Math.hypot(dx, dz);
+    const spanTotal = Math.hypot(spanH, dy);
+    const midX = (startX + endX) * 0.5;
+    const midZ = (startZ + endZ) * 0.5;
+    const midY = (startY + endY) * 0.5;
+
+    const angleY = Math.atan2(dx, dz);
+    const anglePitch = Math.atan2(dy, spanH);
+
+    const deckMat = this._createToonMaterial(0x383a48);
+    const wallMat = this._createToonMaterial(0xcfd5e0); // Concrete retaining wall
+    const barrierMat = this._createToonMaterial(0xf59e0b); // Highway crash barrier amber
+    const pierMat = this._createToonMaterial(0x475569);
+
+    // Sloped Road Deck Slab
+    const deckGeo = new THREE.BoxGeometry(width, 0.55, spanTotal);
+    const deckMesh = new THREE.Mesh(deckGeo, deckMat);
+    deckMesh.position.set(midX, midY, midZ);
+    deckMesh.rotation.set(-anglePitch, angleY, 0, 'YXZ');
+    deckMesh.castShadow = true;
+    deckMesh.receiveShadow = true;
+    addComicOutline(deckMesh);
+    rampGroup.add(deckMesh);
+
+    // Sloped Asphalt Overlay Surface
+    const hwTex = this._createHighwayTexture(lanes);
+    hwTex.repeat.set(1, Math.max(1, Math.round(spanTotal / 16)));
+    const asphaltMat = new THREE.MeshToonMaterial({
+      map: hwTex,
+      gradientMap: this.toonGradientMap,
+    });
+    const asphaltGeo = new THREE.PlaneGeometry(width - 1.2, spanTotal);
+    asphaltGeo.rotateX(-Math.PI / 2);
+    const asphaltMesh = new THREE.Mesh(asphaltGeo, asphaltMat);
+    asphaltMesh.position.set(midX, midY + 0.30, midZ);
+    asphaltMesh.rotation.set(-anglePitch, angleY, 0, 'YXZ');
+    asphaltMesh.receiveShadow = true;
+    rampGroup.add(asphaltMesh);
+
+    // Solid Concrete Retaining Wing-Walls under ramp (prevent floating gap)
+    const wallGeo = new THREE.BoxGeometry(width, midY - 0.2, spanTotal * 0.88);
+    const wallMesh = new THREE.Mesh(wallGeo, wallMat);
+    wallMesh.position.set(midX, (midY - 0.2) * 0.5, midZ);
+    wallMesh.rotation.y = angleY;
+    wallMesh.castShadow = true;
+    wallMesh.receiveShadow = true;
+    addComicOutline(wallMesh);
+    rampGroup.add(wallMesh);
+
+    // Left and Right Jersey Crash Barriers along ramp slope
+    const barGeo = new THREE.BoxGeometry(0.45, 0.85, spanTotal);
+    const barLeft = new THREE.Mesh(barGeo, barrierMat);
+    barLeft.position.set(0, 0.65, 0);
+    const barRight = new THREE.Mesh(barGeo, barrierMat);
+    barRight.position.set(0, 0.65, 0);
+
+    // Container for rotated barriers
+    const barGroupL = new THREE.Group();
+    barGroupL.position.set(midX, midY, midZ);
+    barGroupL.rotation.set(-anglePitch, angleY, 0, 'YXZ');
+    barLeft.position.x = -width * 0.5 + 0.35;
+    barGroupL.add(barLeft);
+    addComicOutline(barLeft);
+
+    const barGroupR = new THREE.Group();
+    barGroupR.position.set(midX, midY, midZ);
+    barGroupR.rotation.set(-anglePitch, angleY, 0, 'YXZ');
+    barRight.position.x = width * 0.5 - 0.35;
+    barGroupR.add(barRight);
+    addComicOutline(barRight);
+
+    rampGroup.add(barGroupL, barGroupR);
+
+    // Concrete Support Piers under the highest portion
+    if (spanTotal > 14) {
+      const pierHeight = endY - 0.4;
+      const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.1, pierHeight, 8), pierMat);
+      pier.position.set(endX - dx * 0.25, pierHeight * 0.5, endZ - dz * 0.25);
+      addComicOutline(pier);
+      rampGroup.add(pier);
+    }
+
+    return rampGroup;
+  }
+
+  _createRoundaboutJunction({
+    cx = 0,
+    cz = 0,
+    outerRadius = 24,
+    innerRadius = 14,
+    y = 0.024,
+  }) {
+    const group = new THREE.Group();
+
+    // Circular Asphalt Road Ring
+    const roadRingGeo = new THREE.RingGeometry(innerRadius, outerRadius, 48);
+    roadRingGeo.rotateX(-Math.PI / 2);
+    const ringMat = this._createToonMaterial(0x3e424c); // Dark smooth asphalt
+    const ringMesh = new THREE.Mesh(roadRingGeo, ringMat);
+    ringMesh.position.set(cx, y, cz);
+    ringMesh.receiveShadow = true;
+    group.add(ringMesh);
+
+    // Concentric Circular Dashed Lane Divider
+    const midRadius = (innerRadius + outerRadius) * 0.5;
+    const dividerGeo = new THREE.RingGeometry(midRadius - 0.2, midRadius + 0.2, 48);
+    dividerGeo.rotateX(-Math.PI / 2);
+    const dividerMat = this._createToonMaterial(0xf8fafc);
+    const dividerMesh = new THREE.Mesh(dividerGeo, dividerMat);
+    dividerMesh.position.set(cx, y + 0.002, cz);
+    group.add(dividerMesh);
+
+    // Outer Stone Curb Ring
+    const curbMat = this._createToonMaterial(0xdfd8cc);
+    const outerCurb = new THREE.Mesh(
+      new THREE.CylinderGeometry(outerRadius + 0.3, outerRadius + 0.3, 0.16, 48, 1, true),
+      curbMat
+    );
+    outerCurb.position.set(cx, y + 0.08, cz);
+    addComicOutline(outerCurb);
+    group.add(outerCurb);
+
+    // Inner Island Curb Border
+    const innerCurb = new THREE.Mesh(
+      new THREE.CylinderGeometry(innerRadius, innerRadius + 0.4, 0.45, 48),
+      curbMat
+    );
+    innerCurb.position.set(cx, y + 0.22, cz);
+    addComicOutline(innerCurb);
+    group.add(innerCurb);
+
+    // 4 Radial Zebra Crossings at approaches (North, South, East, West)
+    const crosswalkMat = this._createToonMaterial(0xffffff);
+    const armLength = outerRadius - innerRadius;
+    const armWidth = 4.2;
+
+    const crosswalkConfigs = [
+      { x: cx, z: cz - outerRadius - 2.5, rot: 0 },
+      { x: cx, z: cz + outerRadius + 2.5, rot: 0 },
+      { x: cx - outerRadius - 2.5, z: cz, rot: Math.PI * 0.5 },
+      { x: cx + outerRadius + 2.5, z: cz, rot: Math.PI * 0.5 },
+    ];
+
+    for (const cw of crosswalkConfigs) {
+      const cwBox = new THREE.Group();
+      cwBox.position.set(cw.x, y + 0.006, cw.z);
+      cwBox.rotation.y = cw.rot;
+
+      for (let s = -armWidth * 0.5 + 0.4; s <= armWidth * 0.5 - 0.4; s += 0.85) {
+        const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 3.2), crosswalkMat);
+        stripe.rotateX(-Math.PI / 2);
+        stripe.position.set(s, 0, 0);
+        stripe.receiveShadow = true;
+        cwBox.add(stripe);
+      }
+      group.add(cwBox);
+    }
+
+    return group;
+  }
+
+  // ============================================================================
+  // 1. DIORAMA TABLETOP BASE, CONTOURED TERRAIN, SUNKEN RIVERBED & AMBER HILL
+  // ============================================================================
 
   _buildDioramaTabletopBase() {
     const baseGroup = new THREE.Group();
@@ -7976,8 +8601,9 @@ export class ViceCityWorld {
     const seawallMat = this._createToonMaterial(0xdfd8d0);
     const sandstoneGroundMat = this._createToonMaterial(0xb36242);
     const cobblestoneMat = this._createToonMaterial(0x3a3642);
+    const waterMat = this._createToonMaterial(0x10b981); // Emerald Yamuna River Water
 
-    // Main Tabletop Diorama Base Slab: x in [-135, 135], z in [-135, 135]
+    // 1. Main Tabletop Diorama Base Slab: x in [-135, 135], z in [-135, 135]
     const slabGeo = new THREE.BoxGeometry(270, 2.0, 270);
     const slabMesh = new THREE.Mesh(slabGeo, stoneSlabMat);
     slabMesh.position.set(0, -1.0, 0);
@@ -7985,7 +8611,7 @@ export class ViceCityWorld {
     addComicOutline(slabMesh);
     baseGroup.add(slabMesh);
 
-    // Stone Retaining Seawall Coping around Perimeter of Diorama Slab
+    // 2. Stone Retaining Seawall Coping around Perimeter of Diorama Slab
     const wallNorth = new THREE.Mesh(new THREE.BoxGeometry(272, 1.2, 2.2), seawallMat);
     wallNorth.position.set(0, 0.4, -135);
     const wallSouth = wallNorth.clone();
@@ -8001,41 +8627,102 @@ export class ViceCityWorld {
     addComicOutline(wallEast);
     baseGroup.add(wallNorth, wallSouth, wallWest, wallEast);
 
-    // Eastern Yamuna River Channel Embankment & Stone Riverfront Ghats (x: 66..70, z: -135..20)
-    for (let z = -130; z <= 15; z += 18) {
-      const ghatTier1 = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.4, 17.5), seawallMat);
-      ghatTier1.position.set(67.5, -0.15, z);
+    // 3. Eastern Yamuna River Valley (Sunken Basin at y = -0.60m)
+    // Riverbed trench spanning x: 64..135, z: -135..30
+    const riverBedMesh = new THREE.Mesh(new THREE.BoxGeometry(71, 0.8, 165), stoneSlabMat);
+    riverBedMesh.position.set(99.5, -0.75, -52.5);
+    riverBedMesh.receiveShadow = true;
+    addComicOutline(riverBedMesh);
+    baseGroup.add(riverBedMesh);
+
+    // River Water Surface Mesh (y = -0.38m)
+    const riverWater = new THREE.Mesh(new THREE.PlaneGeometry(69, 163), waterMat);
+    riverWater.rotateX(-Math.PI / 2);
+    riverWater.position.set(99.5, -0.38, -52.5);
+    baseGroup.add(riverWater);
+
+    // 3-Tiered Sandstone Ghats along the Western Riverbank (x = 64..72, z = -135..25)
+    for (let z = -130; z <= 20; z += 16) {
+      // Tier 1 (Upper Terrace)
+      const ghatTier1 = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.40, 15.5), seawallMat);
+      ghatTier1.position.set(65.8, -0.05, z);
       addComicOutline(ghatTier1);
 
-      const ghatTier2 = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.35, 17.5), seawallMat);
-      ghatTier2.position.set(69.5, -0.32, z);
+      // Tier 2 (Mid Terrace)
+      const ghatTier2 = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.40, 15.5), seawallMat);
+      ghatTier2.position.set(68.8, -0.22, z);
       addComicOutline(ghatTier2);
 
-      baseGroup.add(ghatTier1, ghatTier2);
+      // Tier 3 (Bathing Steps touching water)
+      const ghatTier3 = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.40, 15.5), seawallMat);
+      ghatTier3.position.set(71.8, -0.40, z);
+      addComicOutline(ghatTier3);
+
+      baseGroup.add(ghatTier1, ghatTier2, ghatTier3);
     }
 
-    // North-West Jaipur Royal Sandstone Ground Court
-    const jaipurGround = new THREE.Mesh(new THREE.BoxGeometry(82, 0.15, 82), sandstoneGroundMat);
-    jaipurGround.position.set(-75, 0.05, -75);
-    jaipurGround.receiveShadow = true;
-    addComicOutline(jaipurGround);
-    baseGroup.add(jaipurGround);
+    // Riverbank Octagonal Sandstone Chhatris & Mooring Posts
+    for (const pz of [-110, -70, -10, 15]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 1.2, 8), seawallMat);
+      post.position.set(64.2, 0.4, pz);
+      addComicOutline(post);
+      baseGroup.add(post);
+    }
 
-    // South-West Colonial Cobblestone Pavement
+    // 4. North-West Amber Fort Stepped Hill Massif (Contoured Terrain)
+    // Tier 1 Base Terrace: 96m x 96m at y = 0.45m
+    const amberTier1 = new THREE.Mesh(new THREE.BoxGeometry(96, 0.9, 96), sandstoneGroundMat);
+    amberTier1.position.set(-75, 0.45, -75);
+    amberTier1.receiveShadow = true;
+    addComicOutline(amberTier1);
+
+    // Tier 2 Mid Terrace: 82m x 82m at y = 1.25m
+    const amberTier2 = new THREE.Mesh(new THREE.BoxGeometry(82, 0.9, 82), sandstoneGroundMat);
+    amberTier2.position.set(-75, 1.25, -75);
+    amberTier2.receiveShadow = true;
+    addComicOutline(amberTier2);
+
+    // Tier 3 Fortress Plateau: 68m x 68m at y = 2.05m
+    const amberTier3 = new THREE.Mesh(new THREE.BoxGeometry(68, 0.9, 68), sandstoneGroundMat);
+    amberTier3.position.set(-75, 2.05, -75);
+    amberTier3.receiveShadow = true;
+    addComicOutline(amberTier3);
+
+    baseGroup.add(amberTier1, amberTier2, amberTier3);
+
+    // 5. South-West Colonial Cobblestone Pavement
     const colonialGround = new THREE.Mesh(new THREE.BoxGeometry(88, 0.15, 102), cobblestoneMat);
     colonialGround.position.set(-80, 0.04, 72.5);
     colonialGround.receiveShadow = true;
     addComicOutline(colonialGround);
     baseGroup.add(colonialGround);
 
-    // South-Center Rajpath Formal Ceremonial Lawn Strips flanking Central Vista
-    const lawnLeft = new THREE.Mesh(new THREE.BoxGeometry(14, 0.12, 105), lawnMat);
-    lawnLeft.position.set(-15, 0.04, 70);
+    // 6. South-Center Rajpath Formal Ceremonial Reflecting Canals & Lawns
+    // Dual Sunken Water Canals flanking Rajpath (x = -13m and x = +13m)
+    const canalBedL = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.25, 90), seawallMat);
+    canalBedL.position.set(-13, -0.06, 70);
+    const canalWaterL = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 89), waterMat);
+    canalWaterL.rotateX(-Math.PI / 2);
+    canalWaterL.position.set(-13, 0.02, 70);
+
+    const canalBedR = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.25, 90), seawallMat);
+    canalBedR.position.set(13, -0.06, 70);
+    const canalWaterR = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 89), waterMat);
+    canalWaterR.rotateX(-Math.PI / 2);
+    canalWaterR.position.set(13, 0.02, 70);
+
+    addComicOutline(canalBedL);
+    addComicOutline(canalBedR);
+    baseGroup.add(canalBedL, canalWaterL, canalBedR, canalWaterR);
+
+    // Flanking Ceremonial Green Lawns
+    const lawnLeft = new THREE.Mesh(new THREE.BoxGeometry(10, 0.12, 105), lawnMat);
+    lawnLeft.position.set(-21, 0.04, 70);
     lawnLeft.receiveShadow = true;
     addComicOutline(lawnLeft);
 
-    const lawnRight = new THREE.Mesh(new THREE.BoxGeometry(14, 0.12, 105), lawnMat);
-    lawnRight.position.set(15, 0.04, 70);
+    const lawnRight = new THREE.Mesh(new THREE.BoxGeometry(10, 0.12, 105), lawnMat);
+    lawnRight.position.set(21, 0.04, 70);
     lawnRight.receiveShadow = true;
     addComicOutline(lawnRight);
 
@@ -8043,6 +8730,10 @@ export class ViceCityWorld {
 
     this.scene.add(baseGroup);
   }
+
+  // ============================================================================
+  // 2. COMPLETE MULTI-TIER ROAD & HIGHWAY NETWORK (San Andreas Unity Hierarchy)
+  // ============================================================================
 
   _buildBharatRoadNetwork() {
     this.roadGroup = new THREE.Group();
@@ -8056,52 +8747,7 @@ export class ViceCityWorld {
       gradientMap: this.toonGradientMap,
     });
 
-    const addRoadStrip = (x, z, width, length, isEastWest = false, y = 0.02) => {
-      const tex = roadTex4.clone();
-      tex.needsUpdate = true;
-      tex.repeat.set(1, Math.max(1, Math.round(length / 18)));
-      const mat = new THREE.MeshToonMaterial({
-        map: tex,
-        gradientMap: this.toonGradientMap,
-      });
-
-      const geo = new THREE.PlaneGeometry(width, length);
-      geo.rotateX(-Math.PI / 2);
-      if (isEastWest) geo.rotateY(Math.PI / 2);
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(x, y, z);
-      mesh.receiveShadow = true;
-      this.roadGroup.add(mesh);
-
-      // Flanking sidewalks with curbs
-      const swWidth = 2.4;
-      const swHeight = 0.14;
-      const swTex = sidewalkBaseTex.clone();
-      swTex.needsUpdate = true;
-      if (!isEastWest) {
-        swTex.repeat.set(1, Math.max(1, Math.round(length / 4.5)));
-        const swMat = new THREE.MeshToonMaterial({ color: 0xffffff, map: swTex, gradientMap: this.toonGradientMap });
-        const swL = new THREE.Mesh(new THREE.BoxGeometry(swWidth, swHeight, length), swMat);
-        swL.position.set(x - width / 2 - swWidth / 2, y + swHeight / 2 - 0.01, z);
-        addComicOutline(swL);
-        const swR = new THREE.Mesh(new THREE.BoxGeometry(swWidth, swHeight, length), swMat);
-        swR.position.set(x + width / 2 + swWidth / 2, y + swHeight / 2 - 0.01, z);
-        addComicOutline(swR);
-        this.roadGroup.add(swL, swR);
-      } else {
-        swTex.repeat.set(Math.max(1, Math.round(length / 4.5)), 1);
-        const swMat = new THREE.MeshToonMaterial({ color: 0xffffff, map: swTex, gradientMap: this.toonGradientMap });
-        const swN = new THREE.Mesh(new THREE.BoxGeometry(length, swHeight, swWidth), swMat);
-        swN.position.set(x, y + swHeight / 2 - 0.01, z - width / 2 - swWidth / 2);
-        addComicOutline(swN);
-        const swS = new THREE.Mesh(new THREE.BoxGeometry(length, swHeight, swWidth), swMat);
-        swS.position.set(x, y + swHeight / 2 - 0.01, z + width / 2 + swWidth / 2);
-        addComicOutline(swS);
-        this.roadGroup.add(swN, swS);
-      }
-    };
-
-    const addIntersectionBox = (x, z, size = 14.0, y = 0.032) => {
+    const addIntersectionBox = (x, z, size = 16.0, y = 0.032) => {
       const geo = new THREE.PlaneGeometry(size, size);
       geo.rotateX(-Math.PI / 2);
       const mesh = new THREE.Mesh(geo, intersectionMat);
@@ -8110,29 +8756,251 @@ export class ViceCityWorld {
       this.roadGroup.add(mesh);
     };
 
-    // 1. Central Vista & Rajpath Axis (x = 0, z from -125 to 125)
-    addRoadStrip(0, 0, 14, 250, false, 0.02);
+    // -------------------------------------------------------------------------
+    // CLASS 1: RAJPATH CEREMONIAL BOULEVARD (6 Lanes Divided, Width: 24m)
+    // -------------------------------------------------------------------------
+    // North Vista (z: -125 to -18)
+    const rajpathNorth = this._createExtrudedRoadSegment({
+      x: 0,
+      z: -71.5,
+      width: 24,
+      length: 107,
+      isEastWest: false,
+      y: 0.024,
+      textureType: 'boulevard',
+      lanes: 6,
+      withSidewalks: true,
+      swWidth: 2.8,
+      withMedian: true,
+      medianWidth: 2.4,
+    });
+    this.roadGroup.add(rajpathNorth);
 
-    // 2. East Riverfront Avenue (x = 42, z from -125 to 125)
-    addRoadStrip(42, 0, 14, 250, false, 0.02);
+    // South Vista through India Gate barrel vault (z: 18 to 125)
+    const rajpathSouth = this._createExtrudedRoadSegment({
+      x: 0,
+      z: 71.5,
+      width: 24,
+      length: 107,
+      isEastWest: false,
+      y: 0.024,
+      textureType: 'boulevard',
+      lanes: 6,
+      withSidewalks: true,
+      swWidth: 2.8,
+      withMedian: true,
+      medianWidth: 2.4,
+    });
+    this.roadGroup.add(rajpathSouth);
 
-    // 3. Inner West Corridor (x = -40, z from -125 to 125)
-    addRoadStrip(-40, 0, 14, 250, false, 0.02);
+    // -------------------------------------------------------------------------
+    // CENTRAL CHOWK ROUNDABOUT JUNCTION (Radius 24m at 0, 0)
+    // -------------------------------------------------------------------------
+    const chowkRoundabout = this._createRoundaboutJunction({
+      cx: 0,
+      cz: 0,
+      outerRadius: 22,
+      innerRadius: 13,
+      y: 0.028,
+    });
+    this.roadGroup.add(chowkRoundabout);
 
-    // 4. Colonial Fort Street (x = -80, z from -125 to 125)
-    addRoadStrip(-80, 0, 12, 250, false, 0.02);
+    // -------------------------------------------------------------------------
+    // CLASS 0: YAMUNA RIVER EXPRESSWAY & BRIDGE (IsHighway = true, 4 Lanes, y = 3.2m)
+    // -------------------------------------------------------------------------
+    // Approach Ramp ascending from East Riverfront Ave (x = 24, z = -30, y = 0.02) to (x = 42, z = -30, y = 3.2)
+    const expresswayRamp = this._createElevatedRampSegment({
+      startX: 24,
+      startZ: -30,
+      startY: 0.02,
+      endX: 42,
+      endZ: -30,
+      endY: 3.2,
+      width: 16,
+      lanes: 4,
+      hasMedian: true,
+    });
+    this.roadGroup.add(expresswayRamp);
 
-    // 5. Grand Central Cross Avenue (z = 0, x from -115 to 65)
-    addRoadStrip(-25, 0, 14, 180, true, 0.025);
+    // Elevated Highway Bridge Deck (x: 42 to 132, z = -30, y = 3.2m)
+    const bridgeSpan = this._createExtrudedRoadSegment({
+      x: 87,
+      z: -30,
+      width: 16,
+      length: 90,
+      isEastWest: true,
+      y: 3.22,
+      textureType: 'highway',
+      lanes: 4,
+      withSidewalks: false,
+      withMedian: true,
+      medianWidth: 1.2,
+    });
+    this.roadGroup.add(bridgeSpan);
 
-    // 6. India Gate & Victoria Clock Tower Avenue (z = 75, x from -115 to 45)
-    addRoadStrip(-35, 75, 14, 160, true, 0.025);
+    // Overhead Expressway Destination Gantry Signs
+    const gantryMat = this._createToonMaterial(0x1e3a8a); // Expressway Green/Blue
+    const gantryFrameMat = this._createToonMaterial(0x94a3b8);
+    const gantryX = 60;
+    const gantryY = 6.2;
 
-    // 7. North Cross Link (z = -120, x from -80 to 45)
-    addRoadStrip(-18, -120, 12, 130, true, 0.025);
+    const gantryBeam = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 17), gantryFrameMat);
+    gantryBeam.position.set(gantryX, gantryY, -30);
+    const gantryPillarL = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 3.8, 8), gantryFrameMat);
+    gantryPillarL.position.set(gantryX, gantryY - 1.9, -38);
+    const gantryPillarR = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 3.8, 8), gantryFrameMat);
+    gantryPillarR.position.set(gantryX, gantryY - 1.9, -22);
 
-    // 8. Intersections
-    addIntersectionBox(0, 0, 18);
+    const gantrySignEast = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.8, 6.5), gantryMat);
+    gantrySignEast.position.set(gantryX + 0.45, gantryY, -34);
+    const gantrySignWest = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.8, 6.5), gantryMat);
+    gantrySignWest.position.set(gantryX + 0.45, gantryY, -26);
+
+    addComicOutline(gantryBeam);
+    addComicOutline(gantryPillarL);
+    addComicOutline(gantryPillarR);
+    addComicOutline(gantrySignEast);
+    addComicOutline(gantrySignWest);
+    this.roadGroup.add(gantryBeam, gantryPillarL, gantryPillarR, gantrySignEast, gantrySignWest);
+
+    // -------------------------------------------------------------------------
+    // CLASS 2: PRIMARY URBAN ARTERIALS (4 Lanes Divided, Width: 14m)
+    // -------------------------------------------------------------------------
+
+    // 1. East Riverfront Avenue (x = 42, z: -125 to 125)
+    const riverfrontNorth = this._createExtrudedRoadSegment({
+      x: 42,
+      z: -77.5,
+      width: 14,
+      length: 95,
+      isEastWest: false,
+      y: 0.024,
+      textureType: 'urban',
+      lanes: 4,
+      withSidewalks: true,
+    });
+    const riverfrontSouth = this._createExtrudedRoadSegment({
+      x: 42,
+      z: 52.5,
+      width: 14,
+      length: 125,
+      isEastWest: false,
+      y: 0.024,
+      textureType: 'urban',
+      lanes: 4,
+      withSidewalks: true,
+    });
+    this.roadGroup.add(riverfrontNorth, riverfrontSouth);
+
+    // 2. Inner West Corridor (x = -40, z: -125 to 125)
+    const westCorridor = this._createExtrudedRoadSegment({
+      x: -40,
+      z: 0,
+      width: 14,
+      length: 250,
+      isEastWest: false,
+      y: 0.024,
+      textureType: 'urban',
+      lanes: 4,
+      withSidewalks: true,
+    });
+    this.roadGroup.add(westCorridor);
+
+    // 3. Colonial Fort Street (x = -80, z: -125 to 125)
+    const fortStreet = this._createExtrudedRoadSegment({
+      x: -80,
+      z: 0,
+      width: 12,
+      length: 250,
+      isEastWest: false,
+      y: 0.024,
+      textureType: 'cobblestone',
+      lanes: 2,
+      withSidewalks: true,
+    });
+    this.roadGroup.add(fortStreet);
+
+    // 4. Grand Central Cross Avenue (z = 0, x: -115 to -22 and x: 22 to 65)
+    const crossWest = this._createExtrudedRoadSegment({
+      x: -68.5,
+      z: 0,
+      width: 14,
+      length: 93,
+      isEastWest: true,
+      y: 0.026,
+      textureType: 'urban',
+      lanes: 4,
+      withSidewalks: true,
+    });
+    const crossEast = this._createExtrudedRoadSegment({
+      x: 43.5,
+      z: 0,
+      width: 14,
+      length: 43,
+      isEastWest: true,
+      y: 0.026,
+      textureType: 'urban',
+      lanes: 4,
+      withSidewalks: true,
+    });
+    this.roadGroup.add(crossWest, crossEast);
+
+    // 5. India Gate & Victoria Clock Tower Grand Promenade (z = 75, x: -115 to 45)
+    const promenadeAvenue = this._createExtrudedRoadSegment({
+      x: -35,
+      z: 75,
+      width: 14,
+      length: 160,
+      isEastWest: true,
+      y: 0.026,
+      textureType: 'urban',
+      lanes: 4,
+      withSidewalks: true,
+    });
+    this.roadGroup.add(promenadeAvenue);
+
+    // 6. North Ring Cross Link (z = -120, x: -80 to 45)
+    const northRingAvenue = this._createExtrudedRoadSegment({
+      x: -18,
+      z: -120,
+      width: 12,
+      length: 126,
+      isEastWest: true,
+      y: 0.026,
+      textureType: 'urban',
+      lanes: 2,
+      withSidewalks: true,
+    });
+    this.roadGroup.add(northRingAvenue);
+
+    // -------------------------------------------------------------------------
+    // CLASS 3: AMBER FORT SERPENTINE HILL RAMP & BAZAAR ALLEYS
+    // -------------------------------------------------------------------------
+    // Sloped Mountain Road winding up to Amber Fort Gateway (x: -40 to -75, z: -80 to -75, y: 0.02 to 2.05m)
+    const amberRamp = this._createElevatedRampSegment({
+      startX: -40,
+      startZ: -80,
+      startY: 0.02,
+      endX: -65,
+      endZ: -75,
+      endY: 2.05,
+      width: 10,
+      lanes: 2,
+      hasMedian: false,
+    });
+    this.roadGroup.add(amberRamp);
+
+    // Crenelated parapet wall on the cliff-edge of the mountain road
+    const parapetMat = this._createToonMaterial(0xba452a);
+    const parapetWall = new THREE.Mesh(new THREE.BoxGeometry(26, 1.1, 0.45), parapetMat);
+    parapetWall.position.set(-52.5, 1.6, -82.5);
+    parapetWall.rotation.y = Math.atan2(-25, 5);
+    addComicOutline(parapetWall);
+    this.roadGroup.add(parapetWall);
+
+    // -------------------------------------------------------------------------
+    // SIGNALIZED INTERSECTION JUNCTIONS (Zebra Crosswalks & Cross-Hatch Boxes)
+    // -------------------------------------------------------------------------
     addIntersectionBox(0, 75, 18);
     addIntersectionBox(42, 0, 16);
     addIntersectionBox(42, -30, 16);
@@ -8141,6 +9009,10 @@ export class ViceCityWorld {
     addIntersectionBox(-40, 75, 16);
     addIntersectionBox(-80, 0, 16);
     addIntersectionBox(-80, 75, 18);
+    addIntersectionBox(42, -120, 16);
+    addIntersectionBox(0, -120, 18);
+    addIntersectionBox(-40, -120, 16);
+    addIntersectionBox(-80, -120, 16);
 
     this.scene.add(this.roadGroup);
   }
@@ -8944,6 +9816,47 @@ export class ViceCityWorld {
   // ============================================================================
   // 10. STREETLIGHTS & BOULEVARD TREES
   // ============================================================================
+  _buildTracedProceduralBuildings() {
+    if (!this.worldTracer) return;
+    const plots = this.worldTracer.getBuildingPlots();
+    if (!plots || plots.length === 0) return;
+
+    console.log('[GTA Bharat] Extruding', plots.length, 'traced procedural 3D buildings from voxel grid...');
+    const group = new THREE.Group();
+    group.name = 'TracedProceduralBuildings';
+
+    const mats = {
+      colonial_haveli: this._createToonMaterial(0x8a4e3b),   // Terracotta / Sandstone
+      heritage_court: this._createToonMaterial(0x5a4d41),    // Weathered Heritage Stone
+      waterfront_modern: this._createToonMaterial(0x3d5a80), // Modern Slate Blue
+      modern_highrise: this._createToonMaterial(0x293241),   // Dark Charcoal Modern
+    };
+
+    for (let i = 0; i < plots.length; i++) {
+      const p = plots[i];
+      const mat = mats[p.style] || mats.modern_highrise;
+      const geom = new THREE.BoxGeometry(p.width, p.height, p.depth);
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.position.set(p.x, p.height * 0.5, p.z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      addComicOutline(mesh);
+      group.add(mesh);
+
+      // Register AABB collision box for player & camera raycast occlusion
+      const halfW = p.width * 0.5;
+      const halfD = p.depth * 0.5;
+      this.buildingColliders.push(
+        new THREE.Box3(
+          new THREE.Vector3(p.x - halfW, 0, p.z - halfD),
+          new THREE.Vector3(p.x + halfW, p.height, p.z + halfD)
+        )
+      );
+    }
+
+    this.scene.add(group);
+  }
+
   _buildBharatStreetFurnitureAndTrees() {
     // Symmetrical Shade & Ashoka Trees along Central Vista (Rajpath)
     for (let z = 22; z <= 118; z += 16) {

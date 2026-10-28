@@ -5,6 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Grand Theft Argon — 1986 Cel-Shaded 3D Action Engine</title>
   <link rel="stylesheet" href="./styles.css?v=11" />
+  <script>
+    window.onerror = function(msg, url, line, col, error) {
+      console.error('[Engine Crash]', msg, url, line, col, error);
+      try {
+        fetch('/api/log', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ level: 'ERROR', event: 'CLIENT_ERROR', message: msg + ' (' + url + ':' + line + ':' + col + ')', stack: error ? error.stack : '' })
+        }).catch(function() {});
+      } catch (e) {}
+    };
+    window.onunhandledrejection = function(e) {
+      console.error('[Unhandled Rejection]', e.reason);
+      try {
+        fetch('/api/log', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ level: 'ERROR', event: 'UNHANDLED_REJECTION', message: String(e.reason && e.reason.message || e.reason) })
+        }).catch(function() {});
+      } catch (err) {}
+    };
+  </script>
 </head>
 <body>
   <div id="vc-canvas-container"></div>
@@ -29,8 +51,11 @@
     <button type="button" data-action="stunt">Stunt Jump 🚀</button>
     <button type="button" data-action="suburbs">Suburbs 🏡</button>
     <button type="button" data-action="reseed">Reseed City [N] 🎲</button>
+    <button type="button" data-action="toggle-tracer">Voxel Grid 🗺️</button>
   </div>
 
-  <script src="./bundle.js?v=11"></script>
+  <canvas id="vc-tracer-debug-canvas" style="display:none; position:fixed; top:20px; right:20px; z-index:9999; border:3px solid #ffb732; background:#111; border-radius:8px; box-shadow:0 8px 32px rgba(0,0,0,0.8); pointer-events:auto;"></canvas>
+
+  <script src="./bundle.js?v=19"></script>
 </body>
 </html>

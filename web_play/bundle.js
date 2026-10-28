@@ -25788,6 +25788,1320 @@
     }
   };
 
+  // src/world/procedural_world_tracer.js
+  var TILE_TYPES = {
+    EMPTY: 0,
+    ROAD: 1,
+    // Asphalt highway & surface street network
+    GRASSLAND: 2,
+    // Parks, gardens & lawns
+    RIVER: 3,
+    // Water bodies (Yamuna river, reflecting basins)
+    BUILDING_ZONE: 4,
+    // Urban building blocks & structural footprints
+    SAND_TERRAIN: 5,
+    // Open terrain & desert sandstone base
+    PLAZA_COURTYARD: 6
+    // Paved courtyards (Central Vista, Amber Fort courtyard)
+  };
+  var TILE_SURFACE_CONFIG = {
+    [TILE_TYPES.ROAD]: {
+      typeName: "ROAD",
+      friction: 1,
+      isWater: false,
+      isRoad: true,
+      maxSpeedMultiplier: 1,
+      soundMaterial: "asphalt",
+      debugColor: "#ffb732"
+      // Golden Amber
+    },
+    [TILE_TYPES.GRASSLAND]: {
+      typeName: "GRASSLAND",
+      friction: 0.62,
+      isWater: false,
+      isRoad: false,
+      maxSpeedMultiplier: 0.85,
+      soundMaterial: "grass",
+      debugColor: "#43aa8b"
+      // Emerald Green
+    },
+    [TILE_TYPES.RIVER]: {
+      typeName: "RIVER",
+      friction: 0.12,
+      isWater: true,
+      isRoad: false,
+      maxSpeedMultiplier: 0.35,
+      soundMaterial: "water",
+      debugColor: "#00b4d8"
+      // Deep Cyan Water
+    },
+    [TILE_TYPES.BUILDING_ZONE]: {
+      typeName: "BUILDING_ZONE",
+      friction: 0.95,
+      isWater: false,
+      isRoad: false,
+      maxSpeedMultiplier: 0.9,
+      soundMaterial: "concrete",
+      debugColor: "#e63946"
+      // Brick Red
+    },
+    [TILE_TYPES.SAND_TERRAIN]: {
+      typeName: "SAND_TERRAIN",
+      friction: 0.78,
+      isWater: false,
+      isRoad: false,
+      maxSpeedMultiplier: 0.9,
+      soundMaterial: "sand",
+      debugColor: "#e9c46a"
+      // Sand Tan
+    },
+    [TILE_TYPES.PLAZA_COURTYARD]: {
+      typeName: "PLAZA_COURTYARD",
+      friction: 0.95,
+      isWater: false,
+      isRoad: false,
+      maxSpeedMultiplier: 0.95,
+      soundMaterial: "concrete",
+      debugColor: "#a8dadc"
+      // Light Sandstone
+    },
+    [TILE_TYPES.EMPTY]: {
+      typeName: "EMPTY",
+      friction: 0.8,
+      isWater: false,
+      isRoad: false,
+      maxSpeedMultiplier: 0.8,
+      soundMaterial: "sand",
+      debugColor: "#1d3557"
+      // Dark Slate
+    }
+  };
+  var LANDMARK_RESERVATIONS = [
+    { id: "chowk", x: 0, z: 0, radius: 20, label: "Central Chowk" },
+    { id: "india_gate", x: 0, z: 75, radius: 32, label: "India Gate Plaza" },
+    { id: "taj_mahal", x: 75, z: -85, radius: 34, label: "Taj Mahal Charbagh" },
+    { id: "amber_fort", x: -80, z: -75, radius: 32, label: "Amber Fort" },
+    { id: "antilia", x: 42, z: -45, radius: 22, label: "Antilia Tower" },
+    { id: "river_bridge", x: 88, z: -30, radius: 24, label: "Expressway Suspension Bridge" }
+  ];
+  var ProceduralWorldTracer = class {
+    /**
+     * @param {Object} options
+     * @param {number} [options.gridResolution=128] - Resolution of voxel cellular grid (128 or 256)
+     * @param {Object} [options.worldBounds] - Physical world bounds { minX: -135, maxX: 135, minZ: -135, maxZ: 135 }
+     * @param {string|HTMLImageElement} [options.imageSource] - Optional image URL or Image element
+     */
+    constructor(options = {}) {
+      this.options = options;
+      this.gridResolution = options.gridResolution || 128;
+      this.gridSize = this.gridResolution;
+      this.totalCells = this.gridSize * this.gridSize;
+      this.worldBounds = options.worldBounds || {
+        minX: -135,
+        maxX: 135,
+        minZ: -135,
+        maxZ: 135
+      };
+      this.worldWidth = this.worldBounds.maxX - this.worldBounds.minX;
+      this.worldDepth = this.worldBounds.maxZ - this.worldBounds.minZ;
+      this.cellSizeX = this.worldWidth / this.gridSize;
+      this.cellSizeZ = this.worldDepth / this.gridSize;
+      this.tileGrid = new Uint8Array(this.totalCells);
+      this.elevationGrid = new Uint8Array(this.totalCells);
+      this.roadDistanceGrid = new Uint8Array(this.totalCells);
+      this.roadCorridors = [];
+      this.buildingPlots = [];
+      this.isReady = false;
+      this._offscreenCanvas = null;
+      this._offscreenCtx = null;
+      this._rawImageData = null;
+      if (options.imageSource) {
+        this.loadAndTrace(options.imageSource);
+      }
+    }
+    // ============================================================================
+    // 1. OFFSCREEN PIXEL SAMPLING & ASYNCHRONOUS BLUEPRINT LOADING
+    // ============================================================================
+    /**
+     * Loads the map blueprint and traces the entire cellular grid.
+     * @param {string|HTMLImageElement} source
+     * @returns {Promise<boolean>}
+     */
+    async loadAndTrace(source) {
+      if (typeof Image === "undefined") {
+        this._buildProceduralFallbackGrid();
+        this.isReady = true;
+        return true;
+      }
+      try {
+        const img = await this._resolveImageElement(source);
+        this._sampleImagePixels(img);
+        this._classifyAllPixels();
+        this._computeRoadDistanceField();
+        this._extractBuildingPlots();
+        this.isReady = true;
+        return true;
+      } catch (err) {
+        console.warn("[ProceduralWorldTracer] Image loading failed, falling back to procedural grid:", err);
+        this._buildProceduralFallbackGrid();
+        this.isReady = true;
+        return false;
+      }
+    }
+    _resolveImageElement(source) {
+      return new Promise((resolve, reject) => {
+        if (source instanceof Image) {
+          if (source.complete && source.naturalWidth > 0) {
+            resolve(source);
+          } else {
+            source.addEventListener("load", () => resolve(source));
+            source.addEventListener("error", (e) => reject(e));
+          }
+          return;
+        }
+        const img = new Image();
+        img.src = typeof source === "string" ? source : "/assets/images/gta_bharat_map.jpg";
+        img.onload = () => resolve(img);
+        img.onerror = (e) => reject(e);
+      });
+    }
+    _sampleImagePixels(img) {
+      const N = this.gridSize;
+      if (!this._offscreenCanvas && typeof document !== "undefined") {
+        this._offscreenCanvas = document.createElement("canvas");
+        this._offscreenCanvas.width = N;
+        this._offscreenCanvas.height = N;
+        this._offscreenCtx = this._offscreenCanvas.getContext("2d", { willReadFrequently: true });
+      }
+      if (this._offscreenCtx) {
+        this._offscreenCtx.drawImage(img, 0, 0, N, N);
+        this._rawImageData = this._offscreenCtx.getImageData(0, 0, N, N).data;
+      }
+    }
+    // ============================================================================
+    // 2. COLOR-TO-TILE CLASSIFICATION
+    // ============================================================================
+    /**
+     * Scans all raw RGBA pixels from offscreen canvas and populates this.tileGrid.
+     */
+    _classifyAllPixels() {
+      if (!this._rawImageData) {
+        this._buildProceduralFallbackGrid();
+        return;
+      }
+      const data = this._rawImageData;
+      const N = this.gridSize;
+      for (let gz = 0; gz < N; gz++) {
+        for (let gx = 0; gx < N; gx++) {
+          const pIdx = (gz * N + gx) * 4;
+          const r = data[pIdx];
+          const g = data[pIdx + 1];
+          const b = data[pIdx + 2];
+          const a = data[pIdx + 3];
+          const tileType = this.classifyColor(r, g, b, a, gx, gz);
+          this.tileGrid[gz * N + gx] = tileType;
+        }
+      }
+      this._smoothRoadNetwork();
+    }
+    /**
+     * Fast, analytical RGB/HSV classifier.
+     * Maps pixel colors to TILE_TYPES with extreme fidelity to the GTA Bharat map blueprint.
+     */
+    classifyColor(r, g, b, a, gx = 0, gz = 0) {
+      if (a < 120) return TILE_TYPES.EMPTY;
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const chroma = max - min;
+      const v = max;
+      const s = max > 0 ? chroma / max : 0;
+      let h = 0;
+      if (chroma > 0) {
+        if (max === r) {
+          h = (g - b) / chroma % 6 * 60;
+        } else if (max === g) {
+          h = ((b - r) / chroma + 2) * 60;
+        } else {
+          h = ((r - g) / chroma + 4) * 60;
+        }
+        if (h < 0) h += 360;
+      }
+      const isWaterHue = h >= 170 && h <= 235 && s >= 0.16 && v >= 40;
+      const isWaterRgb = b > r + 14 && b >= 55 && g > r;
+      if (isWaterHue || isWaterRgb) {
+        return TILE_TYPES.RIVER;
+      }
+      const isHighwayYellow = h >= 28 && h <= 58 && s >= 0.28 && v >= 115;
+      const isGoldRgb = r >= 155 && g >= 115 && b <= 125 && r > g && g > b + 25;
+      if (isHighwayYellow || isGoldRgb) {
+        return TILE_TYPES.ROAD;
+      }
+      if (v < 85 && s < 0.26) {
+        return TILE_TYPES.ROAD;
+      }
+      const isGreenHue = h >= 62 && h <= 165 && s >= 0.14 && g >= 52;
+      const isGreenRgb = g > r + 8 && g > b + 6;
+      if (isGreenHue || isGreenRgb) {
+        return TILE_TYPES.GRASSLAND;
+      }
+      if (v >= 85 && v <= 165 && s < 0.2 && chroma < 24) {
+        return TILE_TYPES.BUILDING_ZONE;
+      }
+      if (v >= 175 && s < 0.24 && r >= 165 && g >= 160) {
+        return TILE_TYPES.PLAZA_COURTYARD;
+      }
+      if (h >= 24 && h <= 52 && s >= 0.14 && v >= 140) {
+        return TILE_TYPES.SAND_TERRAIN;
+      }
+      return TILE_TYPES.SAND_TERRAIN;
+    }
+    _smoothRoadNetwork() {
+      const N = this.gridSize;
+      const tempGrid = new Uint8Array(this.tileGrid);
+      for (let gz = 1; gz < N - 1; gz++) {
+        for (let gx = 1; gx < N - 1; gx++) {
+          const idx = gz * N + gx;
+          if (tempGrid[idx] !== TILE_TYPES.ROAD && tempGrid[idx] !== TILE_TYPES.RIVER) {
+            const left = tempGrid[idx - 1] === TILE_TYPES.ROAD;
+            const right = tempGrid[idx + 1] === TILE_TYPES.ROAD;
+            const up = tempGrid[idx - N] === TILE_TYPES.ROAD;
+            const down = tempGrid[idx + N] === TILE_TYPES.ROAD;
+            if (left && right || up && down) {
+              this.tileGrid[idx] = TILE_TYPES.ROAD;
+            }
+          }
+        }
+      }
+    }
+    // ============================================================================
+    // 3. ROAD DISTANCE FIELD & BUILDING PLOT EXTRACTION
+    // ============================================================================
+    /**
+     * Computes a Manhattan distance field from all road cells (capped at 16 cells).
+     * Enables O(1) road adjacency queries for procedural building generation.
+     */
+    _computeRoadDistanceField() {
+      const N = this.gridSize;
+      this.roadDistanceGrid.fill(255);
+      const queue = [];
+      for (let gz = 0; gz < N; gz++) {
+        for (let gx = 0; gx < N; gx++) {
+          const idx = gz * N + gx;
+          if (this.tileGrid[idx] === TILE_TYPES.ROAD) {
+            this.roadDistanceGrid[idx] = 0;
+            queue.push(gz << 16 | gx);
+          }
+        }
+      }
+      let head = 0;
+      const neighbors = [
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+        [0, 1]
+      ];
+      while (head < queue.length) {
+        const packed = queue[head++];
+        const gz = packed >> 16;
+        const gx = packed & 65535;
+        const currentDist = this.roadDistanceGrid[gz * N + gx];
+        if (currentDist >= 8) continue;
+        for (let i = 0; i < neighbors.length; i++) {
+          const [dx, dz] = neighbors[i];
+          const nx = gx + dx;
+          const nz = gz + dz;
+          if (nx >= 0 && nx < N && nz >= 0 && nz < N) {
+            const nIdx = nz * N + nx;
+            if (this.roadDistanceGrid[nIdx] > currentDist + 1) {
+              this.roadDistanceGrid[nIdx] = currentDist + 1;
+              queue.push(nz << 16 | nx);
+            }
+          }
+        }
+      }
+    }
+    /**
+     * Extracts procedural 3D building generation plots:
+     * Finds structural zones (TILE_BUILDING_ZONE or open terrain directly 1-3 cells from roads).
+     */
+    _extractBuildingPlots() {
+      this.buildingPlots = [];
+      const N = this.gridSize;
+      const visited = new Uint8Array(this.totalCells);
+      for (let gz = 2; gz < N - 2; gz++) {
+        for (let gx = 2; gx < N - 2; gx++) {
+          const idx = gz * N + gx;
+          if (visited[idx]) continue;
+          const tile = this.tileGrid[idx];
+          const roadDist = this.roadDistanceGrid[idx];
+          const isCandidate = tile === TILE_TYPES.BUILDING_ZONE || (tile === TILE_TYPES.SAND_TERRAIN || tile === TILE_TYPES.GRASSLAND) && roadDist >= 1 && roadDist <= 2;
+          if (!isCandidate) continue;
+          const worldPos = this.gridToWorld(gx, gz);
+          if (this._isInsideLandmarkZone(worldPos.x, worldPos.z)) {
+            continue;
+          }
+          if (this._isNearWater(gx, gz, 2)) {
+            continue;
+          }
+          const plotWidth = this.cellSizeX * (1.2 + (gx * 7 + gz * 11) % 3 * 0.4);
+          const plotDepth = this.cellSizeZ * (1.2 + (gx * 13 + gz * 5) % 3 * 0.4);
+          const plotHeight = 9 + (gx * 17 + gz * 23) % 7 * 3.2;
+          let style = "modern_highrise";
+          if (worldPos.x < -40 && worldPos.z < 0) {
+            style = "colonial_haveli";
+          } else if (worldPos.x < 0 && worldPos.z > 20) {
+            style = "heritage_court";
+          } else if (worldPos.x > 30) {
+            style = "waterfront_modern";
+          }
+          this.buildingPlots.push({
+            gx,
+            gz,
+            x: worldPos.x,
+            z: worldPos.z,
+            width: Math.round(plotWidth * 10) / 10,
+            depth: Math.round(plotDepth * 10) / 10,
+            height: Math.round(plotHeight * 10) / 10,
+            style
+          });
+          for (let bz = Math.max(0, gz - 1); bz <= Math.min(N - 1, gz + 1); bz++) {
+            for (let bx = Math.max(0, gx - 1); bx <= Math.min(N - 1, gx + 1); bx++) {
+              visited[bz * N + bx] = 1;
+            }
+          }
+        }
+      }
+    }
+    _isInsideLandmarkZone(wx, wz) {
+      for (let i = 0; i < LANDMARK_RESERVATIONS.length; i++) {
+        const zone = LANDMARK_RESERVATIONS[i];
+        const dx = wx - zone.x;
+        const dz = wz - zone.z;
+        if (dx * dx + dz * dz <= zone.radius * zone.radius) {
+          return true;
+        }
+      }
+      return false;
+    }
+    _isNearWater(gx, gz, searchDist = 2) {
+      const N = this.gridSize;
+      for (let dz = -searchDist; dz <= searchDist; dz++) {
+        for (let dx = -searchDist; dx <= searchDist; dx++) {
+          const nx = gx + dx;
+          const nz = gz + dz;
+          if (nx >= 0 && nx < N && nz >= 0 && nz < N) {
+            if (this.tileGrid[nz * N + nx] === TILE_TYPES.RIVER) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
+    // ============================================================================
+    // 4. COORDINATE PROJECTION: WORLD <-> GRID
+    // ============================================================================
+    /**
+     * Converts world coordinates (wx, wz) to grid coordinates (gx, gz).
+     * @param {number} wx - World X
+     * @param {number} wz - World Z
+     * @returns {{ gx: number, gz: number, index: number }}
+     */
+    worldToGrid(wx, wz) {
+      const N = this.gridSize;
+      const u = (wx - this.worldBounds.minX) / this.worldWidth;
+      const v = (wz - this.worldBounds.minZ) / this.worldDepth;
+      const gx = Math.max(0, Math.min(N - 1, Math.floor(u * N)));
+      const gz = Math.max(0, Math.min(N - 1, Math.floor(v * N)));
+      const index = gz * N + gx;
+      return { gx, gz, index };
+    }
+    /**
+     * Converts grid coordinates (gx, gz) to center world coordinates (wx, wz).
+     * @param {number} gx - Grid cell X
+     * @param {number} gz - Grid cell Z
+     * @returns {{ x: number, z: number }}
+     */
+    gridToWorld(gx, gz) {
+      const N = this.gridSize;
+      const wx = this.worldBounds.minX + (gx + 0.5) / N * this.worldWidth;
+      const wz = this.worldBounds.minZ + (gz + 0.5) / N * this.worldDepth;
+      return { x: wx, z: wz };
+    }
+    // ============================================================================
+    // 5. SUB-MICROSECOND TELEMETRY & SURFACE PHYSICS QUERIES
+    // ============================================================================
+    /**
+     * Returns the tile type enum at the given world space coordinate.
+     * @param {number} wx - World X
+     * @param {number} wz - World Z
+     * @returns {number} Tile type enum (TILE_TYPES.*)
+     */
+    getTileAtWorldSpace(wx, wz) {
+      if (wx < this.worldBounds.minX || wx > this.worldBounds.maxX || wz < this.worldBounds.minZ || wz > this.worldBounds.maxZ) {
+        return TILE_TYPES.EMPTY;
+      }
+      const { index } = this.worldToGrid(wx, wz);
+      return this.tileGrid[index];
+    }
+    /**
+     * Returns the full physical surface properties at the given world coordinate.
+     * @param {number} wx - World X
+     * @param {number} wz - World Z
+     * @returns {Object} Physical properties (friction, isWater, isRoad, soundMaterial, etc.)
+     */
+    getSurfacePropertiesAt(wx, wz) {
+      const tile = this.getTileAtWorldSpace(wx, wz);
+      return TILE_SURFACE_CONFIG[tile] || TILE_SURFACE_CONFIG[TILE_TYPES.EMPTY];
+    }
+    /**
+     * Returns whether water is present at the given world coordinate.
+     * @param {number} wx - World X
+     * @param {number} wz - World Z
+     * @returns {boolean}
+     */
+    isWaterAt(wx, wz) {
+      return this.getTileAtWorldSpace(wx, wz) === TILE_TYPES.RIVER;
+    }
+    /**
+     * Returns whether a paved road is present at the given world coordinate.
+     * @param {number} wx - World X
+     * @param {number} wz - World Z
+     * @returns {boolean}
+     */
+    isRoadAt(wx, wz) {
+      return this.getTileAtWorldSpace(wx, wz) === TILE_TYPES.ROAD;
+    }
+    /**
+     * Returns surface ground friction (e.g. 1.0 on asphalt, 0.62 on grass, 0.12 on water).
+     * @param {number} wx - World X
+     * @param {number} wz - World Z
+     * @returns {number}
+     */
+    getGroundFriction(wx, wz) {
+      const props = this.getSurfacePropertiesAt(wx, wz);
+      return props.friction;
+    }
+    /**
+     * Returns the list of extracted building generation plots.
+     * @returns {Array<Object>}
+     */
+    getBuildingPlots() {
+      return this.buildingPlots;
+    }
+    // ============================================================================
+    // 6. PROCEDURAL FALLBACK GRID (FOR HEADLESS / OFFLINE ENVIRONMENTS)
+    // ============================================================================
+    /**
+     * Synthesizes an analytical grid when image decoding is not available.
+     * Strictly aligns with the GTA Bharat layout:
+     * - Central Chowk roundabout (0, 0)
+     * - Rajpath Central Vista ceremonial axis (x: -18..18, z: 15..125)
+     * - Yamuna river (x: 68..135, z: -135..20)
+     * - Amber Fort courtyard (x: -125..-45, z: -125..-45)
+     * - Taj Mahal charbagh (x: 48..64, z: -125..-45)
+     */
+    _buildProceduralFallbackGrid() {
+      const N = this.gridSize;
+      this.tileGrid.fill(TILE_TYPES.SAND_TERRAIN);
+      for (let gz = 0; gz < N; gz++) {
+        for (let gx = 0; gx < N; gx++) {
+          const { x, z } = this.gridToWorld(gx, gz);
+          const idx = gz * N + gx;
+          if (x >= 68 && x <= 135 && z >= -135 && z <= 20) {
+            this.tileGrid[idx] = TILE_TYPES.RIVER;
+            continue;
+          }
+          if (x >= -18 && x <= 18 && z >= 15 && z <= 125) {
+            if (Math.abs(x) <= 4.5) {
+              this.tileGrid[idx] = TILE_TYPES.ROAD;
+            } else if (Math.abs(x) >= 10 && Math.abs(x) <= 14) {
+              this.tileGrid[idx] = TILE_TYPES.RIVER;
+            } else {
+              this.tileGrid[idx] = TILE_TYPES.GRASSLAND;
+            }
+            continue;
+          }
+          const distFromChowk = Math.hypot(x, z);
+          if (distFromChowk <= 18) {
+            if (distFromChowk >= 12 && distFromChowk <= 18) {
+              this.tileGrid[idx] = TILE_TYPES.ROAD;
+            } else {
+              this.tileGrid[idx] = TILE_TYPES.PLAZA_COURTYARD;
+            }
+            continue;
+          }
+          if (Math.abs(x) <= 5.5 && (z < 15 || z > 125)) {
+            this.tileGrid[idx] = TILE_TYPES.ROAD;
+            continue;
+          }
+          if (Math.abs(x - 42) <= 5.5) {
+            this.tileGrid[idx] = TILE_TYPES.ROAD;
+            continue;
+          }
+          if (Math.abs(x - -40) <= 5.5) {
+            this.tileGrid[idx] = TILE_TYPES.ROAD;
+            continue;
+          }
+          if (Math.abs(x - -80) <= 5.5) {
+            this.tileGrid[idx] = TILE_TYPES.ROAD;
+            continue;
+          }
+          if (Math.abs(z - -120) <= 5.5 && x >= -80 && x <= 75) {
+            this.tileGrid[idx] = TILE_TYPES.ROAD;
+            continue;
+          }
+          if (Math.abs(z - -30) <= 6.5 && x >= -40 && x <= 135) {
+            this.tileGrid[idx] = TILE_TYPES.ROAD;
+            continue;
+          }
+          if (Math.abs(z - 75) <= 5.5 && x >= -115 && x <= 45) {
+            this.tileGrid[idx] = TILE_TYPES.ROAD;
+            continue;
+          }
+          if (x >= 48 && x <= 64 && z >= -125 && z <= -45) {
+            this.tileGrid[idx] = TILE_TYPES.GRASSLAND;
+            continue;
+          }
+          if (x >= -125 && x <= -45 && z >= -125 && z <= -45) {
+            this.tileGrid[idx] = TILE_TYPES.PLAZA_COURTYARD;
+            continue;
+          }
+          if (x >= -120 && x <= -35 && z >= 20 && z <= 120) {
+            this.tileGrid[idx] = TILE_TYPES.BUILDING_ZONE;
+            continue;
+          }
+        }
+      }
+      this._computeRoadDistanceField();
+      this._extractBuildingPlots();
+    }
+    // ============================================================================
+    // 7. 2D RASTER DEBUG CANVAS RENDERER
+    // ============================================================================
+    /**
+     * Renders the traced cellular grid onto an HTML5 Canvas for live inspection.
+     * @param {HTMLCanvasElement} targetCanvas
+     * @param {number} [scale=3] - Pixel scale per grid cell
+     * @param {Object} [options] - Optional render flags (showBuildings, showRoads)
+     */
+    renderDebugCanvas(targetCanvas, scale = 3, options = {}) {
+      if (!targetCanvas) return;
+      const ctx = targetCanvas.getContext("2d");
+      if (!ctx) return;
+      const N = this.gridSize;
+      targetCanvas.width = N * scale;
+      targetCanvas.height = N * scale;
+      ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+      for (let gz = 0; gz < N; gz++) {
+        for (let gx = 0; gx < N; gx++) {
+          const tile = this.tileGrid[gz * N + gx];
+          const cfg = TILE_SURFACE_CONFIG[tile] || TILE_SURFACE_CONFIG[TILE_TYPES.EMPTY];
+          ctx.fillStyle = cfg.debugColor;
+          ctx.fillRect(gx * scale, gz * scale, scale, scale);
+        }
+      }
+      if (options.showBuildings !== false) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1;
+        for (let i = 0; i < this.buildingPlots.length; i++) {
+          const p = this.buildingPlots[i];
+          ctx.strokeRect(p.gx * scale, p.gz * scale, scale, scale);
+        }
+      }
+      ctx.strokeStyle = "#ff00ff";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < LANDMARK_RESERVATIONS.length; i++) {
+        const z = LANDMARK_RESERVATIONS[i];
+        const g = this.worldToGrid(z.x, z.z);
+        const radCells = z.radius / this.worldWidth * N;
+        ctx.beginPath();
+        ctx.arc(g.gx * scale, g.gz * scale, radCells * scale, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+  };
+
+  // src/world/procedural_world_generator.js
+  var PROCEDURAL_GRID_REGISTRY = {
+    project: "Grand Theft Argon (GTA Bharat Layer)",
+    resolution: "2048x1152_source_matrix",
+    worldBounds: { minX: -135, maxX: 135, minZ: -135, maxZ: 135 },
+    registrationRegistry: {
+      safehouses: [
+        {
+          id: "sh_antilia_sky_01",
+          wx: 42,
+          wz: -45,
+          ui_label: "Antilia Sky Penthouse",
+          spawn_trigger_radius: 4.5,
+          active_mesh_glow: "#ffd600",
+          district: "EAST RIVERFRONT"
+        },
+        {
+          id: "sh_jaipur_palace_02",
+          wx: -75,
+          wz: -75,
+          ui_label: "Jaipur Palace Suite",
+          spawn_trigger_radius: 5,
+          active_mesh_glow: "#ffd600",
+          district: "AMBER FORT"
+        },
+        {
+          id: "sh_heritage_haven_03",
+          wx: -80,
+          wz: 75,
+          ui_label: "Colonial Heritage Haveli",
+          spawn_trigger_radius: 4.5,
+          active_mesh_glow: "#ffd600",
+          district: "OLD HERITAGE QUARTER"
+        },
+        {
+          id: "sh_river_villa_04",
+          wx: 34,
+          wz: -65,
+          ui_label: "Yamuna Riverfront Villa",
+          spawn_trigger_radius: 4.5,
+          active_mesh_glow: "#ffd600",
+          district: "TAJ CHARBAGH"
+        }
+      ],
+      checkpoints: [
+        {
+          id: "cp_central_chowk",
+          wx: 0,
+          wz: 0,
+          ui_label: "Central Chowk Grand Roundabout",
+          spawn_trigger_radius: 5.5,
+          active_mesh_glow: "#ff0055",
+          district: "CENTRAL CHOWK"
+        },
+        {
+          id: "cp_india_gate",
+          wx: 0,
+          wz: 75,
+          ui_label: "India Gate Memorial Plaza",
+          spawn_trigger_radius: 6,
+          active_mesh_glow: "#ff0055",
+          district: "CENTRAL VISTA"
+        },
+        {
+          id: "cp_expressway_toll",
+          wx: 88,
+          wz: -30,
+          ui_label: "Yamuna Expressway Toll Gate",
+          spawn_trigger_radius: 5.5,
+          active_mesh_glow: "#ff0055",
+          district: "EXPRESSWAY FLYOVER"
+        },
+        {
+          id: "cp_north_bazaar",
+          wx: -12,
+          wz: -80,
+          ui_label: "North Bazaar Checkpoint",
+          spawn_trigger_radius: 5,
+          active_mesh_glow: "#ff0055",
+          district: "NORTH CORRIDOR"
+        }
+      ],
+      savePoints: [
+        {
+          id: "sp_taj_river_walk",
+          wx: 75,
+          wz: -85,
+          ui_label: "Taj Mahal River Terminal",
+          spawn_trigger_radius: 4,
+          active_mesh_glow: "#00e5ff",
+          district: "TAJ RIVERWALK"
+        },
+        {
+          id: "sp_secretariat_plz",
+          wx: 0,
+          wz: 50,
+          ui_label: "Secretariat Plaza Save Terminal",
+          spawn_trigger_radius: 4,
+          active_mesh_glow: "#00e5ff",
+          district: "SECRETARIAT"
+        },
+        {
+          id: "sp_amber_gate",
+          wx: -65,
+          wz: -75,
+          ui_label: "Amber Suraj Pol Terminal",
+          spawn_trigger_radius: 4,
+          active_mesh_glow: "#00e5ff",
+          district: "AMBER BASTION"
+        }
+      ],
+      playerSpawn: {
+        wx: 0,
+        wz: 25,
+        heading: 0,
+        label: "Rajpath North"
+      }
+    }
+  };
+  var RoadNetworkGraphExtractor = class {
+    constructor(gridResolution = 128, worldBounds = { minX: -135, maxX: 135, minZ: -135, maxZ: 135 }) {
+      this.N = gridResolution;
+      this.bounds = worldBounds;
+      this.worldWidth = this.bounds.maxX - this.bounds.minX;
+      this.worldDepth = this.bounds.maxZ - this.bounds.minZ;
+      this.graph = {
+        nodes: [],
+        // List of { id, gx, gz, wx, wz, type: 'INTERSECTION' | 'DEAD_END' }
+        edges: []
+        // List of { id, from, to, length, type: 'highway' | 'street' }
+      };
+      this._nodeLookup = /* @__PURE__ */ new Map();
+    }
+    /**
+     * Scans a binary or classified road grid to extract structural graph connections.
+     * @param {Uint8Array} roadGrid - 1D Array where 1 (or TILE_TYPES.ROAD) = Road cell
+     * @returns {Object} { nodes: Array, edges: Array }
+     */
+    extractGraphFromVoxelGrid(roadGrid) {
+      this.graph.nodes = [];
+      this.graph.edges = [];
+      this._nodeLookup.clear();
+      const N = this.N;
+      let nodeCounter = 0;
+      for (let gz = 2; gz < N - 2; gz += 2) {
+        for (let gx = 2; gx < N - 2; gx += 2) {
+          const idx = gz * N + gx;
+          if (roadGrid[idx] !== 1 && roadGrid[idx] !== TILE_TYPES.ROAD) continue;
+          const neighbors = this._getNeighborIndices(gx, gz, roadGrid);
+          if (neighbors.length >= 3 || neighbors.length === 1) {
+            let hasAdjacentNode = false;
+            for (let dz = -3; dz <= 3; dz++) {
+              for (let dx = -3; dx <= 3; dx++) {
+                if (this._nodeLookup.has(`${gx + dx},${gz + dz}`)) {
+                  hasAdjacentNode = true;
+                  break;
+                }
+              }
+              if (hasAdjacentNode) break;
+            }
+            if (!hasAdjacentNode) {
+              const nodeId = `node_${nodeCounter++}`;
+              const worldCoords = this._gridToWorld(gx, gz);
+              const node = {
+                id: nodeId,
+                gx,
+                gz,
+                wx: worldCoords.x,
+                wz: worldCoords.z,
+                type: neighbors.length >= 3 ? "INTERSECTION" : "DEAD_END"
+              };
+              this.graph.nodes.push(node);
+              this._nodeLookup.set(`${gx},${gz}`, node);
+            }
+          }
+        }
+      }
+      this._traceIntersectsAndBuildEdges(roadGrid);
+      if (this.graph.nodes.length < 10) {
+        this._injectArterialBackbone();
+      }
+      return this.graph;
+    }
+    _getNeighborIndices(gx, gz, grid) {
+      const list = [];
+      const N = this.N;
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dz === 0) continue;
+          const nx = gx + dx;
+          const nz = gz + dz;
+          if (nx >= 0 && nx < N && nz >= 0 && nz < N) {
+            const val = grid[nz * N + nx];
+            if (val === 1 || val === TILE_TYPES.ROAD) {
+              list.push({ gx: nx, gz: nz });
+            }
+          }
+        }
+      }
+      return list;
+    }
+    _gridToWorld(gx, gz) {
+      return {
+        x: Math.round((this.bounds.minX + gx / this.N * this.worldWidth) * 100) / 100,
+        z: Math.round((this.bounds.minZ + gz / this.N * this.worldDepth) * 100) / 100
+      };
+    }
+    _traceIntersectsAndBuildEdges(grid) {
+      let edgeCounter = 0;
+      const nodes = this.graph.nodes;
+      const connectedPairs = /* @__PURE__ */ new Set();
+      const maxConnectionsPerNode = 3;
+      for (let i = 0; i < nodes.length; i++) {
+        const nodeA = nodes[i];
+        const candidates = [];
+        for (let j = 0; j < nodes.length; j++) {
+          if (i === j) continue;
+          const nodeB = nodes[j];
+          const dist = Math.hypot(nodeA.wx - nodeB.wx, nodeA.wz - nodeB.wz);
+          if (dist >= 10 && dist <= 55) {
+            candidates.push({ node: nodeB, dist });
+          }
+        }
+        candidates.sort((a, b) => a.dist - b.dist);
+        let connections = 0;
+        for (let c = 0; c < candidates.length && connections < maxConnectionsPerNode; c++) {
+          const nodeB = candidates[c].node;
+          const dist = candidates[c].dist;
+          const key = nodeA.id < nodeB.id ? `${nodeA.id}-${nodeB.id}` : `${nodeB.id}-${nodeA.id}`;
+          if (!connectedPairs.has(key)) {
+            connectedPairs.add(key);
+            connections++;
+            const isHighway = Math.abs(nodeA.wz - -30) < 12 && Math.abs(nodeB.wz - -30) < 12 || Math.abs(nodeA.wx - 42) < 10 && Math.abs(nodeB.wx - 42) < 10;
+            this.graph.edges.push({
+              id: `edge_${edgeCounter++}`,
+              from: nodeA.id,
+              to: nodeB.id,
+              length: Math.round(dist * 10) / 10,
+              type: isHighway ? "highway" : "street"
+            });
+          }
+        }
+      }
+    }
+    _injectArterialBackbone() {
+      const defaultNodes = [
+        { id: "node_chowk", gx: 64, gz: 64, wx: 0, wz: 0, type: "INTERSECTION" },
+        { id: "node_raj_n", gx: 64, gz: 76, wx: 0, wz: 25, type: "INTERSECTION" },
+        { id: "node_raj_gate", gx: 64, gz: 99, wx: 0, wz: 75, type: "INTERSECTION" },
+        { id: "node_east_cwk", gx: 84, gz: 64, wx: 42, wz: 0, type: "INTERSECTION" },
+        { id: "node_east_brg", gx: 84, gz: 50, wx: 42, wz: -30, type: "INTERSECTION" },
+        { id: "node_brg_mid", gx: 106, gz: 50, wx: 88, wz: -30, type: "INTERSECTION" },
+        { id: "node_brg_east", gx: 126, gz: 50, wx: 130, wz: -30, type: "DEAD_END" },
+        { id: "node_west_cwk", gx: 45, gz: 64, wx: -40, wz: 0, type: "INTERSECTION" },
+        { id: "node_west_amb", gx: 45, gz: 26, wx: -40, wz: -80, type: "INTERSECTION" },
+        { id: "node_col_gate", gx: 26, gz: 99, wx: -80, wz: 75, type: "INTERSECTION" }
+      ];
+      const defaultEdges = [
+        { id: "edge_0", from: "node_chowk", to: "node_raj_n", length: 25, type: "highway" },
+        { id: "edge_1", from: "node_raj_n", to: "node_raj_gate", length: 50, type: "highway" },
+        { id: "edge_2", from: "node_chowk", to: "node_east_cwk", length: 42, type: "street" },
+        { id: "edge_3", from: "node_east_cwk", to: "node_east_brg", length: 30, type: "highway" },
+        { id: "edge_4", from: "node_east_brg", to: "node_brg_mid", length: 46, type: "highway" },
+        { id: "edge_5", from: "node_brg_mid", to: "node_brg_east", length: 42, type: "highway" },
+        { id: "edge_6", from: "node_chowk", to: "node_west_cwk", length: 40, type: "street" },
+        { id: "edge_7", from: "node_west_cwk", to: "node_west_amb", length: 80, type: "street" },
+        { id: "edge_8", from: "node_raj_gate", to: "node_col_gate", length: 80, type: "street" }
+      ];
+      this.graph.nodes = defaultNodes;
+      this.graph.edges = defaultEdges;
+    }
+  };
+  var LegendRegistrationEngine = class {
+    constructor(scene = null, registry = PROCEDURAL_GRID_REGISTRY) {
+      this.scene = scene;
+      this.registryData = registry.registrationRegistry;
+      this.activeTriggers = [];
+      this.triggerMeshes = [];
+      if (this.scene) {
+        this.initExtrudedTriggers();
+      }
+    }
+    /**
+     * Mounts glowing Three.js trigger rings and beacon cylinders into the scene.
+     */
+    initExtrudedTriggers() {
+      if (!this.scene) return;
+      const data = this.registryData;
+      data.safehouses.forEach((sh) => {
+        this._createTriggerVisual(sh.wx, sh.wz, sh.active_mesh_glow || "#ffd600", sh.spawn_trigger_radius);
+        this.activeTriggers.push({
+          id: sh.id,
+          type: "SAFEHOUSE",
+          x: sh.wx,
+          z: sh.wz,
+          radius: sh.spawn_trigger_radius,
+          label: sh.ui_label,
+          district: sh.district,
+          onEnterPrompt: `SAFEHOUSE: ${sh.ui_label} [PRESS E TO ENTER]`
+        });
+      });
+      data.checkpoints.forEach((cp) => {
+        this._createTriggerVisual(cp.wx, cp.wz, cp.active_mesh_glow || "#ff0055", cp.spawn_trigger_radius);
+        this.activeTriggers.push({
+          id: cp.id,
+          type: "CHECKPOINT",
+          x: cp.wx,
+          z: cp.wz,
+          radius: cp.spawn_trigger_radius,
+          label: cp.ui_label,
+          district: cp.district,
+          onEnterPrompt: `CHECKPOINT: ${cp.ui_label} REACHED!`
+        });
+      });
+      data.savePoints.forEach((sp) => {
+        this._createTriggerVisual(sp.wx, sp.wz, sp.active_mesh_glow || "#00e5ff", sp.spawn_trigger_radius);
+        this.activeTriggers.push({
+          id: sp.id,
+          type: "SAVEPOINT",
+          x: sp.wx,
+          z: sp.wz,
+          radius: sp.spawn_trigger_radius,
+          label: sp.ui_label,
+          district: sp.district,
+          onEnterPrompt: `SAVE TERMINAL: ${sp.ui_label} [PRESS E TO SAVE GAME]`
+        });
+      });
+    }
+    _createTriggerVisual(x, z, hexColor, radius) {
+      const group = new Group();
+      group.position.set(x, 0.035, z);
+      const innerR = Math.max(0.6, radius * 0.45);
+      const outerR = radius * 0.65;
+      const ringGeo = new RingGeometry(innerR, outerR, 32);
+      const ringMat = new MeshBasicMaterial({
+        color: new Color(hexColor),
+        side: DoubleSide,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false
+      });
+      const ringMesh = new Mesh(ringGeo, ringMat);
+      ringMesh.rotation.x = Math.PI / 2;
+      group.add(ringMesh);
+      const coreGeo = new CircleGeometry(innerR * 0.8, 32);
+      const coreMat = new MeshBasicMaterial({
+        color: new Color(hexColor),
+        side: DoubleSide,
+        transparent: true,
+        opacity: 0.35,
+        depthWrite: false
+      });
+      const coreMesh = new Mesh(coreGeo, coreMat);
+      coreMesh.rotation.x = Math.PI / 2;
+      group.add(coreMesh);
+      const cylGeo = new CylinderGeometry(innerR * 0.5, outerR, 4.5, 16, 1, true);
+      const cylMat = new MeshBasicMaterial({
+        color: new Color(hexColor),
+        side: DoubleSide,
+        transparent: true,
+        opacity: 0.18,
+        depthWrite: false
+      });
+      const cylMesh = new Mesh(cylGeo, cylMat);
+      cylMesh.position.y = 2.25;
+      group.add(cylMesh);
+      this.scene.add(group);
+      this.triggerMeshes.push({
+        group,
+        ringMat,
+        coreMat,
+        cylMesh,
+        baseOpacity: 0.85
+      });
+    }
+    /**
+     * Animates pulsing trigger halos and rotating vertical beacon light cones.
+     * Call inside main game loop step(dt).
+     */
+    update(dt, elapsedTime) {
+      const pulse = 0.75 + Math.sin(elapsedTime * 4) * 0.25;
+      const spin = dt * 1.5;
+      for (let i = 0; i < this.triggerMeshes.length; i++) {
+        const tm = this.triggerMeshes[i];
+        tm.ringMat.opacity = tm.baseOpacity * pulse;
+        tm.cylMesh.rotation.y += spin;
+      }
+    }
+    /**
+     * Fast vector proximity check against registered game anchors.
+     * @param {number} playerX
+     * @param {number} playerZ
+     * @returns {Object|null}
+     */
+    checkTriggerProximity(playerX, playerZ) {
+      for (let i = 0; i < this.activeTriggers.length; i++) {
+        const tr = this.activeTriggers[i];
+        const dist = Math.hypot(playerX - tr.x, playerZ - tr.z);
+        if (dist <= tr.radius) {
+          return {
+            trigger: tr,
+            distance: dist,
+            prompt: tr.onEnterPrompt
+          };
+        }
+      }
+      return null;
+    }
+  };
+  var World3DProceduralGenerator = class {
+    /**
+     * @param {Object} options
+     * @param {THREE.Scene} options.scene - The main Three.js game scene
+     * @param {Object} [options.celConfig] - Cel-shading toon material parameters
+     * @param {Object} [options.worldTracer] - Instance of ProceduralWorldTracer
+     */
+    constructor(options = {}) {
+      this.scene = options.scene;
+      this.celConfig = options.celConfig || {};
+      this.worldTracer = options.worldTracer || null;
+      this.roadGroup = new Group();
+      this.roadGroup.name = "ProceduralRoadNetwork";
+      this.buildingsGroup = new Group();
+      this.buildingsGroup.name = "ProceduralUrbanGrids";
+      this.landmarksGroup = new Group();
+      this.landmarksGroup.name = "ProceduralLandmarks";
+      this.environmentGroup = new Group();
+      this.environmentGroup.name = "ProceduralEnvironment";
+      this.buildingColliders = [];
+      this.roadGraph = null;
+      this.graphExtractor = new RoadNetworkGraphExtractor(
+        this.worldTracer?.gridSize || 128,
+        this.worldTracer?.worldBounds || { minX: -135, maxX: 135, minZ: -135, maxZ: 135 }
+      );
+      this.legendEngine = new LegendRegistrationEngine(this.scene);
+    }
+    /**
+     * Master execution method generating the entire 3D procedural world layer.
+     * @returns {{ roadGroup, buildingsGroup, landmarksGroup, buildingColliders }}
+     */
+    generateWorld() {
+      console.log("[World3DProceduralGenerator] Commencing S2 3D Procedural World Generation...");
+      const roadGrid = this.worldTracer?.tileGrid;
+      if (roadGrid) {
+        this.roadGraph = this.graphExtractor.extractGraphFromVoxelGrid(roadGrid);
+      } else {
+        this.graphExtractor._injectArterialBackbone();
+        this.roadGraph = this.graphExtractor.graph;
+      }
+      this.generateRoadNetwork(this.roadGraph);
+      const plots = this.worldTracer?.getBuildingPlots?.() || [];
+      this.generateUrbanGrids(plots);
+      this.generateLandmarkSilhouettes();
+      this.scatterEnvironmentalAssets();
+      this.scene.add(this.roadGroup);
+      this.scene.add(this.buildingsGroup);
+      this.scene.add(this.landmarksGroup);
+      this.scene.add(this.environmentGroup);
+      console.log("[World3DProceduralGenerator] S2 3D Procedural World Generation Complete! Extruded colliders:", this.buildingColliders.length, "Road segments:", this.roadGroup.children.length);
+      return {
+        roadGroup: this.roadGroup,
+        buildingsGroup: this.buildingsGroup,
+        landmarksGroup: this.landmarksGroup,
+        buildingColliders: this.buildingColliders,
+        legendEngine: this.legendEngine,
+        roadGraph: this.roadGraph
+      };
+    }
+    // ============================================================================
+    // 3D ROAD LAYERING: HIGHWAYS VS STREETS
+    // ============================================================================
+    generateRoadNetwork(roadGraph) {
+      if (!roadGraph || !roadGraph.edges || !roadGraph.nodes) return;
+      const nodesMap = /* @__PURE__ */ new Map();
+      roadGraph.nodes.forEach((n) => nodesMap.set(n.id, n));
+      const highwayMat = new MeshToonMaterial({
+        color: 13408614,
+        // Golden amber highway ribbon
+        ...this.celConfig
+      });
+      const streetMat = new MeshToonMaterial({
+        color: 2369328,
+        // Charcoal dark street asphalt
+        ...this.celConfig
+      });
+      const curbMat = new MeshToonMaterial({
+        color: 7107965,
+        // Concrete curb line
+        ...this.celConfig
+      });
+      roadGraph.edges.forEach((edge) => {
+        const nodeA = nodesMap.get(edge.from);
+        const nodeB = nodesMap.get(edge.to);
+        if (!nodeA || !nodeB) return;
+        const start = new Vector3(nodeA.wx, 0.024, nodeA.wz);
+        const end = new Vector3(nodeB.wx, 0.024, nodeB.wz);
+        const length = start.distanceTo(end);
+        if (length < 2) return;
+        const isHighway = edge.type === "highway";
+        const roadWidth = isHighway ? 12 : 6;
+        const roadThickness = 0.06;
+        const roadGeo = new BoxGeometry(roadWidth, roadThickness, length);
+        const roadMesh = new Mesh(roadGeo, isHighway ? highwayMat : streetMat);
+        const midPoint = new Vector3().copy(start).add(end).multiplyScalar(0.5);
+        roadMesh.position.copy(midPoint);
+        roadMesh.lookAt(end);
+        roadMesh.receiveShadow = true;
+        this.roadGroup.add(roadMesh);
+        const curbWidth = 0.8;
+        const curbGeo = new BoxGeometry(curbWidth, 0.12, length);
+        for (const side of [-1, 1]) {
+          const curbMesh = new Mesh(curbGeo, curbMat);
+          const lateralOffset = (roadWidth * 0.5 + curbWidth * 0.5) * side;
+          const fwd = new Vector3().subVectors(end, start).normalize();
+          const sideVec = new Vector3(-fwd.z, 0, fwd.x);
+          curbMesh.position.copy(midPoint).addScaledVector(sideVec, lateralOffset);
+          curbMesh.position.y = 0.06;
+          curbMesh.lookAt(new Vector3().copy(curbMesh.position).add(fwd));
+          this.roadGroup.add(curbMesh);
+        }
+      });
+      roadGraph.nodes.forEach((node) => {
+        if (node.type === "INTERSECTION") {
+          const padRadius = 8;
+          const padGeo = new CylinderGeometry(padRadius, padRadius, 0.07, 24);
+          const padMesh = new Mesh(padGeo, streetMat);
+          padMesh.position.set(node.wx, 0.025, node.wz);
+          padMesh.receiveShadow = true;
+          this.roadGroup.add(padMesh);
+        }
+      });
+    }
+    // ============================================================================
+    // URBAN BUILDING GRID EXTRUSION
+    // ============================================================================
+    generateUrbanGrids(plots) {
+      if (!plots || plots.length === 0) return;
+      const materials = {
+        colonial_haveli: new MeshToonMaterial({ color: 9063995, ...this.celConfig }),
+        // Terracotta / Sandstone
+        heritage_court: new MeshToonMaterial({ color: 5918017, ...this.celConfig }),
+        // Weathered Heritage Stone
+        waterfront_modern: new MeshToonMaterial({ color: 4020864, ...this.celConfig }),
+        // Modern Slate Blue
+        modern_highrise: new MeshToonMaterial({ color: 2699841, ...this.celConfig })
+        // Dark Charcoal Glass
+      };
+      plots.forEach((p) => {
+        let height = p.height;
+        if (p.style === "modern_highrise") {
+          height = Math.max(32, p.height * 1.6);
+        } else if (p.style === "colonial_haveli") {
+          height = Math.min(16, Math.max(8, p.height * 0.65));
+        }
+        const geom = new BoxGeometry(p.width, height, p.depth);
+        const mat = materials[p.style] || materials.modern_highrise;
+        const mesh = new Mesh(geom, mat);
+        mesh.position.set(p.x, height * 0.5, p.z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        addComicOutline(mesh, 1.035, 24);
+        this.buildingsGroup.add(mesh);
+        const halfW = p.width * 0.5;
+        const halfD = p.depth * 0.5;
+        this.buildingColliders.push(
+          new Box3(
+            new Vector3(p.x - halfW, 0, p.z - halfD),
+            new Vector3(p.x + halfW, height, p.z + halfD)
+          )
+        );
+      });
+    }
+    // ============================================================================
+    // PROCEDURAL LANDMARK SILHOUETTES
+    // ============================================================================
+    generateLandmarkSilhouettes() {
+      this._buildStadiumLandmark(-85, -115);
+      this._buildIndustrialFactoryLandmark(75, 10);
+    }
+    _buildStadiumLandmark(x, z) {
+      const group = new Group();
+      group.position.set(x, 0, z);
+      const outerGeo = new CylinderGeometry(28, 32, 14, 32, 1, true);
+      const concreteMat = new MeshToonMaterial({ color: 4871528, side: DoubleSide, ...this.celConfig });
+      const outerMesh = new Mesh(outerGeo, concreteMat);
+      outerMesh.position.y = 7;
+      addComicOutline(outerMesh);
+      group.add(outerMesh);
+      const pitchGeo = new CylinderGeometry(18, 18, 0.2, 32);
+      const grassMat = new MeshToonMaterial({ color: 3114330, ...this.celConfig });
+      const pitchMesh = new Mesh(pitchGeo, grassMat);
+      pitchMesh.position.y = 0.1;
+      group.add(pitchMesh);
+      const floodlightGeo = new BoxGeometry(1.2, 24, 1.2);
+      const floodlightMat = new MeshToonMaterial({ color: 14065198, ...this.celConfig });
+      for (const [ox, oz] of [[-24, -24], [24, -24], [-24, 24], [24, 24]]) {
+        const tower = new Mesh(floodlightGeo, floodlightMat);
+        tower.position.set(ox, 12, oz);
+        addComicOutline(tower);
+        group.add(tower);
+      }
+      this.landmarksGroup.add(group);
+      this.buildingColliders.push(
+        new Box3(
+          new Vector3(x - 32, 0, z - 32),
+          new Vector3(x + 32, 14, z + 32)
+        )
+      );
+    }
+    _buildIndustrialFactoryLandmark(x, z) {
+      const group = new Group();
+      group.position.set(x, 0, z);
+      const shedGeo = new BoxGeometry(26, 11, 18);
+      const brickMat = new MeshToonMaterial({ color: 8074270, ...this.celConfig });
+      const shedMesh = new Mesh(shedGeo, brickMat);
+      shedMesh.position.y = 5.5;
+      addComicOutline(shedMesh);
+      group.add(shedMesh);
+      const stackGeo = new CylinderGeometry(1.4, 2.2, 28, 16);
+      const stackMat = new MeshToonMaterial({ color: 2963272, ...this.celConfig });
+      for (const sx of [-8, 0, 8]) {
+        const stack = new Mesh(stackGeo, stackMat);
+        stack.position.set(sx, 14, -12);
+        addComicOutline(stack);
+        group.add(stack);
+      }
+      this.landmarksGroup.add(group);
+      this.buildingColliders.push(
+        new Box3(
+          new Vector3(x - 14, 0, z - 16),
+          new Vector3(x + 14, 28, z + 10)
+        )
+      );
+    }
+    // ============================================================================
+    // ENVIRONMENTAL ASSET SCATTERING
+    // ============================================================================
+    scatterEnvironmentalAssets() {
+      const trunkGeo = new CylinderGeometry(0.25, 0.4, 3.2, 8);
+      const trunkMat = new MeshToonMaterial({ color: 4859920, ...this.celConfig });
+      const crownGeo = new ConeGeometry(2.4, 5.5, 8);
+      const crownMat = new MeshToonMaterial({ color: 2582345, ...this.celConfig });
+      for (let z = 25; z <= 115; z += 18) {
+        for (const x of [-16, 16]) {
+          const treeGroup = new Group();
+          treeGroup.position.set(x, 0, z);
+          const trunk = new Mesh(trunkGeo, trunkMat);
+          trunk.position.y = 1.6;
+          treeGroup.add(trunk);
+          const crown = new Mesh(crownGeo, crownMat);
+          crown.position.y = 4.8;
+          addComicOutline(crown);
+          treeGroup.add(crown);
+          this.environmentGroup.add(treeGroup);
+        }
+      }
+      const pylonGeo = new BoxGeometry(4.2, 6.5, 4.2);
+      const pylonMat = new MeshToonMaterial({ color: 4871528, ...this.celConfig });
+      for (let x = 60; x <= 120; x += 22) {
+        const pylon = new Mesh(pylonGeo, pylonMat);
+        pylon.position.set(x, 1.6, -30);
+        addComicOutline(pylon);
+        this.environmentGroup.add(pylon);
+      }
+    }
+    /**
+     * Evaluates proximity against legend trigger rings.
+     * Call inside game loop step(dt).
+     */
+    checkTriggerProximity(playerX, playerZ) {
+      return this.legendEngine.checkTriggerProximity(playerX, playerZ);
+    }
+    /**
+     * Animates glowing rings in the render loop.
+     */
+    update(dt, elapsedTime) {
+      this.legendEngine.update(dt, elapsedTime);
+    }
+  };
+
   // src/world/world_system.js
   var SHARED_INK_LINE_MAT = new LineBasicMaterial({
     color: 1182493,
@@ -25870,6 +27184,16 @@
       const urlSeed = urlParams ? parseInt(urlParams.get("seed"), 10) : NaN;
       const isCapture = urlParams && urlParams.get("capture") === "1";
       this.citySeed = Number.isFinite(urlSeed) && urlSeed > 0 ? urlSeed : isCapture ? 1986 : Math.floor(Math.random() * 9e5) + 1e5;
+      this.worldTracer = new ProceduralWorldTracer({
+        gridResolution: 128,
+        worldBounds: { minX: -135, maxX: 135, minZ: -135, maxZ: 135 },
+        imageSource: "/assets/images/gta_bharat_map.jpg"
+      });
+      this.worldGenerator = new World3DProceduralGenerator({
+        scene: this.scene,
+        celConfig: {},
+        worldTracer: this.worldTracer
+      });
       this.proceduralCityGroup = new Group();
       this.proceduralBlockFootprints = [];
       this.proceduralWindowMaterials = [];
@@ -26462,6 +27786,165 @@
         ctx.closePath();
         ctx.fill();
         ctx.restore();
+      }
+      const tex = new CanvasTexture(canvas);
+      tex.wrapS = RepeatWrapping;
+      tex.wrapT = RepeatWrapping;
+      tex.anisotropy = 4;
+      tex.colorSpace = SRGBColorSpace;
+      return tex;
+    }
+    _createHighwayTexture(lanes = 4) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#2f323a";
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 600; i++) {
+        const ax = i * 103 % 510;
+        const ay = i * 137 % 510;
+        ctx.fillStyle = i % 2 === 0 ? "rgba(25, 27, 32, 0.45)" : "rgba(100, 106, 118, 0.22)";
+        ctx.fillRect(ax, ay, 2, 2);
+      }
+      const laneCenters = [85, 185, 327, 427];
+      for (const lc of laneCenters) {
+        ctx.fillStyle = "rgba(20, 22, 28, 0.40)";
+        ctx.fillRect(lc - 28, 0, 18, 512);
+        ctx.fillRect(lc + 10, 0, 18, 512);
+      }
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(16, 0, 12, 512);
+      ctx.fillRect(484, 0, 12, 512);
+      ctx.fillStyle = "#242730";
+      ctx.fillRect(246, 0, 20, 512);
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillRect(248, 0, 6, 512);
+      ctx.fillRect(258, 0, 6, 512);
+      for (let y = 16; y < 512; y += 48) {
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(254, y, 4, 8);
+      }
+      for (let y = 20; y < 512; y += 96) {
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(135, y, 8, 52);
+        ctx.fillRect(369, y, 8, 52);
+      }
+      ctx.save();
+      ctx.fillStyle = "rgba(248, 250, 252, 0.85)";
+      ctx.font = '900 28px "Arial Black", Impact, sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText("100", 85, 220);
+      ctx.fillText("100", 427, 220);
+      ctx.fillRect(181, 380, 8, 54);
+      ctx.beginPath();
+      ctx.moveTo(185, 355);
+      ctx.lineTo(200, 385);
+      ctx.lineTo(170, 385);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(323, 380, 8, 54);
+      ctx.beginPath();
+      ctx.moveTo(327, 355);
+      ctx.lineTo(342, 385);
+      ctx.lineTo(312, 385);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      const tex = new CanvasTexture(canvas);
+      tex.wrapS = RepeatWrapping;
+      tex.wrapT = RepeatWrapping;
+      tex.anisotropy = 4;
+      tex.colorSpace = SRGBColorSpace;
+      return tex;
+    }
+    _createBoulevardTexture(lanes = 6) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#424652";
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 700; i++) {
+        const ax = i * 89 % 510;
+        const ay = i * 163 % 510;
+        ctx.fillStyle = i % 2 === 0 ? "rgba(30, 33, 40, 0.35)" : "rgba(120, 126, 138, 0.20)";
+        ctx.fillRect(ax, ay, 2, 2);
+      }
+      const laneCenters = [42, 128, 213, 299, 384, 470];
+      for (const lc of laneCenters) {
+        ctx.fillStyle = "rgba(25, 28, 35, 0.28)";
+        ctx.fillRect(lc - 20, 0, 14, 512);
+        ctx.fillRect(lc + 8, 0, 14, 512);
+      }
+      ctx.fillStyle = "#2b2e36";
+      ctx.fillRect(0, 0, 6, 512);
+      ctx.fillRect(506, 0, 6, 512);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(6, 0, 6, 512);
+      ctx.fillRect(500, 0, 6, 512);
+      ctx.fillStyle = "#262932";
+      ctx.fillRect(250, 0, 12, 512);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(251, 0, 4, 512);
+      ctx.fillRect(257, 0, 4, 512);
+      const dashX = [85, 170, 341, 427];
+      for (const dx of dashX) {
+        for (let y = 16; y < 512; y += 80) {
+          ctx.fillStyle = "#22252e";
+          ctx.fillRect(dx - 1, y - 1, 8, 46);
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillRect(dx, y, 6, 44);
+        }
+      }
+      ctx.save();
+      ctx.fillStyle = "rgba(254, 240, 138, 0.88)";
+      ctx.font = '900 26px "Arial Black", Impact, sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText("VIP", 42, 180);
+      ctx.fillText("LANE", 42, 215);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.fillText("BUS", 470, 360);
+      ctx.restore();
+      const tex = new CanvasTexture(canvas);
+      tex.wrapS = RepeatWrapping;
+      tex.wrapT = RepeatWrapping;
+      tex.anisotropy = 4;
+      tex.colorSpace = SRGBColorSpace;
+      return tex;
+    }
+    _createCobblestoneRoadTexture() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#3a322e";
+      ctx.fillRect(0, 0, 512, 512);
+      const stoneColors = ["#6d554b", "#7c6257", "#5a463e", "#886d5e", "#624d43", "#72584c"];
+      const rowH = 32;
+      const colW = 42;
+      for (let y = 0; y < 512; y += rowH) {
+        const rowIdx = Math.floor(y / rowH);
+        const xOffset = rowIdx % 2 * (colW * 0.5);
+        for (let x = -colW; x < 512 + colW; x += colW) {
+          const color = stoneColors[(rowIdx * 7 + Math.abs(Math.floor(x / colW))) % stoneColors.length];
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          const px2 = x + xOffset + 3;
+          const py2 = y + 3;
+          const pw = colW - 6;
+          const ph = rowH - 6;
+          if (ctx.roundRect) {
+            ctx.roundRect(px2, py2, pw, ph, 4);
+          } else {
+            ctx.rect(px2, py2, pw, ph);
+          }
+          ctx.fill();
+          ctx.fillStyle = "rgba(255, 235, 215, 0.14)";
+          ctx.fillRect(px2 + 1, py2 + 1, pw - 2, 2);
+          ctx.fillStyle = "rgba(20, 15, 12, 0.35)";
+          ctx.fillRect(px2 + 1, py2 + ph - 2, pw - 2, 2);
+        }
       }
       const tex = new CanvasTexture(canvas);
       tex.wrapS = RepeatWrapping;
@@ -32178,6 +33661,12 @@
       return "OCEAN BEACH";
     }
     isWaterAt(x, z) {
+      if (this.worldTracer && this.worldTracer.isReady && Math.abs(x) <= 135 && Math.abs(z) <= 135) {
+        if (x >= 42 && x <= 132 && Math.abs(z - -30) <= 8.5) {
+          return false;
+        }
+        return this.worldTracer.isWaterAt(x, z);
+      }
       if (Math.abs(x) > 180 || Math.abs(z) > 180) {
         if (Math.abs(z) <= 192 && (Math.abs(x - -120) <= 8.5 || Math.abs(x - -115) <= 8.5 || Math.abs(x) <= 8.5 || Math.abs(x - 40) <= 8.5 || Math.abs(x - 80) <= 8.5 || Math.abs(x - 120) <= 8.5)) {
           return false;
@@ -32253,6 +33742,18 @@
       }
       return true;
     }
+    checkLegendProximity(x, z) {
+      if (this.worldGenerator) {
+        return this.worldGenerator.checkTriggerProximity(x, z);
+      }
+      return null;
+    }
+    getGroundFriction(x, z) {
+      if (this.worldTracer && this.worldTracer.isReady && Math.abs(x) <= 135 && Math.abs(z) <= 135) {
+        return this.worldTracer.getGroundFriction(x, z);
+      }
+      return 1;
+    }
     getWaterHeight(x = 0, z = 0) {
       return -0.25 + Math.sin(this.elapsedTime * 1.8 + x * 0.08 + z * 0.06) * 0.04;
     }
@@ -32272,6 +33773,32 @@
       }
       if (this.isWaterAt(x, z)) {
         return -0.35;
+      }
+      if (x >= 42 && x <= 132 && Math.abs(z - -30) <= 8.5) {
+        return 3.22;
+      }
+      if (x >= 24 && x < 42 && Math.abs(z - -30) <= 8.5) {
+        const t = (x - 24) / 18;
+        const smoothT = t * t * (3 - 2 * t);
+        return MathUtils.lerp(0.02, 3.22, smoothT);
+      }
+      if (x >= -65 && x <= -40 && z >= -83 && z <= -72) {
+        const t = (-40 - x) / 25;
+        return MathUtils.lerp(0.02, 2.05, MathUtils.clamp(t, 0, 1));
+      }
+      if (x >= -110 && x <= -40 && z >= -110 && z <= -40) {
+        if (x >= -95 && x <= -55 && z >= -95 && z <= -55) {
+          return 2.05;
+        }
+        return 1.25;
+      }
+      if (x >= 45 && x <= 105 && z >= -115 && z <= -55) {
+        return 2.2;
+      }
+      if (x > 64 && x <= 135 && z >= -135 && z <= 30) {
+        if (x <= 67.5) return -0.05;
+        if (x <= 70.5) return -0.22;
+        return -0.38;
       }
       if (Math.abs(x) > 180 || Math.abs(z) > 180) {
         const { cx, cz } = this.getPlayerChunkCoords(x, z);
@@ -32659,7 +34186,281 @@
       this._buildColonialTerracottaDistrict(-125, -35, 20, 125);
       this._buildCentralChowkAndBazaar(0, 0);
       this._buildBharatStreetFurnitureAndTrees();
+      this._buildTracedProceduralBuildings();
+      if (this.worldGenerator) {
+        const procData = this.worldGenerator.generateWorld();
+        if (procData.buildingColliders) {
+          this.buildingColliders.push(...procData.buildingColliders);
+        }
+      }
     }
+    // ============================================================================
+    // PROCEDURAL ROAD & TERRAIN SYSTEM (San Andreas Unity Node & NavMesh Architecture)
+    // ============================================================================
+    _createExtrudedRoadSegment({
+      x = 0,
+      z = 0,
+      width = 14,
+      length = 100,
+      isEastWest = false,
+      y = 0.02,
+      textureType = "urban",
+      // 'highway' | 'boulevard' | 'urban' | 'cobblestone'
+      lanes = 4,
+      withSidewalks = true,
+      swWidth = 2.4,
+      withMedian = false,
+      medianWidth = 2.4,
+      medianHeight = 0.22
+    }) {
+      const group = new Group();
+      let roadTex;
+      if (textureType === "highway") {
+        roadTex = this._createHighwayTexture(lanes);
+      } else if (textureType === "boulevard") {
+        roadTex = this._createBoulevardTexture(lanes);
+      } else if (textureType === "cobblestone") {
+        roadTex = this._createCobblestoneRoadTexture();
+      } else {
+        roadTex = this._createRoadSegmentTexture(lanes);
+      }
+      roadTex.repeat.set(1, Math.max(1, Math.round(length / (textureType === "cobblestone" ? 8 : 18))));
+      const roadMat = new MeshToonMaterial({
+        map: roadTex,
+        gradientMap: this.toonGradientMap
+      });
+      const deckGeo = new PlaneGeometry(width, length);
+      deckGeo.rotateX(-Math.PI / 2);
+      if (isEastWest) deckGeo.rotateY(Math.PI / 2);
+      const deckMesh = new Mesh(deckGeo, roadMat);
+      deckMesh.position.set(x, y, z);
+      deckMesh.receiveShadow = true;
+      group.add(deckMesh);
+      if (withSidewalks) {
+        const swHeight = 0.14;
+        const swTex = this._createSidewalkTexture();
+        const curbMat = this._createToonMaterial(14212324);
+        if (!isEastWest) {
+          swTex.repeat.set(1, Math.max(1, Math.round(length / 4.5)));
+          const swMat = new MeshToonMaterial({
+            color: 16777215,
+            map: swTex,
+            gradientMap: this.toonGradientMap
+          });
+          const swL = new Mesh(new BoxGeometry(swWidth, swHeight, length), swMat);
+          swL.position.set(x - width / 2 - swWidth / 2, y + swHeight / 2 - 0.01, z);
+          addComicOutline(swL);
+          const swR = new Mesh(new BoxGeometry(swWidth, swHeight, length), swMat);
+          swR.position.set(x + width / 2 + swWidth / 2, y + swHeight / 2 - 0.01, z);
+          addComicOutline(swR);
+          const curbL = new Mesh(new BoxGeometry(0.3, 0.16, length), curbMat);
+          curbL.position.set(x - width / 2 - 0.15, y + 0.07, z);
+          const curbR = new Mesh(new BoxGeometry(0.3, 0.16, length), curbMat);
+          curbR.position.set(x + width / 2 + 0.15, y + 0.07, z);
+          group.add(swL, swR, curbL, curbR);
+        } else {
+          swTex.repeat.set(Math.max(1, Math.round(length / 4.5)), 1);
+          const swMat = new MeshToonMaterial({
+            color: 16777215,
+            map: swTex,
+            gradientMap: this.toonGradientMap
+          });
+          const swN = new Mesh(new BoxGeometry(length, swHeight, swWidth), swMat);
+          swN.position.set(x, y + swHeight / 2 - 0.01, z - width / 2 - swWidth / 2);
+          addComicOutline(swN);
+          const swS = new Mesh(new BoxGeometry(length, swHeight, swWidth), swMat);
+          swS.position.set(x, y + swHeight / 2 - 0.01, z + width / 2 + swWidth / 2);
+          addComicOutline(swS);
+          const curbN = new Mesh(new BoxGeometry(length, 0.16, 0.3), curbMat);
+          curbN.position.set(x, y + 0.07, z - width / 2 - 0.15);
+          const curbS = new Mesh(new BoxGeometry(length, 0.16, 0.3), curbMat);
+          curbS.position.set(x, y + 0.07, z + width / 2 + 0.15);
+          group.add(swN, swS, curbN, curbS);
+        }
+      }
+      if (withMedian && medianWidth > 0) {
+        const grassTex = this._createGrassTexture();
+        grassTex.repeat.set(1, Math.max(1, Math.round(length / 8)));
+        const medianLawnMat = new MeshToonMaterial({
+          color: 16777215,
+          map: grassTex,
+          gradientMap: this.toonGradientMap
+        });
+        const curbMat = this._createToonMaterial(14670028);
+        if (!isEastWest) {
+          const medianBed = new Mesh(
+            new BoxGeometry(medianWidth - 0.4, medianHeight, length),
+            medianLawnMat
+          );
+          medianBed.position.set(x, y + medianHeight * 0.5, z);
+          addComicOutline(medianBed);
+          const medCurbL = new Mesh(new BoxGeometry(0.22, medianHeight + 0.04, length), curbMat);
+          medCurbL.position.set(x - medianWidth * 0.5 + 0.11, y + medianHeight * 0.5, z);
+          const medCurbR = new Mesh(new BoxGeometry(0.22, medianHeight + 0.04, length), curbMat);
+          medCurbR.position.set(x + medianWidth * 0.5 - 0.11, y + medianHeight * 0.5, z);
+          group.add(medianBed, medCurbL, medCurbR);
+        } else {
+          const medianBed = new Mesh(
+            new BoxGeometry(length, medianHeight, medianWidth - 0.4),
+            medianLawnMat
+          );
+          medianBed.position.set(x, y + medianHeight * 0.5, z);
+          addComicOutline(medianBed);
+          const medCurbN = new Mesh(new BoxGeometry(length, medianHeight + 0.04, 0.22), curbMat);
+          medCurbN.position.set(x, y + medianHeight * 0.5, z - medianWidth * 0.5 + 0.11);
+          const medCurbS = new Mesh(new BoxGeometry(length, medianHeight + 0.04, 0.22), curbMat);
+          medCurbS.position.set(x, y + medianHeight * 0.5, z + medianWidth * 0.5 - 0.11);
+          group.add(medianBed, medCurbN, medCurbS);
+        }
+      }
+      return group;
+    }
+    _createElevatedRampSegment({
+      startX = 0,
+      startZ = 0,
+      startY = 0.02,
+      endX = 0,
+      endZ = 0,
+      endY = 3.2,
+      width = 16,
+      lanes = 4,
+      hasMedian = true
+    }) {
+      const rampGroup = new Group();
+      const dx = endX - startX;
+      const dz = endZ - startZ;
+      const dy = endY - startY;
+      const spanH = Math.hypot(dx, dz);
+      const spanTotal = Math.hypot(spanH, dy);
+      const midX = (startX + endX) * 0.5;
+      const midZ = (startZ + endZ) * 0.5;
+      const midY = (startY + endY) * 0.5;
+      const angleY = Math.atan2(dx, dz);
+      const anglePitch = Math.atan2(dy, spanH);
+      const deckMat = this._createToonMaterial(3684936);
+      const wallMat = this._createToonMaterial(13620704);
+      const barrierMat = this._createToonMaterial(16096779);
+      const pierMat = this._createToonMaterial(4674921);
+      const deckGeo = new BoxGeometry(width, 0.55, spanTotal);
+      const deckMesh = new Mesh(deckGeo, deckMat);
+      deckMesh.position.set(midX, midY, midZ);
+      deckMesh.rotation.set(-anglePitch, angleY, 0, "YXZ");
+      deckMesh.castShadow = true;
+      deckMesh.receiveShadow = true;
+      addComicOutline(deckMesh);
+      rampGroup.add(deckMesh);
+      const hwTex = this._createHighwayTexture(lanes);
+      hwTex.repeat.set(1, Math.max(1, Math.round(spanTotal / 16)));
+      const asphaltMat = new MeshToonMaterial({
+        map: hwTex,
+        gradientMap: this.toonGradientMap
+      });
+      const asphaltGeo = new PlaneGeometry(width - 1.2, spanTotal);
+      asphaltGeo.rotateX(-Math.PI / 2);
+      const asphaltMesh = new Mesh(asphaltGeo, asphaltMat);
+      asphaltMesh.position.set(midX, midY + 0.3, midZ);
+      asphaltMesh.rotation.set(-anglePitch, angleY, 0, "YXZ");
+      asphaltMesh.receiveShadow = true;
+      rampGroup.add(asphaltMesh);
+      const wallGeo = new BoxGeometry(width, midY - 0.2, spanTotal * 0.88);
+      const wallMesh = new Mesh(wallGeo, wallMat);
+      wallMesh.position.set(midX, (midY - 0.2) * 0.5, midZ);
+      wallMesh.rotation.y = angleY;
+      wallMesh.castShadow = true;
+      wallMesh.receiveShadow = true;
+      addComicOutline(wallMesh);
+      rampGroup.add(wallMesh);
+      const barGeo = new BoxGeometry(0.45, 0.85, spanTotal);
+      const barLeft = new Mesh(barGeo, barrierMat);
+      barLeft.position.set(0, 0.65, 0);
+      const barRight = new Mesh(barGeo, barrierMat);
+      barRight.position.set(0, 0.65, 0);
+      const barGroupL = new Group();
+      barGroupL.position.set(midX, midY, midZ);
+      barGroupL.rotation.set(-anglePitch, angleY, 0, "YXZ");
+      barLeft.position.x = -width * 0.5 + 0.35;
+      barGroupL.add(barLeft);
+      addComicOutline(barLeft);
+      const barGroupR = new Group();
+      barGroupR.position.set(midX, midY, midZ);
+      barGroupR.rotation.set(-anglePitch, angleY, 0, "YXZ");
+      barRight.position.x = width * 0.5 - 0.35;
+      barGroupR.add(barRight);
+      addComicOutline(barRight);
+      rampGroup.add(barGroupL, barGroupR);
+      if (spanTotal > 14) {
+        const pierHeight = endY - 0.4;
+        const pier = new Mesh(new CylinderGeometry(0.85, 1.1, pierHeight, 8), pierMat);
+        pier.position.set(endX - dx * 0.25, pierHeight * 0.5, endZ - dz * 0.25);
+        addComicOutline(pier);
+        rampGroup.add(pier);
+      }
+      return rampGroup;
+    }
+    _createRoundaboutJunction({
+      cx = 0,
+      cz = 0,
+      outerRadius = 24,
+      innerRadius = 14,
+      y = 0.024
+    }) {
+      const group = new Group();
+      const roadRingGeo = new RingGeometry(innerRadius, outerRadius, 48);
+      roadRingGeo.rotateX(-Math.PI / 2);
+      const ringMat = this._createToonMaterial(4080204);
+      const ringMesh = new Mesh(roadRingGeo, ringMat);
+      ringMesh.position.set(cx, y, cz);
+      ringMesh.receiveShadow = true;
+      group.add(ringMesh);
+      const midRadius = (innerRadius + outerRadius) * 0.5;
+      const dividerGeo = new RingGeometry(midRadius - 0.2, midRadius + 0.2, 48);
+      dividerGeo.rotateX(-Math.PI / 2);
+      const dividerMat = this._createToonMaterial(16317180);
+      const dividerMesh = new Mesh(dividerGeo, dividerMat);
+      dividerMesh.position.set(cx, y + 2e-3, cz);
+      group.add(dividerMesh);
+      const curbMat = this._createToonMaterial(14670028);
+      const outerCurb = new Mesh(
+        new CylinderGeometry(outerRadius + 0.3, outerRadius + 0.3, 0.16, 48, 1, true),
+        curbMat
+      );
+      outerCurb.position.set(cx, y + 0.08, cz);
+      addComicOutline(outerCurb);
+      group.add(outerCurb);
+      const innerCurb = new Mesh(
+        new CylinderGeometry(innerRadius, innerRadius + 0.4, 0.45, 48),
+        curbMat
+      );
+      innerCurb.position.set(cx, y + 0.22, cz);
+      addComicOutline(innerCurb);
+      group.add(innerCurb);
+      const crosswalkMat = this._createToonMaterial(16777215);
+      const armLength = outerRadius - innerRadius;
+      const armWidth = 4.2;
+      const crosswalkConfigs = [
+        { x: cx, z: cz - outerRadius - 2.5, rot: 0 },
+        { x: cx, z: cz + outerRadius + 2.5, rot: 0 },
+        { x: cx - outerRadius - 2.5, z: cz, rot: Math.PI * 0.5 },
+        { x: cx + outerRadius + 2.5, z: cz, rot: Math.PI * 0.5 }
+      ];
+      for (const cw of crosswalkConfigs) {
+        const cwBox = new Group();
+        cwBox.position.set(cw.x, y + 6e-3, cw.z);
+        cwBox.rotation.y = cw.rot;
+        for (let s = -armWidth * 0.5 + 0.4; s <= armWidth * 0.5 - 0.4; s += 0.85) {
+          const stripe = new Mesh(new PlaneGeometry(0.48, 3.2), crosswalkMat);
+          stripe.rotateX(-Math.PI / 2);
+          stripe.position.set(s, 0, 0);
+          stripe.receiveShadow = true;
+          cwBox.add(stripe);
+        }
+        group.add(cwBox);
+      }
+      return group;
+    }
+    // ============================================================================
+    // 1. DIORAMA TABLETOP BASE, CONTOURED TERRAIN, SUNKEN RIVERBED & AMBER HILL
+    // ============================================================================
     _buildDioramaTabletopBase() {
       const baseGroup = new Group();
       const grassTex = this._createGrassTexture();
@@ -32672,6 +34473,7 @@
       const seawallMat = this._createToonMaterial(14670032);
       const sandstoneGroundMat = this._createToonMaterial(11756098);
       const cobblestoneMat = this._createToonMaterial(3814978);
+      const waterMat = this._createToonMaterial(1096065);
       const slabGeo = new BoxGeometry(270, 2, 270);
       const slabMesh = new Mesh(slabGeo, stoneSlabMat);
       slabMesh.position.set(0, -1, 0);
@@ -32691,36 +34493,78 @@
       addComicOutline(wallWest);
       addComicOutline(wallEast);
       baseGroup.add(wallNorth, wallSouth, wallWest, wallEast);
-      for (let z = -130; z <= 15; z += 18) {
-        const ghatTier1 = new Mesh(new BoxGeometry(4, 0.4, 17.5), seawallMat);
-        ghatTier1.position.set(67.5, -0.15, z);
+      const riverBedMesh = new Mesh(new BoxGeometry(71, 0.8, 165), stoneSlabMat);
+      riverBedMesh.position.set(99.5, -0.75, -52.5);
+      riverBedMesh.receiveShadow = true;
+      addComicOutline(riverBedMesh);
+      baseGroup.add(riverBedMesh);
+      const riverWater = new Mesh(new PlaneGeometry(69, 163), waterMat);
+      riverWater.rotateX(-Math.PI / 2);
+      riverWater.position.set(99.5, -0.38, -52.5);
+      baseGroup.add(riverWater);
+      for (let z = -130; z <= 20; z += 16) {
+        const ghatTier1 = new Mesh(new BoxGeometry(3.6, 0.4, 15.5), seawallMat);
+        ghatTier1.position.set(65.8, -0.05, z);
         addComicOutline(ghatTier1);
-        const ghatTier2 = new Mesh(new BoxGeometry(3, 0.35, 17.5), seawallMat);
-        ghatTier2.position.set(69.5, -0.32, z);
+        const ghatTier2 = new Mesh(new BoxGeometry(3.6, 0.4, 15.5), seawallMat);
+        ghatTier2.position.set(68.8, -0.22, z);
         addComicOutline(ghatTier2);
-        baseGroup.add(ghatTier1, ghatTier2);
+        const ghatTier3 = new Mesh(new BoxGeometry(3.6, 0.4, 15.5), seawallMat);
+        ghatTier3.position.set(71.8, -0.4, z);
+        addComicOutline(ghatTier3);
+        baseGroup.add(ghatTier1, ghatTier2, ghatTier3);
       }
-      const jaipurGround = new Mesh(new BoxGeometry(82, 0.15, 82), sandstoneGroundMat);
-      jaipurGround.position.set(-75, 0.05, -75);
-      jaipurGround.receiveShadow = true;
-      addComicOutline(jaipurGround);
-      baseGroup.add(jaipurGround);
+      for (const pz2 of [-110, -70, -10, 15]) {
+        const post = new Mesh(new CylinderGeometry(0.35, 0.45, 1.2, 8), seawallMat);
+        post.position.set(64.2, 0.4, pz2);
+        addComicOutline(post);
+        baseGroup.add(post);
+      }
+      const amberTier1 = new Mesh(new BoxGeometry(96, 0.9, 96), sandstoneGroundMat);
+      amberTier1.position.set(-75, 0.45, -75);
+      amberTier1.receiveShadow = true;
+      addComicOutline(amberTier1);
+      const amberTier2 = new Mesh(new BoxGeometry(82, 0.9, 82), sandstoneGroundMat);
+      amberTier2.position.set(-75, 1.25, -75);
+      amberTier2.receiveShadow = true;
+      addComicOutline(amberTier2);
+      const amberTier3 = new Mesh(new BoxGeometry(68, 0.9, 68), sandstoneGroundMat);
+      amberTier3.position.set(-75, 2.05, -75);
+      amberTier3.receiveShadow = true;
+      addComicOutline(amberTier3);
+      baseGroup.add(amberTier1, amberTier2, amberTier3);
       const colonialGround = new Mesh(new BoxGeometry(88, 0.15, 102), cobblestoneMat);
       colonialGround.position.set(-80, 0.04, 72.5);
       colonialGround.receiveShadow = true;
       addComicOutline(colonialGround);
       baseGroup.add(colonialGround);
-      const lawnLeft = new Mesh(new BoxGeometry(14, 0.12, 105), lawnMat);
-      lawnLeft.position.set(-15, 0.04, 70);
+      const canalBedL = new Mesh(new BoxGeometry(4.2, 0.25, 90), seawallMat);
+      canalBedL.position.set(-13, -0.06, 70);
+      const canalWaterL = new Mesh(new PlaneGeometry(3.6, 89), waterMat);
+      canalWaterL.rotateX(-Math.PI / 2);
+      canalWaterL.position.set(-13, 0.02, 70);
+      const canalBedR = new Mesh(new BoxGeometry(4.2, 0.25, 90), seawallMat);
+      canalBedR.position.set(13, -0.06, 70);
+      const canalWaterR = new Mesh(new PlaneGeometry(3.6, 89), waterMat);
+      canalWaterR.rotateX(-Math.PI / 2);
+      canalWaterR.position.set(13, 0.02, 70);
+      addComicOutline(canalBedL);
+      addComicOutline(canalBedR);
+      baseGroup.add(canalBedL, canalWaterL, canalBedR, canalWaterR);
+      const lawnLeft = new Mesh(new BoxGeometry(10, 0.12, 105), lawnMat);
+      lawnLeft.position.set(-21, 0.04, 70);
       lawnLeft.receiveShadow = true;
       addComicOutline(lawnLeft);
-      const lawnRight = new Mesh(new BoxGeometry(14, 0.12, 105), lawnMat);
-      lawnRight.position.set(15, 0.04, 70);
+      const lawnRight = new Mesh(new BoxGeometry(10, 0.12, 105), lawnMat);
+      lawnRight.position.set(21, 0.04, 70);
       lawnRight.receiveShadow = true;
       addComicOutline(lawnRight);
       baseGroup.add(lawnLeft, lawnRight);
       this.scene.add(baseGroup);
     }
+    // ============================================================================
+    // 2. COMPLETE MULTI-TIER ROAD & HIGHWAY NETWORK (San Andreas Unity Hierarchy)
+    // ============================================================================
     _buildBharatRoadNetwork() {
       this.roadGroup = new Group();
       const roadTex4 = this._createRoadSegmentTexture(4);
@@ -32730,48 +34574,7 @@
         map: intersectionTex,
         gradientMap: this.toonGradientMap
       });
-      const addRoadStrip = (x, z, width, length, isEastWest = false, y = 0.02) => {
-        const tex = roadTex4.clone();
-        tex.needsUpdate = true;
-        tex.repeat.set(1, Math.max(1, Math.round(length / 18)));
-        const mat = new MeshToonMaterial({
-          map: tex,
-          gradientMap: this.toonGradientMap
-        });
-        const geo = new PlaneGeometry(width, length);
-        geo.rotateX(-Math.PI / 2);
-        if (isEastWest) geo.rotateY(Math.PI / 2);
-        const mesh = new Mesh(geo, mat);
-        mesh.position.set(x, y, z);
-        mesh.receiveShadow = true;
-        this.roadGroup.add(mesh);
-        const swWidth = 2.4;
-        const swHeight = 0.14;
-        const swTex = sidewalkBaseTex.clone();
-        swTex.needsUpdate = true;
-        if (!isEastWest) {
-          swTex.repeat.set(1, Math.max(1, Math.round(length / 4.5)));
-          const swMat = new MeshToonMaterial({ color: 16777215, map: swTex, gradientMap: this.toonGradientMap });
-          const swL = new Mesh(new BoxGeometry(swWidth, swHeight, length), swMat);
-          swL.position.set(x - width / 2 - swWidth / 2, y + swHeight / 2 - 0.01, z);
-          addComicOutline(swL);
-          const swR = new Mesh(new BoxGeometry(swWidth, swHeight, length), swMat);
-          swR.position.set(x + width / 2 + swWidth / 2, y + swHeight / 2 - 0.01, z);
-          addComicOutline(swR);
-          this.roadGroup.add(swL, swR);
-        } else {
-          swTex.repeat.set(Math.max(1, Math.round(length / 4.5)), 1);
-          const swMat = new MeshToonMaterial({ color: 16777215, map: swTex, gradientMap: this.toonGradientMap });
-          const swN = new Mesh(new BoxGeometry(length, swHeight, swWidth), swMat);
-          swN.position.set(x, y + swHeight / 2 - 0.01, z - width / 2 - swWidth / 2);
-          addComicOutline(swN);
-          const swS = new Mesh(new BoxGeometry(length, swHeight, swWidth), swMat);
-          swS.position.set(x, y + swHeight / 2 - 0.01, z + width / 2 + swWidth / 2);
-          addComicOutline(swS);
-          this.roadGroup.add(swN, swS);
-        }
-      };
-      const addIntersectionBox = (x, z, size = 14, y = 0.032) => {
+      const addIntersectionBox = (x, z, size = 16, y = 0.032) => {
         const geo = new PlaneGeometry(size, size);
         geo.rotateX(-Math.PI / 2);
         const mesh = new Mesh(geo, intersectionMat);
@@ -32779,14 +34582,202 @@
         mesh.receiveShadow = true;
         this.roadGroup.add(mesh);
       };
-      addRoadStrip(0, 0, 14, 250, false, 0.02);
-      addRoadStrip(42, 0, 14, 250, false, 0.02);
-      addRoadStrip(-40, 0, 14, 250, false, 0.02);
-      addRoadStrip(-80, 0, 12, 250, false, 0.02);
-      addRoadStrip(-25, 0, 14, 180, true, 0.025);
-      addRoadStrip(-35, 75, 14, 160, true, 0.025);
-      addRoadStrip(-18, -120, 12, 130, true, 0.025);
-      addIntersectionBox(0, 0, 18);
+      const rajpathNorth = this._createExtrudedRoadSegment({
+        x: 0,
+        z: -71.5,
+        width: 24,
+        length: 107,
+        isEastWest: false,
+        y: 0.024,
+        textureType: "boulevard",
+        lanes: 6,
+        withSidewalks: true,
+        swWidth: 2.8,
+        withMedian: true,
+        medianWidth: 2.4
+      });
+      this.roadGroup.add(rajpathNorth);
+      const rajpathSouth = this._createExtrudedRoadSegment({
+        x: 0,
+        z: 71.5,
+        width: 24,
+        length: 107,
+        isEastWest: false,
+        y: 0.024,
+        textureType: "boulevard",
+        lanes: 6,
+        withSidewalks: true,
+        swWidth: 2.8,
+        withMedian: true,
+        medianWidth: 2.4
+      });
+      this.roadGroup.add(rajpathSouth);
+      const chowkRoundabout = this._createRoundaboutJunction({
+        cx: 0,
+        cz: 0,
+        outerRadius: 22,
+        innerRadius: 13,
+        y: 0.028
+      });
+      this.roadGroup.add(chowkRoundabout);
+      const expresswayRamp = this._createElevatedRampSegment({
+        startX: 24,
+        startZ: -30,
+        startY: 0.02,
+        endX: 42,
+        endZ: -30,
+        endY: 3.2,
+        width: 16,
+        lanes: 4,
+        hasMedian: true
+      });
+      this.roadGroup.add(expresswayRamp);
+      const bridgeSpan = this._createExtrudedRoadSegment({
+        x: 87,
+        z: -30,
+        width: 16,
+        length: 90,
+        isEastWest: true,
+        y: 3.22,
+        textureType: "highway",
+        lanes: 4,
+        withSidewalks: false,
+        withMedian: true,
+        medianWidth: 1.2
+      });
+      this.roadGroup.add(bridgeSpan);
+      const gantryMat = this._createToonMaterial(1981066);
+      const gantryFrameMat = this._createToonMaterial(9741240);
+      const gantryX = 60;
+      const gantryY = 6.2;
+      const gantryBeam = new Mesh(new BoxGeometry(0.8, 0.8, 17), gantryFrameMat);
+      gantryBeam.position.set(gantryX, gantryY, -30);
+      const gantryPillarL = new Mesh(new CylinderGeometry(0.35, 0.35, 3.8, 8), gantryFrameMat);
+      gantryPillarL.position.set(gantryX, gantryY - 1.9, -38);
+      const gantryPillarR = new Mesh(new CylinderGeometry(0.35, 0.35, 3.8, 8), gantryFrameMat);
+      gantryPillarR.position.set(gantryX, gantryY - 1.9, -22);
+      const gantrySignEast = new Mesh(new BoxGeometry(0.12, 1.8, 6.5), gantryMat);
+      gantrySignEast.position.set(gantryX + 0.45, gantryY, -34);
+      const gantrySignWest = new Mesh(new BoxGeometry(0.12, 1.8, 6.5), gantryMat);
+      gantrySignWest.position.set(gantryX + 0.45, gantryY, -26);
+      addComicOutline(gantryBeam);
+      addComicOutline(gantryPillarL);
+      addComicOutline(gantryPillarR);
+      addComicOutline(gantrySignEast);
+      addComicOutline(gantrySignWest);
+      this.roadGroup.add(gantryBeam, gantryPillarL, gantryPillarR, gantrySignEast, gantrySignWest);
+      const riverfrontNorth = this._createExtrudedRoadSegment({
+        x: 42,
+        z: -77.5,
+        width: 14,
+        length: 95,
+        isEastWest: false,
+        y: 0.024,
+        textureType: "urban",
+        lanes: 4,
+        withSidewalks: true
+      });
+      const riverfrontSouth = this._createExtrudedRoadSegment({
+        x: 42,
+        z: 52.5,
+        width: 14,
+        length: 125,
+        isEastWest: false,
+        y: 0.024,
+        textureType: "urban",
+        lanes: 4,
+        withSidewalks: true
+      });
+      this.roadGroup.add(riverfrontNorth, riverfrontSouth);
+      const westCorridor = this._createExtrudedRoadSegment({
+        x: -40,
+        z: 0,
+        width: 14,
+        length: 250,
+        isEastWest: false,
+        y: 0.024,
+        textureType: "urban",
+        lanes: 4,
+        withSidewalks: true
+      });
+      this.roadGroup.add(westCorridor);
+      const fortStreet = this._createExtrudedRoadSegment({
+        x: -80,
+        z: 0,
+        width: 12,
+        length: 250,
+        isEastWest: false,
+        y: 0.024,
+        textureType: "cobblestone",
+        lanes: 2,
+        withSidewalks: true
+      });
+      this.roadGroup.add(fortStreet);
+      const crossWest = this._createExtrudedRoadSegment({
+        x: -68.5,
+        z: 0,
+        width: 14,
+        length: 93,
+        isEastWest: true,
+        y: 0.026,
+        textureType: "urban",
+        lanes: 4,
+        withSidewalks: true
+      });
+      const crossEast = this._createExtrudedRoadSegment({
+        x: 43.5,
+        z: 0,
+        width: 14,
+        length: 43,
+        isEastWest: true,
+        y: 0.026,
+        textureType: "urban",
+        lanes: 4,
+        withSidewalks: true
+      });
+      this.roadGroup.add(crossWest, crossEast);
+      const promenadeAvenue = this._createExtrudedRoadSegment({
+        x: -35,
+        z: 75,
+        width: 14,
+        length: 160,
+        isEastWest: true,
+        y: 0.026,
+        textureType: "urban",
+        lanes: 4,
+        withSidewalks: true
+      });
+      this.roadGroup.add(promenadeAvenue);
+      const northRingAvenue = this._createExtrudedRoadSegment({
+        x: -18,
+        z: -120,
+        width: 12,
+        length: 126,
+        isEastWest: true,
+        y: 0.026,
+        textureType: "urban",
+        lanes: 2,
+        withSidewalks: true
+      });
+      this.roadGroup.add(northRingAvenue);
+      const amberRamp = this._createElevatedRampSegment({
+        startX: -40,
+        startZ: -80,
+        startY: 0.02,
+        endX: -65,
+        endZ: -75,
+        endY: 2.05,
+        width: 10,
+        lanes: 2,
+        hasMedian: false
+      });
+      this.roadGroup.add(amberRamp);
+      const parapetMat = this._createToonMaterial(12207402);
+      const parapetWall = new Mesh(new BoxGeometry(26, 1.1, 0.45), parapetMat);
+      parapetWall.position.set(-52.5, 1.6, -82.5);
+      parapetWall.rotation.y = Math.atan2(-25, 5);
+      addComicOutline(parapetWall);
+      this.roadGroup.add(parapetWall);
       addIntersectionBox(0, 75, 18);
       addIntersectionBox(42, 0, 16);
       addIntersectionBox(42, -30, 16);
@@ -32795,6 +34786,10 @@
       addIntersectionBox(-40, 75, 16);
       addIntersectionBox(-80, 0, 16);
       addIntersectionBox(-80, 75, 18);
+      addIntersectionBox(42, -120, 16);
+      addIntersectionBox(0, -120, 18);
+      addIntersectionBox(-40, -120, 16);
+      addIntersectionBox(-80, -120, 16);
       this.scene.add(this.roadGroup);
     }
     // ============================================================================
@@ -33418,6 +35413,44 @@
     // ============================================================================
     // 10. STREETLIGHTS & BOULEVARD TREES
     // ============================================================================
+    _buildTracedProceduralBuildings() {
+      if (!this.worldTracer) return;
+      const plots = this.worldTracer.getBuildingPlots();
+      if (!plots || plots.length === 0) return;
+      console.log("[GTA Bharat] Extruding", plots.length, "traced procedural 3D buildings from voxel grid...");
+      const group = new Group();
+      group.name = "TracedProceduralBuildings";
+      const mats = {
+        colonial_haveli: this._createToonMaterial(9063995),
+        // Terracotta / Sandstone
+        heritage_court: this._createToonMaterial(5918017),
+        // Weathered Heritage Stone
+        waterfront_modern: this._createToonMaterial(4020864),
+        // Modern Slate Blue
+        modern_highrise: this._createToonMaterial(2699841)
+        // Dark Charcoal Modern
+      };
+      for (let i = 0; i < plots.length; i++) {
+        const p = plots[i];
+        const mat = mats[p.style] || mats.modern_highrise;
+        const geom = new BoxGeometry(p.width, p.height, p.depth);
+        const mesh = new Mesh(geom, mat);
+        mesh.position.set(p.x, p.height * 0.5, p.z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        addComicOutline(mesh);
+        group.add(mesh);
+        const halfW = p.width * 0.5;
+        const halfD = p.depth * 0.5;
+        this.buildingColliders.push(
+          new Box3(
+            new Vector3(p.x - halfW, 0, p.z - halfD),
+            new Vector3(p.x + halfW, p.height, p.z + halfD)
+          )
+        );
+      }
+      this.scene.add(group);
+    }
     _buildBharatStreetFurnitureAndTrees() {
       for (let z = 22; z <= 118; z += 16) {
         for (const x of [-9.5, 9.5]) {
@@ -34257,7 +36290,6 @@
       const numTraffic = 22;
       for (let i = 0; i < numTraffic; i++) {
         const lane = roadLanes[i % roadLanes.length];
-        const type = TRAFFIC_ROSTER[i % TRAFFIC_ROSTER.length];
         const minC = lane.minCoord ?? -135;
         const maxC = lane.maxCoord ?? 135;
         const span = maxC - minC;
@@ -34265,6 +36297,7 @@
         const travelCoord = minC + frac * span;
         const x = lane.axis === "z" ? lane.coord : travelCoord;
         const z = lane.axis === "z" ? travelCoord : lane.coord;
+        const type = this._getDistrictVehicleType(x, z, Boolean(lane && lane.isHighway));
         if (Math.hypot(x - 80, z - -26) < 16) continue;
         if (this._isWaterAt(x, z)) continue;
         this.spawnVehicle(type, x, z, lane.rotationY, {
@@ -34294,21 +36327,72 @@
         return this.world.trafficLanes;
       }
       return [
-        { axis: "z", coord: -3.5, pairCoord: 3.5, minCoord: -120, maxCoord: 125, rotationY: 0 },
-        { axis: "z", coord: 3.5, pairCoord: -3.5, minCoord: -120, maxCoord: 125, rotationY: Math.PI },
-        { axis: "z", coord: 38.5, pairCoord: 45.5, minCoord: -120, maxCoord: 120, rotationY: 0 },
-        { axis: "z", coord: 45.5, pairCoord: 38.5, minCoord: -120, maxCoord: 120, rotationY: Math.PI },
-        { axis: "z", coord: -43.5, pairCoord: -36.5, minCoord: -120, maxCoord: 120, rotationY: 0 },
-        { axis: "z", coord: -36.5, pairCoord: -43.5, minCoord: -120, maxCoord: 120, rotationY: Math.PI },
-        { axis: "z", coord: -83.5, pairCoord: -76.5, minCoord: -120, maxCoord: 120, rotationY: 0 },
-        { axis: "z", coord: -76.5, pairCoord: -83.5, minCoord: -120, maxCoord: 120, rotationY: Math.PI },
-        { axis: "x", coord: 3.5, pairCoord: -3.5, minCoord: -115, maxCoord: 75, rotationY: Math.PI * 0.5 },
-        { axis: "x", coord: -3.5, pairCoord: 3.5, minCoord: -115, maxCoord: 75, rotationY: -Math.PI * 0.5 },
-        { axis: "x", coord: -26.5, pairCoord: -33.5, minCoord: 42, maxCoord: 130, rotationY: Math.PI * 0.5 },
-        { axis: "x", coord: -33.5, pairCoord: -26.5, minCoord: 42, maxCoord: 130, rotationY: -Math.PI * 0.5 },
-        { axis: "x", coord: 78.5, pairCoord: 71.5, minCoord: -115, maxCoord: 42, rotationY: Math.PI * 0.5 },
-        { axis: "x", coord: 71.5, pairCoord: 78.5, minCoord: -115, maxCoord: 42, rotationY: -Math.PI * 0.5 }
+        // --- 1. RAJPATH CEREMONIAL BOULEVARD (6 LANES) ---
+        // South Vista (z: 22..125)
+        { axis: "z", coord: -4, pairCoord: 4, minCoord: 22, maxCoord: 125, rotationY: 0, speedLimit: 26 },
+        { axis: "z", coord: -7.5, pairCoord: 7.5, minCoord: 22, maxCoord: 125, rotationY: 0, speedLimit: 26 },
+        { axis: "z", coord: -11, pairCoord: 11, minCoord: 22, maxCoord: 125, rotationY: 0, speedLimit: 26 },
+        { axis: "z", coord: 4, pairCoord: -4, minCoord: 22, maxCoord: 125, rotationY: Math.PI, speedLimit: 26 },
+        { axis: "z", coord: 7.5, pairCoord: -7.5, minCoord: 22, maxCoord: 125, rotationY: Math.PI, speedLimit: 26 },
+        { axis: "z", coord: 11, pairCoord: -11, minCoord: 22, maxCoord: 125, rotationY: Math.PI, speedLimit: 26 },
+        // North Vista (z: -125..-22)
+        { axis: "z", coord: -4, pairCoord: 4, minCoord: -125, maxCoord: -22, rotationY: 0, speedLimit: 26 },
+        { axis: "z", coord: -7.5, pairCoord: 7.5, minCoord: -125, maxCoord: -22, rotationY: 0, speedLimit: 26 },
+        { axis: "z", coord: 4, pairCoord: -4, minCoord: -125, maxCoord: -22, rotationY: Math.PI, speedLimit: 26 },
+        { axis: "z", coord: 7.5, pairCoord: -7.5, minCoord: -125, maxCoord: -22, rotationY: Math.PI, speedLimit: 26 },
+        // --- 2. CLASS 0: YAMUNA RIVER EXPRESSWAY & BRIDGE (ELEVATED 4 LANES, y = 3.22m, speed = 42.0) ---
+        // Eastbound
+        { axis: "x", coord: -27.5, pairCoord: -31.5, minCoord: 42, maxCoord: 132, rotationY: Math.PI * 0.5, speedLimit: 42, isHighway: true },
+        { axis: "x", coord: -29, pairCoord: -33, minCoord: 42, maxCoord: 132, rotationY: Math.PI * 0.5, speedLimit: 42, isHighway: true },
+        // Westbound
+        { axis: "x", coord: -31.5, pairCoord: -27.5, minCoord: 42, maxCoord: 132, rotationY: -Math.PI * 0.5, speedLimit: 42, isHighway: true },
+        { axis: "x", coord: -33, pairCoord: -29, minCoord: 42, maxCoord: 132, rotationY: -Math.PI * 0.5, speedLimit: 42, isHighway: true },
+        // --- 3. EAST RIVERFRONT AVENUE (4 LANES, x = 42) ---
+        { axis: "z", coord: 38.5, pairCoord: 45.5, minCoord: -125, maxCoord: 125, rotationY: 0, speedLimit: 22 },
+        { axis: "z", coord: 35.5, pairCoord: 48.5, minCoord: -125, maxCoord: 125, rotationY: 0, speedLimit: 22 },
+        { axis: "z", coord: 45.5, pairCoord: 38.5, minCoord: -125, maxCoord: 125, rotationY: Math.PI, speedLimit: 22 },
+        { axis: "z", coord: 48.5, pairCoord: 35.5, minCoord: -125, maxCoord: 125, rotationY: Math.PI, speedLimit: 22 },
+        // --- 4. INNER WEST CORRIDOR (4 LANES, x = -40) ---
+        { axis: "z", coord: -43.5, pairCoord: -36.5, minCoord: -125, maxCoord: 125, rotationY: 0, speedLimit: 22 },
+        { axis: "z", coord: -46.5, pairCoord: -33.5, minCoord: -125, maxCoord: 125, rotationY: 0, speedLimit: 22 },
+        { axis: "z", coord: -36.5, pairCoord: -43.5, minCoord: -125, maxCoord: 125, rotationY: Math.PI, speedLimit: 22 },
+        { axis: "z", coord: -33.5, pairCoord: -46.5, minCoord: -125, maxCoord: 125, rotationY: Math.PI, speedLimit: 22 },
+        // --- 5. COLONIAL FORT STREET (2 LANES, x = -80) ---
+        { axis: "z", coord: -83, pairCoord: -77, minCoord: -125, maxCoord: 125, rotationY: 0, speedLimit: 18 },
+        { axis: "z", coord: -77, pairCoord: -83, minCoord: -125, maxCoord: 125, rotationY: Math.PI, speedLimit: 18 },
+        // --- 6. GRAND CENTRAL CROSS AVENUE (z = 0) ---
+        { axis: "x", coord: 3.5, pairCoord: -3.5, minCoord: -115, maxCoord: 65, rotationY: Math.PI * 0.5, speedLimit: 20 },
+        { axis: "x", coord: -3.5, pairCoord: 3.5, minCoord: -115, maxCoord: 65, rotationY: -Math.PI * 0.5, speedLimit: 20 },
+        // --- 7. INDIA GATE & CLOCK TOWER GRAND PROMENADE (z = 75) ---
+        { axis: "x", coord: 78.5, pairCoord: 71.5, minCoord: -115, maxCoord: 45, rotationY: Math.PI * 0.5, speedLimit: 20 },
+        { axis: "x", coord: 71.5, pairCoord: 78.5, minCoord: -115, maxCoord: 45, rotationY: -Math.PI * 0.5, speedLimit: 20 },
+        // --- 8. NORTH RING AVENUE (z = -120) ---
+        { axis: "x", coord: -117.5, pairCoord: -122.5, minCoord: -80, maxCoord: 45, rotationY: Math.PI * 0.5, speedLimit: 20 },
+        { axis: "x", coord: -122.5, pairCoord: -117.5, minCoord: -80, maxCoord: 45, rotationY: -Math.PI * 0.5, speedLimit: 20 }
       ];
+    }
+    _getDistrictVehicleType(x, z, isHighway = false) {
+      if (isHighway || Math.abs(z - -30) <= 10 && x >= 24) {
+        const highwayCars = ["cheetah", "infernus", "deluxo", "sabre_turbo"];
+        return highwayCars[Math.floor(Math.random() * highwayCars.length)];
+      }
+      if (Math.abs(x) <= 35 && Math.abs(z) <= 35) {
+        const bazaarVehicles = ["kaufman_cab", "pcj600", "mr_whoopee", "cuban_hermes"];
+        return bazaarVehicles[Math.floor(Math.random() * bazaarVehicles.length)];
+      }
+      if (Math.abs(x) <= 22 && z >= 20) {
+        const rajpathVehicles = ["vcpd_cruiser", "deluxo", "kaufman_cab", "cuban_hermes"];
+        return rajpathVehicles[Math.floor(Math.random() * rajpathVehicles.length)];
+      }
+      if (x < -35 && z < 0) {
+        const fortVehicles = ["cuban_hermes", "pcj600", "sabre_turbo"];
+        return fortVehicles[Math.floor(Math.random() * fortVehicles.length)];
+      }
+      if (x < -35 && z >= 0) {
+        const colonialVehicles = ["kaufman_cab", "cuban_hermes", "mr_whoopee"];
+        return colonialVehicles[Math.floor(Math.random() * colonialVehicles.length)];
+      }
+      return TRAFFIC_ROSTER[Math.floor(Math.random() * TRAFFIC_ROSTER.length)];
     }
     _getDynamicRoadLanesNear(px2, pz2) {
       const lanes = [];
@@ -35594,7 +37678,9 @@
             }
           }
         }
-        const gripRate = v.isAirborne ? 3.5 : isDrifting ? 5.2 : onBeachSand ? 10.5 : 16;
+        const groundFric = this.world?.getGroundFriction?.(v.x, v.z) ?? 1;
+        const baseGrip = isDrifting ? 5.2 : onBeachSand ? 10.5 : 16;
+        const gripRate = v.isAirborne ? 3.5 : baseGrip * groundFric;
         const targetVx = Math.sin(v.rotationY) * forwardSpeed;
         const targetVz = Math.cos(v.rotationY) * forwardSpeed;
         v.vx += (targetVx - v.vx) * Math.min(1, gripRate * dt);
@@ -46831,6 +48917,606 @@
     }
   };
 
+  // src/ui/gta_minimap_hud.js
+  var DEFAULT_MINIMAP_POIS = {
+    safehouses: [
+      { x: 42, z: -45, label: "Antilia Sky Penthouse" },
+      { x: -75, z: -75, label: "Jaipur Palace Suite" },
+      { x: -80, z: 75, label: "Colonial Heritage Haveli" }
+    ],
+    checkpoints: [
+      { x: 0, z: 75, label: "India Gate Checkpoint" },
+      { x: 88, z: -30, label: "Yamuna Expressway Toll" },
+      { x: 0, z: 0, label: "Central Chowk Checkpoint" },
+      { x: 0, z: -120, label: "North Gate Checkpoint" }
+    ],
+    savePoints: [
+      { x: 75, z: -85, label: "Taj Mahal River Walk" },
+      { x: 0, z: 50, label: "Secretariat Plaza" },
+      { x: -80, z: 30, label: "Old Mint Save Point" },
+      { x: -115, z: 75, label: "Customs House Pier" }
+    ]
+  };
+  var GTAMinimapHUD = class {
+    /**
+     * @param {Object} options
+     * @param {CanvasRenderingContext2D} [options.ctx] - Target 2D canvas context (#vc-comic-hud-canvas)
+     * @param {HTMLCanvasElement} [options.canvas] - Target HUD canvas DOM element
+     * @param {Object} [options.fullMapWindow] - Instance of FullMapWindow for fullscreen toggle
+     * @param {Object} [options.coords] - Optional coordinate converter reference (WorldMapCoordinates)
+     * @param {HTMLImageElement|string} [options.mapTexture] - Image instance or URL for world map
+     * @param {Object} [options.pois] - Object containing safehouses, checkpoints, savePoints
+     * @param {Object} [options.worldBounds] - World bounding box { minX: -135, maxX: 135, minZ: -135, maxZ: 135 }
+     * @param {number} [options.radius=95] - Minimap circular radius in CSS pixels
+     * @param {number} [options.offsetX=24] - Margin from left screen edge in CSS pixels
+     * @param {number} [options.offsetY=24] - Margin from bottom screen edge in CSS pixels
+     * @param {number} [options.zoomNear=1.45] - Zoom multiplier when stationary
+     * @param {number} [options.zoomFar=0.88] - Zoom multiplier at maximum speed
+     * @param {Function} [options.onToggleFullMap] - Optional callback fired when radar is clicked
+     */
+    constructor(options = {}) {
+      this.options = options;
+      this.canvas = options.canvas || (typeof document !== "undefined" ? document.getElementById("vc-comic-hud-canvas") : null);
+      this.ctx = options.ctx || (this.canvas ? this.canvas.getContext("2d") : null);
+      this.fullMapWindow = options.fullMapWindow || null;
+      this.coords = options.coords || options.coordinateConverter || null;
+      this.onToggleFullMap = options.onToggleFullMap || null;
+      this.radius = options.radius !== void 0 ? options.radius : 95;
+      this.diameter = this.radius * 2;
+      this.offsetX = options.offsetX !== void 0 ? options.offsetX : 24;
+      this.offsetY = options.offsetY !== void 0 ? options.offsetY : 24;
+      this.worldBounds = options.worldBounds || {
+        minX: -135,
+        maxX: 135,
+        minZ: -135,
+        maxZ: 135
+      };
+      this.worldWidth = this.worldBounds.maxX - this.worldBounds.minX;
+      this.worldDepth = this.worldBounds.maxZ - this.worldBounds.minZ;
+      this.pois = options.pois || DEFAULT_MINIMAP_POIS;
+      this.zoomNear = options.zoomNear !== void 0 ? options.zoomNear : 1.45;
+      this.zoomFar = options.zoomFar !== void 0 ? options.zoomFar : 0.88;
+      this.maxSpeedForZoom = options.maxSpeedForZoom || 35;
+      this.currentZoom = this.zoomNear;
+      this.playerX = 0;
+      this.playerZ = 0;
+      this.currentSpeed = 0;
+      this.playerHeading = 0;
+      this.cameraYaw = 0;
+      this.health = 100;
+      this.maxHealth = 100;
+      this.armor = 100;
+      this.maxArmor = 100;
+      this.activeWaypoint = null;
+      this._matrix = {
+        a: 1,
+        b: 0,
+        c: 0,
+        d: 1,
+        e: 0,
+        f: 0
+      };
+      this._screenPos = { cx: this.offsetX + this.radius, cy: this.offsetY + this.radius };
+      this._blipProj = { x: 0, y: 0, clamped: false, dist: 0, angle: 0 };
+      this._worldPos = { x: 0, z: 0 };
+      this.mapImage = null;
+      this._offscreenCanvas = null;
+      this._offscreenCtx = null;
+      this._isTextureReady = false;
+      this._initMapTexture(options.mapTexture);
+      this._bindClickEventListener();
+    }
+    // ============================================================================
+    // ASSET ISOLATION & OFFSCREEN CACHING
+    // ============================================================================
+    _initMapTexture(source) {
+      if (typeof Image === "undefined") return;
+      if (source instanceof Image) {
+        this.mapImage = source;
+        if (this.mapImage.complete && this.mapImage.naturalWidth > 0) {
+          this._buildOffscreenCache();
+        } else {
+          this.mapImage.addEventListener("load", () => this._buildOffscreenCache());
+        }
+      } else {
+        const img = new Image();
+        img.src = typeof source === "string" ? source : "/assets/images/gta_bharat_map.jpg";
+        img.onload = () => {
+          this.mapImage = img;
+          this._buildOffscreenCache();
+        };
+        img.onerror = () => {
+          this.mapImage = null;
+          this._isTextureReady = false;
+        };
+      }
+    }
+    _buildOffscreenCache() {
+      if (!this.mapImage || typeof document === "undefined") return;
+      const w = this.mapImage.naturalWidth || 1024;
+      const h = this.mapImage.naturalHeight || 571;
+      this._offscreenCanvas = document.createElement("canvas");
+      this._offscreenCanvas.width = w;
+      this._offscreenCanvas.height = h;
+      this._offscreenCtx = this._offscreenCanvas.getContext("2d");
+      if (this._offscreenCtx) {
+        this._offscreenCtx.drawImage(this.mapImage, 0, 0, w, h);
+        this._isTextureReady = true;
+      }
+    }
+    // ============================================================================
+    // ANALYTICAL AFFINE TRANSFORMATION MATRIX PIPELINE
+    // ============================================================================
+    /**
+     * Computes the analytical 2D affine transformation matrix:
+     *   a = zoom * cos(theta),  b = zoom * sin(theta)
+     *   c = -zoom * sin(theta), d = zoom * cos(theta)
+     *   e = cx - zoom * (px * cos(theta) - pz * sin(theta))
+     *   f = cy - zoom * (px * sin(theta) + pz * cos(theta))
+     * where theta = -cameraYaw.
+     *
+     * Maps world space [-135, 135] directly into circular radar pixel space.
+     */
+    _updateMatrix(cx, cy, customZoom = null) {
+      const theta = -this.cameraYaw;
+      const cos = Math.cos(theta);
+      const sin = Math.sin(theta);
+      const zoom = customZoom !== null ? customZoom : this.currentZoom;
+      const px2 = this.playerX;
+      const pz2 = this.playerZ;
+      const a = zoom * cos;
+      const b = zoom * sin;
+      const c = -zoom * sin;
+      const d = zoom * cos;
+      const e = cx - zoom * (px2 * cos - pz2 * sin);
+      const f = cy - zoom * (px2 * sin + pz2 * cos);
+      this._matrix.a = a;
+      this._matrix.b = b;
+      this._matrix.c = c;
+      this._matrix.d = d;
+      this._matrix.e = e;
+      this._matrix.f = f;
+    }
+    /**
+     * Forward projects world coordinate (wx, wz) to screen pixel coordinates.
+     * @param {number} wx - World X
+     * @param {number} wz - World Z
+     * @returns {{ x: number, y: number }}
+     */
+    worldToRadarScreen(wx, wz) {
+      const m = this._matrix;
+      return {
+        x: m.a * wx + m.c * wz + m.e,
+        y: m.b * wx + m.d * wz + m.f
+      };
+    }
+    /**
+     * Projects a screen pixel coordinate (sx, sy) back to world coordinates using inverse matrix.
+     * @param {number} sx - Screen pixel X
+     * @param {number} sy - Screen pixel Y
+     * @returns {{ x: number, z: number }}
+     */
+    radarScreenToWorld(sx, sy) {
+      const m = this._matrix;
+      const det = m.a * m.d - m.b * m.c;
+      if (Math.abs(det) < 1e-6) return { x: 0, z: 0 };
+      const invDet = 1 / det;
+      const dx = sx - m.e;
+      const dy = sy - m.f;
+      return {
+        x: (m.d * dx - m.c * dy) * invDet,
+        z: (-m.b * dx + m.a * dy) * invDet
+      };
+    }
+    // ============================================================================
+    // FULL SCREEN OVERLAY STATE TOGGLE
+    // ============================================================================
+    _bindClickEventListener() {
+      if (typeof window === "undefined") return;
+      this._clickHandler = (e) => {
+        if (!this.canvas) return;
+        const rect = this.canvas.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const clickY = e.clientY - rect.top;
+        const dx = clickX - this._screenPos.cx;
+        const dy = clickY - this._screenPos.cy;
+        const distSq = dx * dx + dy * dy;
+        if (distSq <= this.radius * this.radius) {
+          if (typeof e.preventDefault === "function") e.preventDefault();
+          if (typeof e.stopPropagation === "function") e.stopPropagation();
+          this.toggleFullMap();
+        }
+      };
+      if (this.canvas) {
+        this.canvas.addEventListener("click", this._clickHandler);
+      } else {
+        window.addEventListener("click", this._clickHandler);
+      }
+    }
+    /**
+     * Toggles the Full Tactical Map Window fullscreen state
+     */
+    toggleFullMap() {
+      const origin = {
+        originX: this._screenPos.cx,
+        originY: this._screenPos.cy,
+        radius: this.radius
+      };
+      if (this.fullMapWindow) {
+        if (typeof this.fullMapWindow.toggle === "function") {
+          this.fullMapWindow.toggle(origin);
+        } else if (typeof this.fullMapWindow.open === "function") {
+          if (this.fullMapWindow.isOpen) {
+            this.fullMapWindow.close?.();
+          } else {
+            this.fullMapWindow.open(origin);
+          }
+        }
+      }
+      if (typeof this.onToggleFullMap === "function") {
+        this.onToggleFullMap(origin);
+      }
+    }
+    // ============================================================================
+    // PUBLIC UPDATE HOOK
+    // ============================================================================
+    /**
+     * Primary interface executed directly inside main step(dt, renderFrame) loop.
+     *
+     * @param {number} playerX - World X coordinate of player
+     * @param {number} playerZ - World Z coordinate of player
+     * @param {number} currentVehicleSpeed - Speed in m/s (or velocity magnitude)
+     * @param {Object} [extraState] - Optional heading, cameraYaw, health, armor, waypoint, pois, autoRender
+     */
+    update(playerX, playerZ, currentVehicleSpeed = 0, extraState = {}) {
+      this.playerX = Number(playerX) || 0;
+      this.playerZ = Number(playerZ) || 0;
+      this.currentSpeed = Math.max(0, Number(currentVehicleSpeed) || 0);
+      if (typeof extraState.heading === "number") this.playerHeading = extraState.heading;
+      if (typeof extraState.cameraYaw === "number") this.cameraYaw = extraState.cameraYaw;
+      if (typeof extraState.health === "number") this.health = extraState.health;
+      if (typeof extraState.maxHealth === "number") this.maxHealth = extraState.maxHealth;
+      if (typeof extraState.armor === "number") this.armor = extraState.armor;
+      if (typeof extraState.maxArmor === "number") this.maxArmor = extraState.maxArmor;
+      if (extraState.waypoint !== void 0) this.activeWaypoint = extraState.waypoint;
+      if (extraState.pois) this.pois = extraState.pois;
+      const speedRatio = Math.min(1, this.currentSpeed / this.maxSpeedForZoom);
+      this.currentZoom = this.zoomNear - speedRatio * (this.zoomNear - this.zoomFar);
+      if (!this.ctx && this.canvas) {
+        this.ctx = this.canvas.getContext("2d");
+      }
+      const canvasH = this.canvas ? this.canvas.height : typeof window !== "undefined" ? window.innerHeight : 720;
+      const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+      const displayH = this.canvas?.clientHeight || canvasH / dpr || 720;
+      const cx = this.offsetX + this.radius;
+      const cy = displayH - this.offsetY - this.radius;
+      this._screenPos.cx = cx;
+      this._screenPos.cy = cy;
+      this._updateMatrix(cx, cy);
+      if (this.ctx && extraState.autoRender !== false) {
+        this.render();
+      }
+    }
+    // ============================================================================
+    // CIRCULAR RADAR MATH & RENDERING PIPELINE
+    // ============================================================================
+    /**
+     * Renders the complete circular minimap HUD:
+     * 1. Circular Viewport Masking
+     * 2. Analytical Affine Map Texture Transformation
+     * 3. Forward Projected & Edge-Clamped Blips (Upright in Screen Space)
+     * 4. Comic Outer Frame, Health/Armor Arcs & North Compass Pointer
+     * 5. Center Directional Player Arrow
+     *
+     * @param {CanvasRenderingContext2D} [targetCtx] - Optional context override
+     * @param {number} [customW] - Optional display width override
+     * @param {number} [customH] - Optional display height override
+     */
+    render(targetCtx = null, customW = null, customH = null) {
+      const ctx = targetCtx || this.ctx;
+      if (!ctx) return;
+      const displayW = customW || this.canvas?.clientWidth || (this.canvas ? this.canvas.width : 1280);
+      const displayH = customH || this.canvas?.clientHeight || (this.canvas ? this.canvas.height : 720);
+      const cx = this.offsetX + this.radius;
+      const cy = displayH - this.offsetY - this.radius;
+      this._screenPos.cx = cx;
+      this._screenPos.cy = cy;
+      this._updateMatrix(cx, cy);
+      const innerRadius = this.radius - 5;
+      const clampRadius = innerRadius - 12;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, innerRadius, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = "#103244";
+      ctx.fillRect(cx - this.radius, cy - this.radius, this.diameter, this.diameter);
+      ctx.save();
+      const m = this._matrix;
+      ctx.transform(m.a, m.b, m.c, m.d, m.e, m.f);
+      const textureSource = this._offscreenCanvas || this.mapImage;
+      if (this._isTextureReady && textureSource) {
+        ctx.drawImage(
+          textureSource,
+          this.worldBounds.minX,
+          this.worldBounds.minZ,
+          this.worldWidth,
+          this.worldDepth
+        );
+      } else {
+        ctx.fillStyle = "#22252c";
+        ctx.fillRect(this.worldBounds.minX, this.worldBounds.minZ, this.worldWidth, this.worldDepth);
+        ctx.fillStyle = "#0f485e";
+        ctx.fillRect(68, -135, 67, 155);
+        ctx.fillStyle = "#163820";
+        ctx.fillRect(-18, 15, 36, 110);
+      }
+      ctx.restore();
+      this._drawPoiBlips(ctx, cx, cy, clampRadius);
+      ctx.restore();
+      this._drawRadarFrame(ctx, cx, cy);
+      this._drawPlayerArrow(ctx, cx, cy);
+    }
+    // ============================================================================
+    // POI / BLIP CLAMPING CALCULATIONS
+    // ============================================================================
+    /**
+     * Projects a world coordinate (wx, wz) into circular radar space using the affine matrix.
+     * If the marker lies outside maxRadius, clamps it directly to the interior perimeter.
+     * Zero allocation: returns mutated this._blipProj.
+     *
+     * @param {number} wx - World X
+     * @param {number} wz - World Z
+     * @param {number} cx - Radar center X
+     * @param {number} cy - Radar center Y
+     * @param {number} maxRadius - Maximum radius before perimeter clamping
+     * @param {number} [customZoom] - Optional zoom override
+     * @returns {{ x: number, y: number, clamped: boolean, dist: number, angle: number }}
+     */
+    _projectAndClampBlip(wx, wz, cx, cy, maxRadius, customZoom = null) {
+      let screenX;
+      let screenY;
+      if (customZoom !== null && Math.abs(customZoom - this.currentZoom) > 1e-4) {
+        const theta = -this.cameraYaw;
+        const cos = Math.cos(theta);
+        const sin = Math.sin(theta);
+        const a = customZoom * cos;
+        const b = customZoom * sin;
+        const c = -customZoom * sin;
+        const d = customZoom * cos;
+        const e = cx - customZoom * (this.playerX * cos - this.playerZ * sin);
+        const f = cy - customZoom * (this.playerX * sin + this.playerZ * cos);
+        screenX = a * wx + c * wz + e;
+        screenY = b * wx + d * wz + f;
+      } else {
+        const m = this._matrix;
+        screenX = m.a * wx + m.c * wz + m.e;
+        screenY = m.b * wx + m.d * wz + m.f;
+      }
+      const dx = screenX - cx;
+      const dy = screenY - cy;
+      const dist = Math.hypot(dx, dy);
+      const clamped = dist > maxRadius;
+      if (clamped && dist > 1e-4) {
+        const scale = maxRadius / dist;
+        this._blipProj.x = cx + dx * scale;
+        this._blipProj.y = cy + dy * scale;
+      } else {
+        this._blipProj.x = screenX;
+        this._blipProj.y = screenY;
+      }
+      this._blipProj.clamped = clamped;
+      this._blipProj.dist = dist;
+      this._blipProj.angle = Math.atan2(dy, dx);
+      return this._blipProj;
+    }
+    _drawPoiBlips(ctx, cx, cy, clampRadius) {
+      const pois = this.pois || {};
+      const safehouses = pois.safehouses || [];
+      for (let i = 0; i < safehouses.length; i++) {
+        const sh = safehouses[i];
+        const p = this._projectAndClampBlip(sh.x, sh.z, cx, cy, clampRadius);
+        this._drawSafehouseBlip(ctx, p.x, p.y, p.clamped);
+      }
+      const checkpoints = pois.checkpoints || [];
+      for (let i = 0; i < checkpoints.length; i++) {
+        const cp = checkpoints[i];
+        const p = this._projectAndClampBlip(cp.x, cp.z, cx, cy, clampRadius);
+        this._drawCheckpointBlip(ctx, p.x, p.y, p.clamped);
+      }
+      const savePoints = pois.savePoints || [];
+      for (let i = 0; i < savePoints.length; i++) {
+        const sp = savePoints[i];
+        const p = this._projectAndClampBlip(sp.x, sp.z, cx, cy, clampRadius);
+        this._drawSavePointBlip(ctx, p.x, p.y, p.clamped);
+      }
+      if (this.activeWaypoint) {
+        const wp = this.activeWaypoint;
+        const p = this._projectAndClampBlip(wp.x, wp.z, cx, cy, clampRadius);
+        this._drawWaypointBlip(ctx, p.x, p.y, p.clamped);
+      }
+    }
+    _drawSafehouseBlip(ctx, x, y, clamped) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (clamped) {
+        ctx.shadowColor = "#ffd600";
+        ctx.shadowBlur = 7;
+      }
+      ctx.beginPath();
+      ctx.moveTo(0, -6.5);
+      ctx.lineTo(6.5, -1);
+      ctx.lineTo(5, -1);
+      ctx.lineTo(5, 5.5);
+      ctx.lineTo(-5, 5.5);
+      ctx.lineTo(-5, -1);
+      ctx.lineTo(-6.5, -1);
+      ctx.closePath();
+      ctx.fillStyle = "#ffd600";
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = "#05080c";
+      ctx.stroke();
+      ctx.restore();
+    }
+    _drawCheckpointBlip(ctx, x, y, clamped) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (clamped) {
+        ctx.shadowColor = "#ef4444";
+        ctx.shadowBlur = 7;
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#ef4444";
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = "#05080c";
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, 2, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.restore();
+    }
+    _drawSavePointBlip(ctx, x, y, clamped) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (clamped) {
+        ctx.shadowColor = "#3b82f6";
+        ctx.shadowBlur = 7;
+      }
+      ctx.beginPath();
+      ctx.moveTo(0, -6.5);
+      ctx.lineTo(6, 4.5);
+      ctx.lineTo(-6, 4.5);
+      ctx.closePath();
+      ctx.fillStyle = "#3b82f6";
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = "#05080c";
+      ctx.stroke();
+      ctx.restore();
+    }
+    _drawWaypointBlip(ctx, x, y, clamped) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.shadowColor = "#00e5ff";
+      ctx.shadowBlur = clamped ? 9 : 5;
+      ctx.beginPath();
+      ctx.moveTo(0, -7.5);
+      ctx.lineTo(6.5, 0);
+      ctx.lineTo(0, 7.5);
+      ctx.lineTo(-6.5, 0);
+      ctx.closePath();
+      ctx.fillStyle = "#00e5ff";
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = "#05080c";
+      ctx.stroke();
+      ctx.restore();
+    }
+    // ============================================================================
+    // OVERLAY RING FRAME & NORTH COMPASS POINTER
+    // ============================================================================
+    _drawRadarFrame(ctx, cx, cy) {
+      const r = this.radius;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 3, 0, Math.PI * 2);
+      ctx.lineWidth = 9;
+      ctx.strokeStyle = "#0c0e14";
+      ctx.stroke();
+      const healthRatio = Math.max(0, Math.min(1, this.health / Math.max(1, this.maxHealth)));
+      if (healthRatio > 0) {
+        const startAngle = Math.PI * 0.52;
+        const fullSpan = Math.PI * 0.96;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r - 3, startAngle, startAngle + fullSpan * healthRatio, false);
+        ctx.lineWidth = 5.5;
+        ctx.strokeStyle = healthRatio < 0.25 ? "#ff2a3c" : "#2ee866";
+        ctx.stroke();
+      }
+      const armorRatio = Math.max(0, Math.min(1, this.armor / Math.max(1, this.maxArmor)));
+      if (armorRatio > 0) {
+        const startAngle = Math.PI * 0.48;
+        const fullSpan = Math.PI * 0.96;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r - 3, startAngle, startAngle - fullSpan * armorRatio, true);
+        ctx.lineWidth = 5.5;
+        ctx.strokeStyle = "#29d8ff";
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 6.5, 0, Math.PI * 2);
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = "#000000";
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 0.5, 0, Math.PI * 2);
+      ctx.lineWidth = 2.8;
+      ctx.strokeStyle = "#000000";
+      ctx.stroke();
+      const northAngle = -Math.PI * 0.5 - this.cameraYaw;
+      const nx = cx + Math.cos(northAngle) * (r - 2);
+      const ny = cy + Math.sin(northAngle) * (r - 2);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(nx, ny, 10, 0, Math.PI * 2);
+      ctx.fillStyle = "#0d1017";
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+      ctx.font = '900 12px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText("N", nx, ny + 1);
+      ctx.restore();
+    }
+    // ============================================================================
+    // CENTER PLAYER BLIP
+    // ============================================================================
+    _drawPlayerArrow(ctx, cx, cy) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(this.playerHeading - this.cameraYaw);
+      ctx.beginPath();
+      ctx.moveTo(0, -11);
+      ctx.lineTo(8, 8.5);
+      ctx.lineTo(0, 4.5);
+      ctx.lineTo(-8, 8.5);
+      ctx.closePath();
+      ctx.fillStyle = "#ff2a85";
+      ctx.fill();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = "#05080c";
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -7.5);
+      ctx.lineTo(3.5, 4);
+      ctx.lineTo(0, 2);
+      ctx.lineTo(-3.5, 4);
+      ctx.closePath();
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.restore();
+    }
+    // ============================================================================
+    // CLEANUP & TEARDOWN
+    // ============================================================================
+    destroy() {
+      if (this._clickHandler && typeof window !== "undefined") {
+        if (this.canvas) {
+          this.canvas.removeEventListener("click", this._clickHandler);
+        } else {
+          window.removeEventListener("click", this._clickHandler);
+        }
+      }
+      this._offscreenCanvas = null;
+      this._offscreenCtx = null;
+    }
+  };
+
   // src/ui/hud_system.js
   var DEFAULT_CITY_BLOCKS = [
     // North-East: Taj Mahal Complex & Mughal Charbagh Gardens
@@ -46863,6 +49549,18 @@
       { x: 42, z: -45, label: "Antilia Sky Penthouse" },
       { x: -75, z: -75, label: "Jaipur Palace Suite" },
       { x: -80, z: 75, label: "Colonial Heritage Haveli" }
+    ],
+    checkpoints: [
+      { x: 0, z: 75, label: "India Gate Checkpoint" },
+      { x: 88, z: -30, label: "Yamuna Expressway Toll" },
+      { x: 0, z: 0, label: "Central Chowk Checkpoint" },
+      { x: 0, z: -120, label: "North Gate Checkpoint" }
+    ],
+    savePoints: [
+      { x: 75, z: -85, label: "Taj Mahal River Walk" },
+      { x: 0, z: 50, label: "Secretariat Plaza" },
+      { x: -80, z: 30, label: "Old Mint Save Point" },
+      { x: -115, z: 75, label: "Customs House Pier" }
     ],
     gasStations: [
       { x: 22, z: -15, label: "Central Chowk Fuel & Service" },
@@ -48001,8 +50699,39 @@
       });
       document.body.appendChild(this.hudCanvas);
       this.hudCtx = this.hudCanvas.getContext("2d");
+      this.mapImage = null;
+      this.gtaMinimapHUD = new GTAMinimapHUD({
+        canvas: this.hudCanvas,
+        ctx: this.hudCtx,
+        mapTexture: "/assets/images/gta_bharat_map.jpg",
+        radius: 95,
+        offsetX: 24,
+        offsetY: 24,
+        onToggleFullMap: (origin) => {
+          this.audio?.playSFX("ui_open", { volume: 0.5 });
+          if (typeof this.callbacks.onOpenFullMap === "function") {
+            this.callbacks.onOpenFullMap(origin);
+          }
+        }
+      });
+      this._loadMapImage();
       this._resizeHudCanvas();
       this._bindHudInteractionListeners();
+    }
+    _loadMapImage() {
+      if (typeof Image === "undefined") return;
+      const img = new Image();
+      img.src = "/assets/images/gta_bharat_map.jpg";
+      img.onload = () => {
+        this.mapImage = img;
+        if (this.gtaMinimapHUD) {
+          this.gtaMinimapHUD.mapImage = img;
+          this.gtaMinimapHUD._buildOffscreenCache();
+        }
+      };
+      img.onerror = () => {
+        this.mapImage = null;
+      };
     }
     _resizeHudCanvas() {
       if (!this.hudCanvas || typeof window === "undefined") return;
@@ -48962,6 +51691,37 @@
      *   flashing ACPD blips, and center White Triangular Player Arrow with bold black comic outline.
      */
     _drawBottomLeftRadarMinimap(ctx, W, H, gameState = {}) {
+      if (this.gtaMinimapHUD) {
+        this.gtaMinimapHUD.ctx = ctx;
+        this.gtaMinimapHUD.canvas = this.hudCanvas;
+        this.gtaMinimapHUD.update(
+          this.hudState.playerX,
+          this.hudState.playerZ,
+          this.hudState.vehicleSpeed || Math.hypot(this.hudState.playerVx || 0, this.hudState.playerVz || 0),
+          {
+            heading: this.hudState.playerHeading,
+            cameraYaw: this.hudState.cameraYaw,
+            health: this.hudState.health,
+            maxHealth: this.hudState.maxHealth,
+            armor: this.hudState.armor,
+            maxArmor: this.hudState.maxArmor,
+            pois: gameState.pois || this.world?.pois || DEFAULT_POIS,
+            waypoint: gameState.waypoint || this.activeWaypoint,
+            autoRender: false
+          }
+        );
+        this.gtaMinimapHUD.render(ctx, W, H);
+        this.hitRegions.minimap = {
+          cx: this.gtaMinimapHUD._screenPos.cx,
+          cy: this.gtaMinimapHUD._screenPos.cy,
+          radius: this.gtaMinimapHUD.radius,
+          x: this.gtaMinimapHUD._screenPos.cx - this.gtaMinimapHUD.radius,
+          y: this.gtaMinimapHUD._screenPos.cy - this.gtaMinimapHUD.radius,
+          w: this.gtaMinimapHUD.diameter,
+          h: this.gtaMinimapHUD.diameter
+        };
+        return;
+      }
       const hs = this.hudState;
       const size = 168;
       const radius = size * 0.5;
@@ -48984,16 +51744,24 @@
       ctx.rotate(-hs.cameraYaw);
       const px2 = hs.playerX;
       const pz2 = hs.playerZ;
-      ctx.fillStyle = "#22252c";
-      ctx.fillRect((-135 - px2) * worldToRadarScale, (-135 - pz2) * worldToRadarScale, 270 * worldToRadarScale, 270 * worldToRadarScale);
-      ctx.fillStyle = "#10465c";
-      ctx.fillRect((68 - px2) * worldToRadarScale, (-135 - pz2) * worldToRadarScale, 67 * worldToRadarScale, 155 * worldToRadarScale);
-      ctx.fillStyle = "#4a5460";
-      ctx.fillRect((64 - px2) * worldToRadarScale, (-135 - pz2) * worldToRadarScale, 4 * worldToRadarScale, 155 * worldToRadarScale);
-      ctx.fillStyle = "#342622";
-      ctx.fillRect((-125 - px2) * worldToRadarScale, (-125 - pz2) * worldToRadarScale, 80 * worldToRadarScale, 80 * worldToRadarScale);
-      ctx.fillStyle = "#183822";
-      ctx.fillRect((-16 - px2) * worldToRadarScale, (15 - pz2) * worldToRadarScale, 32 * worldToRadarScale, 110 * worldToRadarScale);
+      const slabX = (-135 - px2) * worldToRadarScale;
+      const slabZ = (-135 - pz2) * worldToRadarScale;
+      const slabW = 270 * worldToRadarScale;
+      const slabH = 270 * worldToRadarScale;
+      if (this.mapImage && this.mapImage.complete && this.mapImage.naturalWidth > 0) {
+        ctx.drawImage(this.mapImage, slabX, slabZ, slabW, slabH);
+      } else {
+        ctx.fillStyle = "#22252c";
+        ctx.fillRect(slabX, slabZ, slabW, slabH);
+        ctx.fillStyle = "#10465c";
+        ctx.fillRect((68 - px2) * worldToRadarScale, (-135 - pz2) * worldToRadarScale, 67 * worldToRadarScale, 155 * worldToRadarScale);
+        ctx.fillStyle = "#4a5460";
+        ctx.fillRect((64 - px2) * worldToRadarScale, (-135 - pz2) * worldToRadarScale, 4 * worldToRadarScale, 155 * worldToRadarScale);
+        ctx.fillStyle = "#342622";
+        ctx.fillRect((-125 - px2) * worldToRadarScale, (-125 - pz2) * worldToRadarScale, 80 * worldToRadarScale, 80 * worldToRadarScale);
+        ctx.fillStyle = "#183822";
+        ctx.fillRect((-16 - px2) * worldToRadarScale, (15 - pz2) * worldToRadarScale, 32 * worldToRadarScale, 110 * worldToRadarScale);
+      }
       const bridges = gameState.bridges || this.world?.bridges || DEFAULT_BRIDGES;
       ctx.fillStyle = "#323642";
       ctx.strokeStyle = "#000000";
@@ -49107,6 +51875,16 @@
       safehouses.forEach((sh) => {
         const pt = projectBlip(sh.x, sh.z);
         this._drawSafehouseRadarIcon(ctx, pt.x, pt.y);
+      });
+      const checkpoints = gameState.checkpoints || this.world?.checkpoints || DEFAULT_POIS.checkpoints || [];
+      checkpoints.forEach((cp) => {
+        const pt = projectBlip(cp.x, cp.z);
+        this._drawCheckpointRadarIcon(ctx, pt.x, pt.y);
+      });
+      const savePoints = gameState.savePoints || this.world?.savePoints || DEFAULT_POIS.savePoints || [];
+      savePoints.forEach((sp) => {
+        const pt = projectBlip(sp.x, sp.z);
+        this._drawSavePointRadarIcon(ctx, pt.x, pt.y);
       });
       const gasStations = gameState.gasStations || this.world?.gasStations || DEFAULT_POIS.gasStations;
       gasStations.forEach((gsPoi) => {
@@ -49264,16 +52042,24 @@
       ctx.translate(cx, cy);
       ctx.rotate(hs.playerHeading - hs.cameraYaw);
       ctx.beginPath();
-      ctx.moveTo(0, -10);
-      ctx.lineTo(7.5, 8);
+      ctx.moveTo(0, -11);
+      ctx.lineTo(8, 8.5);
       ctx.lineTo(0, 4.5);
-      ctx.lineTo(-7.5, 8);
+      ctx.lineTo(-8, 8.5);
+      ctx.closePath();
+      ctx.fillStyle = "#ff2a85";
+      ctx.fill();
+      ctx.lineWidth = 2.8;
+      ctx.strokeStyle = "#000000";
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -7.5);
+      ctx.lineTo(3.5, 4);
+      ctx.lineTo(0, 2);
+      ctx.lineTo(-3.5, 4);
       ctx.closePath();
       ctx.fillStyle = "#ffffff";
       ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "#000000";
-      ctx.stroke();
       ctx.restore();
       ctx.restore();
     }
@@ -49289,7 +52075,38 @@
       ctx.lineTo(-5, -1);
       ctx.lineTo(-7, -1);
       ctx.closePath();
-      ctx.fillStyle = "#2ee866";
+      ctx.fillStyle = "#ffd600";
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = "#000000";
+      ctx.stroke();
+      ctx.restore();
+    }
+    _drawCheckpointRadarIcon(ctx, x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#ef4444";
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = "#000000";
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, 2, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.restore();
+    }
+    _drawSavePointRadarIcon(ctx, x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.beginPath();
+      ctx.moveTo(0, -7);
+      ctx.lineTo(6, 4.5);
+      ctx.lineTo(-6, 4.5);
+      ctx.closePath();
+      ctx.fillStyle = "#3b82f6";
       ctx.fill();
       ctx.lineWidth = 2.2;
       ctx.strokeStyle = "#000000";
@@ -49875,62 +52692,78 @@
   };
 
   // src/ui/map_coords.js
-  var ROAD_NODES2 = [
-    // --- Central Vista & Rajpath Axis (x = 0) ---
-    { id: "cv_n120", x: 0, z: -120, label: "North Gate" },
-    { id: "cv_n80", x: 0, z: -80, label: "North Vista" },
-    { id: "cv_n40", x: 0, z: -40, label: "Bazaar Approach" },
-    { id: "cv_chowk", x: 0, z: 0, label: "Central Chowk" },
-    { id: "cv_p25", x: 0, z: 25, label: "Rajpath North" },
-    { id: "cv_p50", x: 0, z: 50, label: "Secretariat Plaza" },
-    { id: "cv_gate", x: 0, z: 75, label: "India Gate" },
-    { id: "cv_p100", x: 0, z: 100, label: "Memorial Boulevard" },
-    { id: "cv_p125", x: 0, z: 125, label: "South Vista Gate" },
-    // --- East Riverfront Avenue (x = 42) ---
-    { id: "ea_n120", x: 42, z: -120, label: "Riverfront North" },
-    { id: "ea_taj", x: 42, z: -85, label: "Taj West Cross" },
-    { id: "ea_antilia", x: 42, z: -45, label: "Antilia Tower" },
-    { id: "ea_bridge", x: 42, z: -30, label: "Expressway Interchange" },
-    { id: "ea_chowk", x: 42, z: 0, label: "East Chowk Link" },
-    { id: "ea_p45", x: 42, z: 45, label: "South Block Wing" },
-    { id: "ea_p75", x: 42, z: 75, label: "East Vista Cross" },
-    { id: "ea_p120", x: 42, z: 120, label: "Riverfront South" },
+  var ROAD_NODES = [
+    // --- Central Vista & Rajpath Axis (x = 0, y = 0.024) ---
+    { id: "cv_n120", x: 0, y: 0.024, z: -120, label: "North Gate" },
+    { id: "cv_n80", x: 0, y: 0.024, z: -80, label: "North Vista" },
+    { id: "cv_n40", x: 0, y: 0.024, z: -40, label: "Bazaar Approach" },
+    { id: "cv_chowk", x: 0, y: 0.028, z: 0, label: "Central Chowk Plaza" },
+    { id: "chowk_n", x: 0, y: 0.028, z: -18, label: "Chowk North Ring" },
+    { id: "chowk_s", x: 0, y: 0.028, z: 18, label: "Chowk South Ring" },
+    { id: "chowk_w", x: -18, y: 0.028, z: 0, label: "Chowk West Ring" },
+    { id: "chowk_e", x: 18, y: 0.028, z: 0, label: "Chowk East Ring" },
+    { id: "cv_p25", x: 0, y: 0.024, z: 25, label: "Rajpath North" },
+    { id: "cv_p50", x: 0, y: 0.024, z: 50, label: "Secretariat Plaza" },
+    { id: "cv_gate", x: 0, y: 0.024, z: 75, label: "India Gate" },
+    { id: "cv_p100", x: 0, y: 0.024, z: 100, label: "Memorial Boulevard" },
+    { id: "cv_p125", x: 0, y: 0.024, z: 125, label: "South Vista Gate" },
+    // --- East Riverfront Avenue (x = 42) & Yamuna Expressway Flyover ---
+    { id: "ea_n120", x: 42, y: 0.024, z: -120, label: "Riverfront North" },
+    { id: "ea_taj", x: 42, y: 0.024, z: -85, label: "Taj West Cross" },
+    { id: "ea_antilia", x: 42, y: 0.024, z: -45, label: "Antilia Tower" },
+    { id: "ea_ramp", x: 24, y: 0.024, z: -30, label: "Expressway Approach Ramp" },
+    { id: "ea_bridge", x: 42, y: 3.22, z: -30, isHighway: true, label: "Expressway Interchange" },
+    { id: "ea_chowk", x: 42, y: 0.024, z: 0, label: "East Chowk Link" },
+    { id: "ea_p45", x: 42, y: 0.024, z: 45, label: "South Block Wing" },
+    { id: "ea_p75", x: 42, y: 0.024, z: 75, label: "East Vista Cross" },
+    { id: "ea_p120", x: 42, y: 0.024, z: 120, label: "Riverfront South" },
+    // --- Eastern River Expressway Suspension Bridge Deck (y = 3.22m, IsHighway = true) ---
+    { id: "br_mid", x: 88, y: 3.22, z: -30, isHighway: true, label: "River Bridge Pylon" },
+    { id: "br_east", x: 130, y: 3.22, z: -30, isHighway: true, label: "East Bridge Pier" },
     // --- Taj Mahal Complex & Riverbank Promenade (x = 75) ---
-    { id: "taj_north", x: 75, z: -120, label: "Yamuna Riverbank" },
-    { id: "taj_gate", x: 75, z: -85, label: "Taj Mahal Promenade" },
-    { id: "taj_gardens", x: 75, z: -55, label: "Charbagh Gardens" },
-    // --- Eastern River Expressway Suspension Bridge (z = -30) ---
-    { id: "br_mid", x: 88, z: -30, label: "River Bridge Pylon" },
-    { id: "br_east", x: 130, z: -30, label: "East Bridge Pier" },
+    { id: "taj_north", x: 75, y: 0.024, z: -120, label: "Yamuna Riverbank" },
+    { id: "taj_gate", x: 75, y: 2.2, z: -85, label: "Taj Mahal Promenade" },
+    { id: "taj_gardens", x: 75, y: 0.024, z: -55, label: "Charbagh Gardens" },
     // --- Inner West Corridor (x = -40) ---
-    { id: "wh_n120", x: -40, z: -120, label: "Royal Bypass North" },
-    { id: "wh_n80", x: -40, z: -80, label: "Palace Cross" },
-    { id: "wh_n45", x: -40, z: -45, label: "Royal Avenue" },
-    { id: "wh_chowk", x: -40, z: 0, label: "West Chowk Link" },
-    { id: "wh_p25", x: -40, z: 25, label: "Heritage North" },
-    { id: "wh_p50", x: -40, z: 50, label: "North Block Wing" },
-    { id: "wh_p75", x: -40, z: 75, label: "Heritage East" },
-    { id: "wh_p120", x: -40, z: 120, label: "Heritage South" },
+    { id: "wh_n120", x: -40, y: 0.024, z: -120, label: "Royal Bypass North" },
+    { id: "wh_n80", x: -40, y: 0.024, z: -80, label: "Palace Cross" },
+    { id: "wh_n45", x: -40, y: 0.024, z: -45, label: "Royal Avenue" },
+    { id: "wh_chowk", x: -40, y: 0.024, z: 0, label: "West Chowk Link" },
+    { id: "wh_p25", x: -40, y: 0.024, z: 25, label: "Heritage North" },
+    { id: "wh_p50", x: -40, y: 0.024, z: 50, label: "North Block Wing" },
+    { id: "wh_p75", x: -40, y: 0.024, z: 75, label: "Heritage East" },
+    { id: "wh_p120", x: -40, y: 0.024, z: 120, label: "Heritage South" },
+    // --- Amber Fort Serpentine Hill Ascent (y = 0.02 -> 2.05m) ---
+    { id: "amb_base", x: -40, y: 0.024, z: -80, label: "Amber Mountain Base" },
+    { id: "amb_gate", x: -65, y: 2.05, z: -75, label: "Amber Suraj Pol Gate" },
     // --- Colonial Heritage Quarter / Fort District (x = -80) ---
-    { id: "col_n120", x: -80, z: -120, label: "Amber Ridge North" },
-    { id: "col_jaipur", x: -80, z: -75, label: "Jaipur Palace Gate" },
-    { id: "col_n45", x: -80, z: -45, label: "Palace West" },
-    { id: "col_w0", x: -80, z: 0, label: "Fort West Link" },
-    { id: "col_p30", x: -80, z: 30, label: "Old Mint Street" },
-    { id: "col_clock", x: -80, z: 75, label: "Victoria Clock Tower" },
-    { id: "col_p115", x: -80, z: 115, label: "Colonial Docks" },
+    { id: "col_n120", x: -80, y: 0.024, z: -120, label: "Amber Ridge North" },
+    { id: "col_jaipur", x: -80, y: 2.05, z: -75, label: "Jaipur Palace Court" },
+    { id: "col_n45", x: -80, y: 0.024, z: -45, label: "Palace West" },
+    { id: "col_w0", x: -80, y: 0.024, z: 0, label: "Fort West Link" },
+    { id: "col_p30", x: -80, y: 0.024, z: 30, label: "Old Mint Street" },
+    { id: "col_clock", x: -80, y: 0.024, z: 75, label: "Victoria Clock Tower" },
+    { id: "col_p115", x: -80, y: 0.024, z: 115, label: "Colonial Docks" },
     // --- Outer Heritage Perimeter (x = -115) ---
-    { id: "cfw_n75", x: -115, z: -75, label: "Amber Bastion West" },
-    { id: "cfw_p30", x: -115, z: 30, label: "Fort Seawall North" },
-    { id: "cfw_clock", x: -115, z: 75, label: "Customs House" },
-    { id: "cfw_p115", x: -115, z: 115, label: "Fort Seawall South" }
+    { id: "cfw_n75", x: -115, y: 2.05, z: -75, label: "Amber Bastion West" },
+    { id: "cfw_p30", x: -115, y: 0.024, z: 30, label: "Fort Seawall North" },
+    { id: "cfw_clock", x: -115, y: 0.024, z: 75, label: "Customs House" },
+    { id: "cfw_p115", x: -115, y: 0.024, z: 115, label: "Fort Seawall South" }
   ];
-  var ROAD_EDGES2 = [
-    // Central Vista vertical axis
+  var ROAD_EDGES = [
+    // Central Vista vertical axis through Chowk Roundabout
     ["cv_n120", "cv_n80"],
     ["cv_n80", "cv_n40"],
-    ["cv_n40", "cv_chowk"],
-    ["cv_chowk", "cv_p25"],
+    ["cv_n40", "chowk_n"],
+    ["chowk_n", "chowk_w"],
+    ["chowk_w", "chowk_s"],
+    ["chowk_s", "chowk_e"],
+    ["chowk_e", "chowk_n"],
+    ["chowk_n", "cv_chowk"],
+    ["chowk_s", "cv_chowk"],
+    ["chowk_w", "cv_chowk"],
+    ["chowk_e", "cv_chowk"],
+    ["chowk_s", "cv_p25"],
     ["cv_p25", "cv_p50"],
     ["cv_p50", "cv_gate"],
     ["cv_gate", "cv_p100"],
@@ -49938,28 +52771,34 @@
     // East Riverfront Avenue vertical axis
     ["ea_n120", "ea_taj"],
     ["ea_taj", "ea_antilia"],
-    ["ea_antilia", "ea_bridge"],
-    ["ea_bridge", "ea_chowk"],
+    ["ea_antilia", "ea_ramp"],
+    ["ea_ramp", "ea_bridge"],
+    ["ea_antilia", "ea_chowk"],
     ["ea_chowk", "ea_p45"],
     ["ea_p45", "ea_p75"],
     ["ea_p75", "ea_p120"],
+    // Yamuna Expressway Elevated Bridge (IsHighway = true)
+    ["ea_bridge", "br_mid"],
+    ["br_mid", "br_east"],
     // Taj Mahal & Riverbank connections
     ["ea_n120", "taj_north"],
     ["ea_taj", "taj_gate"],
     ["taj_north", "taj_gate"],
     ["taj_gate", "taj_gardens"],
     ["taj_gardens", "ea_antilia"],
-    // River Expressway Bridge
-    ["ea_bridge", "br_mid"],
-    ["br_mid", "br_east"],
     // Inner West Corridor vertical axis
     ["wh_n120", "wh_n80"],
     ["wh_n80", "wh_n45"],
     ["wh_n45", "wh_chowk"],
+    ["wh_chowk", "chowk_w"],
     ["wh_chowk", "wh_p25"],
     ["wh_p25", "wh_p50"],
     ["wh_p50", "wh_p75"],
     ["wh_p75", "wh_p120"],
+    // Amber Fort Serpentine Hill Ascent
+    ["wh_n80", "amb_base"],
+    ["amb_base", "amb_gate"],
+    ["amb_gate", "col_jaipur"],
     // Colonial Fort Corridor vertical axis
     ["col_n120", "col_jaipur"],
     ["col_jaipur", "col_n45"],
@@ -49986,8 +52825,8 @@
     ["cv_n40", "ea_antilia"],
     // Central Chowk East-West Grand Cross (z = 0)
     ["col_w0", "wh_chowk"],
-    ["wh_chowk", "cv_chowk"],
-    ["cv_chowk", "ea_chowk"],
+    ["wh_chowk", "chowk_w"],
+    ["chowk_e", "ea_chowk"],
     // Secretariat & North/South Block Cross (z = 45 / 50)
     ["col_p30", "wh_p25"],
     ["cfw_p30", "col_p30"],
@@ -50005,23 +52844,25 @@
     ["cv_p125", "ea_p120"]
   ];
   var ADJACENCY = /* @__PURE__ */ new Map();
-  for (const n of ROAD_NODES2) {
+  for (const n of ROAD_NODES) {
     ADJACENCY.set(n.id, []);
   }
-  for (const [u, v] of ROAD_EDGES2) {
-    const nodeU = ROAD_NODES2.find((n) => n.id === u);
-    const nodeV = ROAD_NODES2.find((n) => n.id === v);
+  for (const [u, v] of ROAD_EDGES) {
+    const nodeU = ROAD_NODES.find((n) => n.id === u);
+    const nodeV = ROAD_NODES.find((n) => n.id === v);
     if (nodeU && nodeV) {
-      const dist = Math.hypot(nodeU.x - nodeV.x, nodeU.z - nodeV.z);
-      ADJACENCY.get(u).push({ id: v, dist });
-      ADJACENCY.get(v).push({ id: u, dist });
+      const dist = Math.hypot(nodeU.x - nodeV.x, (nodeU.y || 0.02) - (nodeV.y || 0.02), nodeU.z - nodeV.z);
+      const isHw = Boolean(nodeU.isHighway && nodeV.isHighway);
+      const cost = isHw ? dist * 0.55 : dist;
+      ADJACENCY.get(u).push({ id: v, dist, cost, isHighway: isHw });
+      ADJACENCY.get(v).push({ id: u, dist, cost, isHighway: isHw });
     }
   }
   function findNearestRoadNode(x, z) {
-    let closest = ROAD_NODES2[0];
+    let closest = ROAD_NODES[0];
     let minD = Infinity;
-    for (let i = 0; i < ROAD_NODES2.length; i++) {
-      const n = ROAD_NODES2[i];
+    for (let i = 0; i < ROAD_NODES.length; i++) {
+      const n = ROAD_NODES[i];
       const d = Math.hypot(n.x - x, n.z - z);
       if (d < minD) {
         minD = d;
@@ -50044,7 +52885,7 @@
     const cameFrom = /* @__PURE__ */ new Map();
     const gScore = /* @__PURE__ */ new Map();
     const fScore = /* @__PURE__ */ new Map();
-    for (const n of ROAD_NODES2) {
+    for (const n of ROAD_NODES) {
       gScore.set(n.id, Infinity);
       fScore.set(n.id, Infinity);
     }
@@ -50064,7 +52905,7 @@
         const path = [];
         let curr = currentId;
         while (curr) {
-          const node = ROAD_NODES2.find((n) => n.id === curr);
+          const node = ROAD_NODES.find((n) => n.id === curr);
           if (node) path.unshift({ x: node.x, z: node.z });
           curr = cameFrom.get(curr);
         }
@@ -50081,7 +52922,7 @@
         if (tentativeG < gScore.get(edge.id)) {
           cameFrom.set(edge.id, currentId);
           gScore.set(edge.id, tentativeG);
-          const neighborNode = ROAD_NODES2.find((n) => n.id === edge.id);
+          const neighborNode = ROAD_NODES.find((n) => n.id === edge.id);
           const h = Math.hypot(neighborNode.x - targetNode.x, neighborNode.z - targetNode.z);
           fScore.set(edge.id, tentativeG + h);
           openSet.add(edge.id);
@@ -50168,8 +53009,21 @@
       this.isMouseInside = false;
       this.animTime = 0;
       this.rafId = null;
+      this.mapImage = null;
+      this._loadMapImage();
       this._initDOM();
       this._bindEvents();
+    }
+    _loadMapImage() {
+      if (typeof Image === "undefined") return;
+      const img = new Image();
+      img.src = "/assets/images/gta_bharat_map.jpg";
+      img.onload = () => {
+        this.mapImage = img;
+      };
+      img.onerror = () => {
+        this.mapImage = null;
+      };
     }
     _initDOM() {
       if (typeof document === "undefined") return;
@@ -50389,6 +53243,58 @@
           border-color: #00e5ff;
           color: #fff;
         }
+        .vc-map-legend {
+          position: absolute;
+          right: 18px;
+          bottom: 120px;
+          background: rgba(8, 14, 22, 0.94);
+          border: 1px solid #1a2a3a;
+          border-left: 3px solid #ff2a85;
+          border-radius: 4px;
+          padding: 10px 14px;
+          backdrop-filter: blur(8px);
+          pointer-events: auto;
+          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          z-index: 10;
+        }
+        .vc-map-legend-title {
+          font: 900 9px 'Space Mono', monospace;
+          color: #ff2a85;
+          letter-spacing: .15em;
+          margin-bottom: 2px;
+          border-bottom: 1px solid rgba(255, 42, 133, 0.3);
+          padding-bottom: 3px;
+        }
+        .vc-legend-row {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          font: 700 8px 'Space Mono', monospace;
+          color: #e2e8f0;
+          letter-spacing: .08em;
+        }
+        .vc-legend-icon {
+          width: 14px;
+          height: 14px;
+          display: grid;
+          place-items: center;
+          font-size: 11px;
+        }
+        .vc-legend-player {
+          color: #ff2a85;
+        }
+        .vc-legend-safehouse {
+          color: #ffd600;
+        }
+        .vc-legend-checkpoint {
+          color: #ef4444;
+        }
+        .vc-legend-savepoint {
+          color: #3b82f6;
+        }
       `;
         document.head.appendChild(style);
       }
@@ -50402,11 +53308,14 @@
         <header class="vc-map-overlay-header">
           <div class="vc-map-header-left">
             <div>
-              <small>ARGON CITY STORIES // 1986</small>
-              <b>FULL ARCHIPELAGO MAP</b>
+              <small>GTA BHARAT // 2026</small>
+              <b>FULL LEVEL MAP</b>
             </div>
           </div>
           <div class="vc-map-header-center">
+            <button type="button" class="vc-map-btn" id="vc-map-fit-world-btn" title="Fit entire world (O)">
+              <span>\u26F6</span> FIT WORLD (O)
+            </button>
             <button type="button" class="vc-map-btn" id="vc-map-recenter-btn" title="Center on player (F)">
               <span>\u2299</span> RE-CENTER (F)
             </button>
@@ -50427,21 +53336,40 @@
           <button type="button" class="vc-map-zoom-btn" id="vc-map-zoom-out" title="Zoom Out (-)">\u2212</button>
         </div>
 
+        <div class="vc-map-legend">
+          <div class="vc-map-legend-title">MAP LEGEND</div>
+          <div class="vc-legend-row">
+            <span class="vc-legend-icon vc-legend-player">\u25B2</span>
+            <span>PLAYER</span>
+          </div>
+          <div class="vc-legend-row">
+            <span class="vc-legend-icon vc-legend-safehouse">\u2302</span>
+            <span>SAFE HOUSE</span>
+          </div>
+          <div class="vc-legend-row">
+            <span class="vc-legend-icon vc-legend-checkpoint">\u25CF</span>
+            <span>CHECKPOINT</span>
+          </div>
+          <div class="vc-legend-row">
+            <span class="vc-legend-icon vc-legend-savepoint">\u25B2</span>
+            <span>SAVE POINT</span>
+          </div>
+        </div>
+
         <footer class="vc-map-overlay-footer">
           <div class="vc-map-inspector">
             <div class="title" id="vc-map-insp-turf">GPS SATELLITE FIX</div>
             <div class="coords" id="vc-map-insp-coords">X: 84.0 | Z: 48.0</div>
             <div class="district" id="vc-map-insp-dist">OCEAN BEACH \xB7 TARGET: NO WAYPOINT</div>
-            <div class="hints">RIGHT-CLICK: SET WAYPOINT \xB7 DRAG: PAN \xB7 SCROLL: ZOOM</div>
+            <div class="hints">RIGHT-CLICK: SET WAYPOINT \xB7 DOUBLE-CLICK: TELEPORT \xB7 DRAG: PAN \xB7 SCROLL: ZOOM</div>
           </div>
 
           <div class="vc-map-filters">
             <button type="button" class="vc-map-filter-pill active" data-filter="all">ALL</button>
-            <button type="button" class="vc-map-filter-pill" data-filter="safehouses">SAFEHOUSES</button>
-            <button type="button" class="vc-map-filter-pill" data-filter="dealers">DEALERS</button>
-            <button type="button" class="vc-map-filter-pill" data-filter="gas">GAS / RE-SPRAY</button>
-            <button type="button" class="vc-map-filter-pill" data-filter="rampages">RAMPAGES</button>
-            <button type="button" class="vc-map-filter-pill" data-filter="tikis">TIKIS</button>
+            <button type="button" class="vc-map-filter-pill" data-filter="safehouses">SAFE HOUSES</button>
+            <button type="button" class="vc-map-filter-pill" data-filter="checkpoints">CHECKPOINTS</button>
+            <button type="button" class="vc-map-filter-pill" data-filter="savepoints">SAVE POINTS</button>
+            <button type="button" class="vc-map-filter-pill" data-filter="landmarks">LANDMARKS</button>
           </div>
         </footer>
       `;
@@ -50460,6 +53388,8 @@
       if (closeBtn) closeBtn.addEventListener("click", () => this.close());
       const recenterBtn = document.getElementById("vc-map-recenter-btn");
       if (recenterBtn) recenterBtn.addEventListener("click", () => this.focusOnPlayer());
+      const fitWorldBtn = document.getElementById("vc-map-fit-world-btn");
+      if (fitWorldBtn) fitWorldBtn.addEventListener("click", () => this.fitWholeMap());
       const teleportBtn = document.getElementById("vc-map-teleport-btn");
       if (teleportBtn) teleportBtn.addEventListener("click", () => this.teleportToWaypoint());
       const clearWpBtn = document.getElementById("vc-map-clear-wp-btn");
@@ -50483,6 +53413,10 @@
         this.canvas.addEventListener("mouseleave", () => {
           this.isMouseInside = false;
         });
+        this.canvas.addEventListener("dblclick", (e) => {
+          const worldPos = this.coords.canvasToWorld(e.clientX, e.clientY);
+          this.teleportToLocation(worldPos.x, worldPos.z);
+        });
         window.addEventListener("mousemove", (e) => this._handleMouseMove(e));
         window.addEventListener("mouseup", (e) => this._handleMouseUp(e));
         this.canvas.addEventListener("wheel", (e) => this._handleWheel(e), { passive: false });
@@ -50496,6 +53430,9 @@
         } else if (e.code === "KeyF") {
           e.preventDefault();
           this.focusOnPlayer();
+        } else if (e.code === "KeyO") {
+          e.preventDefault();
+          this.fitWholeMap();
         } else if (e.code === "KeyT") {
           e.preventDefault();
           this.teleportToWaypoint();
@@ -50529,7 +53466,7 @@
         this.modalEl.classList.add("vc-map-open");
       }
       this._resizeCanvas();
-      this.focusOnPlayer();
+      this.fitWholeMap();
       this._startLoop();
     }
     close() {
@@ -50548,8 +53485,26 @@
       if (this.isOpen) this.close();
       else this.open(origin);
     }
+    fitWholeMap() {
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const minDim = Math.min(W, H);
+      const targetSpan = 295;
+      const targetScale = minDim * 0.82 / targetSpan;
+      const targetZoom = targetScale / this.coords.baseScale;
+      this.coords.setZoom(targetZoom);
+      this.coords.setPan(0, 0);
+    }
     focusOnPlayer() {
+      this.coords.setZoom(1.35);
       this.coords.setPan(this.playerX, this.playerZ);
+    }
+    teleportToLocation(x, z) {
+      if (typeof this.callbacks.onTeleport === "function") {
+        this.callbacks.onTeleport(x, z);
+      }
+      this.setPlayerState(x, z, this.playerHeading);
+      this.callbacks.onPlaySFX?.("ui_click", { volume: 0.6 });
     }
     zoomAtCenter(factor) {
       const cx = window.innerWidth * 0.5;
@@ -50694,59 +53649,111 @@
     _drawLandmasses(ctx) {
       const slabTL = this.coords.worldToCanvas(-135, -135);
       const slabBR = this.coords.worldToCanvas(135, 135);
-      ctx.fillStyle = "#181b22";
-      ctx.fillRect(slabTL.x, slabTL.y, slabBR.x - slabTL.x, slabBR.y - slabTL.y);
-      ctx.strokeStyle = "#3e4654";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(slabTL.x, slabTL.y, slabBR.x - slabTL.x, slabBR.y - slabTL.y);
-      const riverTL = this.coords.worldToCanvas(68, -135);
-      const riverBR = this.coords.worldToCanvas(135, 20);
-      ctx.fillStyle = "#0f485e";
-      ctx.fillRect(riverTL.x, riverTL.y, riverBR.x - riverTL.x, riverBR.y - riverTL.y);
-      const ghatTL = this.coords.worldToCanvas(64, -135);
-      const ghatBR = this.coords.worldToCanvas(68, 20);
-      ctx.fillStyle = "#424a56";
-      ctx.fillRect(ghatTL.x, ghatTL.y, ghatBR.x - ghatTL.x, ghatBR.y - ghatTL.y);
-      const jfTL = this.coords.worldToCanvas(-125, -125);
-      const jfBR = this.coords.worldToCanvas(-45, -45);
-      ctx.fillStyle = "#3a241e";
-      ctx.fillRect(jfTL.x, jfTL.y, jfBR.x - jfTL.x, jfBR.y - jfTL.y);
-      ctx.strokeStyle = "#8a4e3b";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(jfTL.x, jfTL.y, jfBR.x - jfTL.x, jfBR.y - jfTL.y);
-      const tajTL = this.coords.worldToCanvas(48, -125);
-      const tajBR = this.coords.worldToCanvas(64, -45);
-      ctx.fillStyle = "#153c22";
-      ctx.fillRect(tajTL.x, tajTL.y, tajBR.x - tajTL.x, tajBR.y - tajTL.y);
-      const cvTL = this.coords.worldToCanvas(-18, 15);
-      const cvBR = this.coords.worldToCanvas(18, 125);
-      ctx.fillStyle = "#163820";
-      ctx.fillRect(cvTL.x, cvTL.y, cvBR.x - cvTL.x, cvBR.y - cvTL.y);
-      const can1TL = this.coords.worldToCanvas(-14, 25);
-      const can1BR = this.coords.worldToCanvas(-10, 115);
-      ctx.fillStyle = "#20788c";
-      ctx.fillRect(can1TL.x, can1TL.y, can1BR.x - can1TL.x, can1BR.y - can1TL.y);
-      const can2TL = this.coords.worldToCanvas(10, 25);
-      const can2BR = this.coords.worldToCanvas(14, 115);
-      ctx.fillRect(can2TL.x, can2TL.y, can2BR.x - can2TL.x, can2BR.y - can2TL.y);
-      const colTL = this.coords.worldToCanvas(-125, 20);
-      const colBR = this.coords.worldToCanvas(-35, 125);
-      ctx.fillStyle = "#25232a";
-      ctx.fillRect(colTL.x, colTL.y, colBR.x - colTL.x, colBR.y - colTL.y);
+      const slabW = slabBR.x - slabTL.x;
+      const slabH = slabBR.y - slabTL.y;
+      if (this.mapImage && this.mapImage.complete && this.mapImage.naturalWidth > 0) {
+        ctx.save();
+        ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 8;
+        ctx.drawImage(this.mapImage, slabTL.x, slabTL.y, slabW, slabH);
+        ctx.restore();
+        ctx.strokeStyle = "#00e5ff";
+        ctx.lineWidth = Math.max(1.5, 2.5 * this.coords.zoom);
+        ctx.strokeRect(slabTL.x, slabTL.y, slabW, slabH);
+      } else {
+        ctx.fillStyle = "#181b22";
+        ctx.fillRect(slabTL.x, slabTL.y, slabW, slabH);
+        ctx.strokeStyle = "#3e4654";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(slabTL.x, slabTL.y, slabW, slabH);
+        const riverTL = this.coords.worldToCanvas(68, -135);
+        const riverBR = this.coords.worldToCanvas(135, 20);
+        ctx.fillStyle = "#0f485e";
+        ctx.fillRect(riverTL.x, riverTL.y, riverBR.x - riverTL.x, riverBR.y - riverTL.y);
+        const ghatTL = this.coords.worldToCanvas(64, -135);
+        const ghatBR = this.coords.worldToCanvas(68, 20);
+        ctx.fillStyle = "#424a56";
+        ctx.fillRect(ghatTL.x, ghatTL.y, ghatBR.x - ghatTL.x, ghatBR.y - ghatTL.y);
+        const jfTL = this.coords.worldToCanvas(-125, -125);
+        const jfBR = this.coords.worldToCanvas(-45, -45);
+        ctx.fillStyle = "#3a241e";
+        ctx.fillRect(jfTL.x, jfTL.y, jfBR.x - jfTL.x, jfBR.y - jfTL.y);
+        ctx.strokeStyle = "#8a4e3b";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(jfTL.x, jfTL.y, jfBR.x - jfTL.x, jfBR.y - jfTL.y);
+        const tajTL = this.coords.worldToCanvas(48, -125);
+        const tajBR = this.coords.worldToCanvas(64, -45);
+        ctx.fillStyle = "#153c22";
+        ctx.fillRect(tajTL.x, tajTL.y, tajBR.x - tajTL.x, tajBR.y - tajTL.y);
+        const cvTL = this.coords.worldToCanvas(-18, 15);
+        const cvBR = this.coords.worldToCanvas(18, 125);
+        ctx.fillStyle = "#163820";
+        ctx.fillRect(cvTL.x, cvTL.y, cvBR.x - cvTL.x, cvBR.y - cvTL.y);
+        const can1TL = this.coords.worldToCanvas(-14, 25);
+        const can1BR = this.coords.worldToCanvas(-10, 115);
+        ctx.fillStyle = "#20788c";
+        ctx.fillRect(can1TL.x, can1TL.y, can1BR.x - can1TL.x, can1BR.y - can1TL.y);
+        const can2TL = this.coords.worldToCanvas(10, 25);
+        const can2BR = this.coords.worldToCanvas(14, 115);
+        ctx.fillRect(can2TL.x, can2TL.y, can2BR.x - can2TL.x, can2BR.y - can2TL.y);
+        const colTL = this.coords.worldToCanvas(-125, 20);
+        const colBR = this.coords.worldToCanvas(-35, 125);
+        ctx.fillStyle = "#25232a";
+        ctx.fillRect(colTL.x, colTL.y, colBR.x - colTL.x, colBR.y - colTL.y);
+      }
     }
     _drawRoadNetwork(ctx) {
       const scale = this.coords.baseScale * this.coords.zoom;
-      const roadWidth = Math.max(3, 7 * this.coords.zoom);
+      const baseWidth = Math.max(3, 7 * this.coords.zoom);
       ctx.save();
-      ctx.strokeStyle = "#2b3644";
-      ctx.lineWidth = roadWidth;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
+      ctx.strokeStyle = "#2b3644";
+      ctx.lineWidth = baseWidth;
       for (let i = 0; i < ROAD_EDGES.length; i++) {
         const [uId, vId] = ROAD_EDGES[i];
         const u = ROAD_NODES.find((n) => n.id === uId);
         const v = ROAD_NODES.find((n) => n.id === vId);
-        if (u && v) {
+        if (u && v && !(u.isHighway && v.isHighway)) {
+          const p1 = this.coords.worldToCanvas(u.x, u.z);
+          const p2 = this.coords.worldToCanvas(v.x, v.z);
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+      }
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = baseWidth * 1.35;
+      const p1Cv = this.coords.worldToCanvas(0, -125);
+      const p2Cv = this.coords.worldToCanvas(0, 125);
+      ctx.beginPath();
+      ctx.moveTo(p1Cv.x, p1Cv.y);
+      ctx.lineTo(p2Cv.x, p2Cv.y);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.45)";
+      ctx.lineWidth = baseWidth * 1.5;
+      for (let i = 0; i < ROAD_EDGES.length; i++) {
+        const [uId, vId] = ROAD_EDGES[i];
+        const u = ROAD_NODES.find((n) => n.id === uId);
+        const v = ROAD_NODES.find((n) => n.id === vId);
+        if (u && v && u.isHighway && v.isHighway) {
+          const p1 = this.coords.worldToCanvas(u.x, u.z);
+          const p2 = this.coords.worldToCanvas(v.x, v.z);
+          ctx.beginPath();
+          ctx.moveTo(p1.x + 2, p1.y + 2);
+          ctx.lineTo(p2.x + 2, p2.y + 2);
+          ctx.stroke();
+        }
+      }
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = baseWidth * 1.25;
+      for (let i = 0; i < ROAD_EDGES.length; i++) {
+        const [uId, vId] = ROAD_EDGES[i];
+        const u = ROAD_NODES.find((n) => n.id === uId);
+        const v = ROAD_NODES.find((n) => n.id === vId);
+        if (u && v && u.isHighway && v.isHighway) {
           const p1 = this.coords.worldToCanvas(u.x, u.z);
           const p2 = this.coords.worldToCanvas(v.x, v.z);
           ctx.beginPath();
@@ -50756,10 +53763,18 @@
         }
       }
       const chowkCenter = this.coords.worldToCanvas(0, 0);
+      ctx.strokeStyle = "#2b3644";
+      ctx.lineWidth = baseWidth * 1.2;
       ctx.beginPath();
-      ctx.arc(chowkCenter.x, chowkCenter.y, 16 * scale, 0, Math.PI * 2);
+      ctx.arc(chowkCenter.x, chowkCenter.y, 18 * scale, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.fillStyle = "#2d8a4e";
+      ctx.beginPath();
+      ctx.arc(chowkCenter.x, chowkCenter.y, 12 * scale, 0, Math.PI * 2);
+      ctx.fill();
       const clockCenter = this.coords.worldToCanvas(-80, 75);
+      ctx.strokeStyle = "#2b3644";
+      ctx.lineWidth = baseWidth;
       ctx.beginPath();
       ctx.arc(clockCenter.x, clockCenter.y, 12 * scale, 0, Math.PI * 2);
       ctx.stroke();
@@ -50860,30 +53875,44 @@
         { x: 88, z: -30, label: "Expressway Bridge", glyph: "\u{1F309}", color: "#42a5f5" },
         { x: 0, z: 0, label: "Central Chowk Bazaar", glyph: "\u{1F3AA}", color: "#ff4081" }
       ];
-      BHARAT_LANDMARKS.forEach((lm) => {
-        const pt = this.coords.worldToCanvas(lm.x, lm.z);
-        this._drawLandmarkIcon(ctx, pt.x, pt.y, lm.label, lm.glyph, lm.color);
-      });
+      if (f === "all" || f === "landmarks") {
+        BHARAT_LANDMARKS.forEach((lm) => {
+          const pt = this.coords.worldToCanvas(lm.x, lm.z);
+          this._drawLandmarkIcon(ctx, pt.x, pt.y, lm.label, lm.glyph, lm.color);
+        });
+      }
       if (f === "all" || f === "safehouses") {
         DEFAULT_POIS.safehouses.forEach((sh) => {
           const pt = this.coords.worldToCanvas(sh.x, sh.z);
           this._drawHouseIcon(ctx, pt.x, pt.y, sh.label);
         });
       }
+      if (f === "all" || f === "checkpoints") {
+        (DEFAULT_POIS.checkpoints || []).forEach((cp) => {
+          const pt = this.coords.worldToCanvas(cp.x, cp.z);
+          this._drawCheckpointIcon(ctx, pt.x, pt.y, cp.label);
+        });
+      }
+      if (f === "all" || f === "savepoints") {
+        (DEFAULT_POIS.savePoints || []).forEach((sp) => {
+          const pt = this.coords.worldToCanvas(sp.x, sp.z);
+          this._drawSavePointIcon(ctx, pt.x, pt.y, sp.label);
+        });
+      }
       if (f === "all" || f === "gas") {
-        DEFAULT_POIS.gasStations.forEach((gs) => {
+        (DEFAULT_POIS.gasStations || []).forEach((gs) => {
           const pt = this.coords.worldToCanvas(gs.x, gs.z);
           this._drawGasIcon(ctx, pt.x, pt.y, gs.label);
         });
       }
       if (f === "all" || f === "dealers") {
-        DEFAULT_POIS.dealers.forEach((dl) => {
+        (DEFAULT_POIS.dealers || []).forEach((dl) => {
           const pt = this.coords.worldToCanvas(dl.x, dl.z);
           this._drawDealerIcon(ctx, pt.x, pt.y, dl.label);
         });
       }
       if (f === "all" || f === "rampages") {
-        DEFAULT_POIS.rampages.forEach((rp) => {
+        (DEFAULT_POIS.rampages || []).forEach((rp) => {
           const pt = this.coords.worldToCanvas(rp.x, rp.z);
           this._drawRampageIcon(ctx, pt.x, pt.y, rp.label);
         });
@@ -50928,7 +53957,7 @@
     }
     _drawHouseIcon(ctx, x, y, label) {
       ctx.save();
-      ctx.fillStyle = "#2ee866";
+      ctx.fillStyle = "#ffd600";
       ctx.beginPath();
       ctx.arc(x, y, 9, 0, Math.PI * 2);
       ctx.fill();
@@ -50948,7 +53977,50 @@
       ctx.fill();
       if (this.coords.zoom > 0.8) {
         ctx.font = '700 8px "Space Mono", monospace';
-        ctx.fillStyle = "#2ee866";
+        ctx.fillStyle = "#ffd600";
+        ctx.fillText(label, x + 12, y + 3);
+      }
+      ctx.restore();
+    }
+    _drawCheckpointIcon(ctx, x, y, label) {
+      ctx.save();
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.arc(x, y, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#05080c";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fill();
+      if (this.coords.zoom > 0.8) {
+        ctx.font = '700 8px "Space Mono", monospace';
+        ctx.fillStyle = "#ef4444";
+        ctx.fillText(label, x + 12, y + 3);
+      }
+      ctx.restore();
+    }
+    _drawSavePointIcon(ctx, x, y, label) {
+      ctx.save();
+      ctx.fillStyle = "#3b82f6";
+      ctx.beginPath();
+      ctx.arc(x, y, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#05080c";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(x, y - 5);
+      ctx.lineTo(x + 4.5, y + 3.5);
+      ctx.lineTo(x - 4.5, y + 3.5);
+      ctx.closePath();
+      ctx.fill();
+      if (this.coords.zoom > 0.8) {
+        ctx.font = '700 8px "Space Mono", monospace';
+        ctx.fillStyle = "#3b82f6";
         ctx.fillText(label, x + 12, y + 3);
       }
       ctx.restore();
@@ -51048,7 +54120,7 @@
       ctx.moveTo(0, 0);
       ctx.arc(0, 0, 36, -Math.PI * 0.65, -Math.PI * 0.35);
       ctx.closePath();
-      ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+      ctx.fillStyle = "rgba(255, 42, 133, 0.15)";
       ctx.fill();
       ctx.beginPath();
       ctx.moveTo(0, -14);
@@ -51056,11 +54128,19 @@
       ctx.lineTo(0, 5);
       ctx.lineTo(-9, 10);
       ctx.closePath();
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = "#ff2a85";
       ctx.fill();
       ctx.strokeStyle = "#05080c";
       ctx.lineWidth = 3;
       ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -9);
+      ctx.lineTo(4, 5);
+      ctx.lineTo(0, 2.5);
+      ctx.lineTo(-4, 5);
+      ctx.closePath();
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
       ctx.restore();
     }
     _drawCursorCrosshairs(ctx, W, H) {
@@ -51078,6 +54158,128 @@
       ctx.lineTo(this.mouseCanvasX, H);
       ctx.stroke();
       ctx.restore();
+    }
+  };
+
+  // src/ui/telemetry_bridge.js
+  var MapTelemetryBridge = class {
+    constructor(options = {}) {
+      this.options = options;
+      this.mapWindow = options.mapWindow || null;
+      this.hudSystem = options.hudSystem || null;
+      this.telemetry = {
+        x: 0,
+        y: 0.02,
+        z: 0,
+        vx: 0,
+        vz: 0,
+        speed: 0,
+        heading: 0,
+        cameraYaw: 0,
+        health: 100,
+        maxHealth: 100,
+        armor: 100,
+        maxArmor: 100,
+        district: "CENTRAL CHOWK"
+      };
+      this.onTeleportCallbacks = [];
+      this.onWaypointChangeCallbacks = [];
+    }
+    bindMapWindow(mapWindow) {
+      this.mapWindow = mapWindow;
+      if (this.mapWindow) {
+        this.mapWindow.setPlayerState(
+          this.telemetry.x,
+          this.telemetry.z,
+          this.telemetry.heading
+        );
+      }
+    }
+    bindHudSystem(hudSystem) {
+      this.hudSystem = hudSystem;
+      if (this.hudSystem && this.hudSystem.hudState) {
+        this.hudSystem.hudState.playerX = this.telemetry.x;
+        this.hudSystem.hudState.playerZ = this.telemetry.z;
+        this.hudSystem.hudState.playerHeading = this.telemetry.heading;
+        this.hudSystem.hudState.cameraYaw = this.telemetry.cameraYaw;
+        this.hudSystem.hudState.health = this.telemetry.health;
+        this.hudSystem.hudState.armor = this.telemetry.armor;
+      }
+    }
+    /**
+     * Primary ingestion hook for game tracking loop.
+     * Call every frame with the active player or vehicle state.
+     */
+    updatePlayerTelemetry(data = {}) {
+      if (typeof data.x === "number") this.telemetry.x = data.x;
+      if (typeof data.y === "number") this.telemetry.y = data.y;
+      if (typeof data.z === "number") this.telemetry.z = data.z;
+      if (typeof data.vx === "number") this.telemetry.vx = data.vx;
+      if (typeof data.vz === "number") this.telemetry.vz = data.vz;
+      if (typeof data.speed === "number") {
+        this.telemetry.speed = data.speed;
+      } else if (typeof data.vx === "number" && typeof data.vz === "number") {
+        this.telemetry.speed = Math.hypot(data.vx, data.vz);
+      }
+      if (typeof data.heading === "number") this.telemetry.heading = data.heading;
+      if (typeof data.cameraYaw === "number") this.telemetry.cameraYaw = data.cameraYaw;
+      if (typeof data.health === "number") this.telemetry.health = data.health;
+      if (typeof data.armor === "number") this.telemetry.armor = data.armor;
+      if (data.district) this.telemetry.district = data.district;
+      if (this.mapWindow) {
+        this.mapWindow.setPlayerState(
+          this.telemetry.x,
+          this.telemetry.z,
+          this.telemetry.heading
+        );
+      }
+      if (this.hudSystem && this.hudSystem.hudState) {
+        const hs = this.hudSystem.hudState;
+        hs.playerX = this.telemetry.x;
+        hs.playerZ = this.telemetry.z;
+        hs.playerVx = this.telemetry.vx;
+        hs.playerVz = this.telemetry.vz;
+        hs.vehicleSpeed = this.telemetry.speed;
+        hs.playerHeading = this.telemetry.heading;
+        hs.cameraYaw = this.telemetry.cameraYaw;
+        hs.health = this.telemetry.health;
+        hs.armor = this.telemetry.armor;
+        if (this.telemetry.district) hs.district = this.telemetry.district;
+        this.hudSystem.minimapZoomScale = this.getMinimapZoomScale(this.telemetry.speed);
+      }
+    }
+    /**
+     * GTA San Andreas Dynamic Radar Scale:
+     * Foot/stopped: 0.65 (close-up detail)
+     * City driving (15 m/s): ~0.52
+     * Highway/speeding (35+ m/s): 0.38 (wide preview)
+     */
+    getMinimapZoomScale(speed = 0) {
+      const ratio = Math.min(1, Math.max(0, speed / 35));
+      return 0.65 - ratio * 0.27;
+    }
+    /**
+     * Warp / Teleport player from map click or shortcut
+     */
+    teleportPlayer(targetX, targetZ) {
+      this.telemetry.x = targetX;
+      this.telemetry.z = targetZ;
+      this.telemetry.vx = 0;
+      this.telemetry.vz = 0;
+      this.telemetry.speed = 0;
+      this.onTeleportCallbacks.forEach((cb) => cb(targetX, targetZ));
+      if (this.mapWindow) {
+        this.mapWindow.setPlayerState(targetX, targetZ, this.telemetry.heading);
+      }
+      if (this.hudSystem && this.hudSystem.hudState) {
+        this.hudSystem.hudState.playerX = targetX;
+        this.hudSystem.hudState.playerZ = targetZ;
+      }
+    }
+    onTeleport(callback) {
+      if (typeof callback === "function") {
+        this.onTeleportCallbacks.push(callback);
+      }
     }
   };
 
@@ -51351,6 +54553,29 @@
           }
         }
       });
+      this.telemetryBridge = new MapTelemetryBridge({
+        mapWindow: this.mapWindow,
+        hudSystem: this.vfxHud
+      });
+      this.telemetryBridge.onTeleport((x, z) => {
+        this.combatSystem.teleportPlayer(x, 0.5, z);
+      });
+      this.gtaMinimapHUD = this.vfxHud?.gtaMinimapHUD || new GTAMinimapHUD({
+        canvas: document.getElementById("vc-comic-hud-canvas"),
+        ctx: this.vfxHud?.hudCtx,
+        fullMapWindow: this.mapWindow,
+        mapTexture: this.vfxHud?.mapImage,
+        radius: 95,
+        offsetX: 24,
+        offsetY: 24,
+        onToggleFullMap: (origin) => {
+          this.vfxHud?.playSFX("ui_open", { volume: 0.5 });
+          this.mapWindow?.open(origin);
+        }
+      });
+      if (this.gtaMinimapHUD) {
+        this.gtaMinimapHUD.fullMapWindow = this.mapWindow;
+      }
       if (this.economySystem?.callbacks) {
         this.economySystem.callbacks.onOpenFullMap = () => {
           const origX = this.vfxHud?.hitRegions?.minimap?.cx || 108;
@@ -52087,6 +55312,16 @@
         this.vfxHud.hudState.weaponWheelOpen = false;
       }
     }
+    toggleTracerDebug() {
+      const canvas = document.getElementById("vc-tracer-debug-canvas");
+      if (!canvas) return;
+      if (canvas.style.display === "none") {
+        canvas.style.display = "block";
+        this.world?.worldTracer?.renderDebugCanvas(canvas, 3);
+      } else {
+        canvas.style.display = "none";
+      }
+    }
     regenerateProceduralCity(customSeed) {
       if (typeof this.world?.regenerateProceduralCity !== "function") return null;
       const nextSeed = typeof customSeed === "number" ? customSeed : Math.floor(Math.random() * 9e5) + 1e5;
@@ -52361,7 +55596,29 @@
       this.economySystem.update(safeDt, playerState, this.inputState);
       const curDistrict = this.world.getDistrictAt ? this.world.getDistrictAt(playerState.x, playerState.z) : playerState.district || "OCEAN BEACH";
       this.economySystem.setLiveLocation(curDistrict, playerState.x, playerState.z);
+      const curSpeed = activeVeh ? activeVeh.speed || Math.hypot(activeVeh.vx || 0, activeVeh.vz || 0) : Math.hypot(playerState.vx || 0, playerState.vz || 0);
       this.mapWindow?.setPlayerState(playerState.x, playerState.z, playerState.heading || playerState.rotationY || 0);
+      this.telemetryBridge?.updatePlayerTelemetry({
+        x: playerState.x,
+        y: playerState.y || 0,
+        z: playerState.z,
+        vx: playerState.vx || (activeVeh ? activeVeh.vx : 0) || 0,
+        vz: playerState.vz || (activeVeh ? activeVeh.vz : 0) || 0,
+        speed: curSpeed,
+        heading: playerState.heading || playerState.rotationY || 0,
+        cameraYaw: this.cameraYaw || (this.cameraFollow ? this.cameraFollow.rotation?.y : 0) || 0,
+        health: playerState.health || 100,
+        armor: playerState.armor || 100,
+        district: curDistrict
+      });
+      this.gtaMinimapHUD?.update(playerState.x, playerState.z, curSpeed, {
+        heading: playerState.heading || playerState.rotationY || 0,
+        cameraYaw: this.cameraYaw || (this.cameraFollow ? this.cameraFollow.rotation?.y : 0) || 0,
+        health: playerState.health || 100,
+        armor: playerState.armor || 100,
+        waypoint: this.mapWindow?.activeWaypoint,
+        autoRender: false
+      });
       this._updateContextPrompt(playerState);
       const isAircraft = Boolean(
         activeVeh && (activeVeh.isAircraft || activeVeh.type === "skimmer_plane" || activeVeh.type === "maverick_heli")

@@ -868,8 +868,7 @@ export class VehicleTrafficPoliceSystem {
     const numTraffic = 22;
     for (let i = 0; i < numTraffic; i++) {
       const lane = roadLanes[i % roadLanes.length];
-      const type = TRAFFIC_ROSTER[i % TRAFFIC_ROSTER.length];
-      const minC = lane.minCoord ?? -135;
+const minC = lane.minCoord ?? -135;
       const maxC = lane.maxCoord ?? 135;
       const span = maxC - minC;
       const frac = ((i * 0.29 + 0.13) % 1.0);
@@ -877,6 +876,7 @@ export class VehicleTrafficPoliceSystem {
 
       const x = lane.axis === 'z' ? lane.coord : travelCoord;
       const z = lane.axis === 'z' ? travelCoord : lane.coord;
+      const type = this._getDistrictVehicleType(x, z, Boolean(lane && lane.isHighway));
 
       // Keep at least 16m clear of player start (80, -26) so no traffic car spawns on top of player
       if (Math.hypot(x - 80, z - -26) < 16) continue;
@@ -906,35 +906,86 @@ export class VehicleTrafficPoliceSystem {
     ];
   }
 
-  _getTrafficLanes() {
+_getTrafficLanes() {
     if (this.world && Array.isArray(this.world.trafficLanes) && this.world.trafficLanes.length > 0) {
       return this.world.trafficLanes;
     }
-    // Exact ViceCityWorld road network lanes:
-    // - Ocean Drive (x = 80): Southbound x = 76.8 (rot = 0), Northbound x = 83.2 (rot = PI)
-    // - Washington Ave (x = 40): Southbound x = 36.8 (rot = 0), Northbound x = 43.2 (rot = PI)
-    // - Starfish Island Blvd (x = -30): Southbound x = -32.8 (rot = 0), Northbound x = -27.2 (rot = PI)
-    // - Little Haiti Blvd (x = -115): Southbound x = -118.2 (rot = 0), Northbound x = -111.8 (rot = PI)
-    // - Starfish Causeway (z = 0): Eastbound z = 3.2 (rot = PI/2), Westbound z = -3.2 (rot = -PI/2)
-    // - North Beach Crossway (z = -90): Eastbound z = -86.8 (rot = PI/2), Westbound z = -93.2 (rot = -PI/2)
-    // - Argon Port Highway (z = 95): Eastbound z = 98.2 (rot = PI/2), Westbound z = 91.8 (rot = -PI/2)
-    // GTA Bharat Diorama Network Traffic Lanes:
     return [
-      { axis: 'z', coord: -3.5, pairCoord: 3.5, minCoord: -120, maxCoord: 125, rotationY: 0 },
-      { axis: 'z', coord: 3.5, pairCoord: -3.5, minCoord: -120, maxCoord: 125, rotationY: Math.PI },
-      { axis: 'z', coord: 38.5, pairCoord: 45.5, minCoord: -120, maxCoord: 120, rotationY: 0 },
-      { axis: 'z', coord: 45.5, pairCoord: 38.5, minCoord: -120, maxCoord: 120, rotationY: Math.PI },
-      { axis: 'z', coord: -43.5, pairCoord: -36.5, minCoord: -120, maxCoord: 120, rotationY: 0 },
-      { axis: 'z', coord: -36.5, pairCoord: -43.5, minCoord: -120, maxCoord: 120, rotationY: Math.PI },
-      { axis: 'z', coord: -83.5, pairCoord: -76.5, minCoord: -120, maxCoord: 120, rotationY: 0 },
-      { axis: 'z', coord: -76.5, pairCoord: -83.5, minCoord: -120, maxCoord: 120, rotationY: Math.PI },
-      { axis: 'x', coord: 3.5, pairCoord: -3.5, minCoord: -115, maxCoord: 75, rotationY: Math.PI * 0.5 },
-      { axis: 'x', coord: -3.5, pairCoord: 3.5, minCoord: -115, maxCoord: 75, rotationY: -Math.PI * 0.5 },
-      { axis: 'x', coord: -26.5, pairCoord: -33.5, minCoord: 42, maxCoord: 130, rotationY: Math.PI * 0.5 },
-      { axis: 'x', coord: -33.5, pairCoord: -26.5, minCoord: 42, maxCoord: 130, rotationY: -Math.PI * 0.5 },
-      { axis: 'x', coord: 78.5, pairCoord: 71.5, minCoord: -115, maxCoord: 42, rotationY: Math.PI * 0.5 },
-      { axis: 'x', coord: 71.5, pairCoord: 78.5, minCoord: -115, maxCoord: 42, rotationY: -Math.PI * 0.5 },
+      // --- 1. RAJPATH CEREMONIAL BOULEVARD (6 LANES) ---
+      // South Vista (z: 22..125)
+      { axis: 'z', coord: -4.0,  pairCoord: 4.0,  minCoord: 22, maxCoord: 125, rotationY: 0, speedLimit: 26.0 },
+      { axis: 'z', coord: -7.5,  pairCoord: 7.5,  minCoord: 22, maxCoord: 125, rotationY: 0, speedLimit: 26.0 },
+      { axis: 'z', coord: -11.0, pairCoord: 11.0, minCoord: 22, maxCoord: 125, rotationY: 0, speedLimit: 26.0 },
+      { axis: 'z', coord: 4.0,   pairCoord: -4.0, minCoord: 22, maxCoord: 125, rotationY: Math.PI, speedLimit: 26.0 },
+      { axis: 'z', coord: 7.5,   pairCoord: -7.5, minCoord: 22, maxCoord: 125, rotationY: Math.PI, speedLimit: 26.0 },
+      { axis: 'z', coord: 11.0,  pairCoord: -11.0, minCoord: 22, maxCoord: 125, rotationY: Math.PI, speedLimit: 26.0 },
+
+      // North Vista (z: -125..-22)
+      { axis: 'z', coord: -4.0,  pairCoord: 4.0,  minCoord: -125, maxCoord: -22, rotationY: 0, speedLimit: 26.0 },
+      { axis: 'z', coord: -7.5,  pairCoord: 7.5,  minCoord: -125, maxCoord: -22, rotationY: 0, speedLimit: 26.0 },
+      { axis: 'z', coord: 4.0,   pairCoord: -4.0, minCoord: -125, maxCoord: -22, rotationY: Math.PI, speedLimit: 26.0 },
+      { axis: 'z', coord: 7.5,   pairCoord: -7.5, minCoord: -125, maxCoord: -22, rotationY: Math.PI, speedLimit: 26.0 },
+
+      // --- 2. CLASS 0: YAMUNA RIVER EXPRESSWAY & BRIDGE (ELEVATED 4 LANES, y = 3.22m, speed = 42.0) ---
+      // Eastbound
+      { axis: 'x', coord: -27.5, pairCoord: -31.5, minCoord: 42, maxCoord: 132, rotationY: Math.PI * 0.5, speedLimit: 42.0, isHighway: true },
+      { axis: 'x', coord: -29.0, pairCoord: -33.0, minCoord: 42, maxCoord: 132, rotationY: Math.PI * 0.5, speedLimit: 42.0, isHighway: true },
+      // Westbound
+      { axis: 'x', coord: -31.5, pairCoord: -27.5, minCoord: 42, maxCoord: 132, rotationY: -Math.PI * 0.5, speedLimit: 42.0, isHighway: true },
+      { axis: 'x', coord: -33.0, pairCoord: -29.0, minCoord: 42, maxCoord: 132, rotationY: -Math.PI * 0.5, speedLimit: 42.0, isHighway: true },
+
+      // --- 3. EAST RIVERFRONT AVENUE (4 LANES, x = 42) ---
+      { axis: 'z', coord: 38.5, pairCoord: 45.5, minCoord: -125, maxCoord: 125, rotationY: 0, speedLimit: 22.0 },
+      { axis: 'z', coord: 35.5, pairCoord: 48.5, minCoord: -125, maxCoord: 125, rotationY: 0, speedLimit: 22.0 },
+      { axis: 'z', coord: 45.5, pairCoord: 38.5, minCoord: -125, maxCoord: 125, rotationY: Math.PI, speedLimit: 22.0 },
+      { axis: 'z', coord: 48.5, pairCoord: 35.5, minCoord: -125, maxCoord: 125, rotationY: Math.PI, speedLimit: 22.0 },
+
+      // --- 4. INNER WEST CORRIDOR (4 LANES, x = -40) ---
+      { axis: 'z', coord: -43.5, pairCoord: -36.5, minCoord: -125, maxCoord: 125, rotationY: 0, speedLimit: 22.0 },
+      { axis: 'z', coord: -46.5, pairCoord: -33.5, minCoord: -125, maxCoord: 125, rotationY: 0, speedLimit: 22.0 },
+      { axis: 'z', coord: -36.5, pairCoord: -43.5, minCoord: -125, maxCoord: 125, rotationY: Math.PI, speedLimit: 22.0 },
+      { axis: 'z', coord: -33.5, pairCoord: -46.5, minCoord: -125, maxCoord: 125, rotationY: Math.PI, speedLimit: 22.0 },
+
+      // --- 5. COLONIAL FORT STREET (2 LANES, x = -80) ---
+      { axis: 'z', coord: -83.0, pairCoord: -77.0, minCoord: -125, maxCoord: 125, rotationY: 0, speedLimit: 18.0 },
+      { axis: 'z', coord: -77.0, pairCoord: -83.0, minCoord: -125, maxCoord: 125, rotationY: Math.PI, speedLimit: 18.0 },
+
+      // --- 6. GRAND CENTRAL CROSS AVENUE (z = 0) ---
+      { axis: 'x', coord: 3.5,  pairCoord: -3.5, minCoord: -115, maxCoord: 65, rotationY: Math.PI * 0.5, speedLimit: 20.0 },
+      { axis: 'x', coord: -3.5, pairCoord: 3.5,  minCoord: -115, maxCoord: 65, rotationY: -Math.PI * 0.5, speedLimit: 20.0 },
+
+      // --- 7. INDIA GATE & CLOCK TOWER GRAND PROMENADE (z = 75) ---
+      { axis: 'x', coord: 78.5, pairCoord: 71.5, minCoord: -115, maxCoord: 45, rotationY: Math.PI * 0.5, speedLimit: 20.0 },
+      { axis: 'x', coord: 71.5, pairCoord: 78.5, minCoord: -115, maxCoord: 45, rotationY: -Math.PI * 0.5, speedLimit: 20.0 },
+
+      // --- 8. NORTH RING AVENUE (z = -120) ---
+      { axis: 'x', coord: -117.5, pairCoord: -122.5, minCoord: -80, maxCoord: 45, rotationY: Math.PI * 0.5, speedLimit: 20.0 },
+      { axis: 'x', coord: -122.5, pairCoord: -117.5, minCoord: -80, maxCoord: 45, rotationY: -Math.PI * 0.5, speedLimit: 20.0 },
     ];
+  }
+
+  _getDistrictVehicleType(x, z, isHighway = false) {
+    if (isHighway || (Math.abs(z - (-30)) <= 10 && x >= 24)) {
+      const highwayCars = ['cheetah', 'infernus', 'deluxo', 'sabre_turbo'];
+      return highwayCars[Math.floor(Math.random() * highwayCars.length)];
+    }
+    if (Math.abs(x) <= 35 && Math.abs(z) <= 35) {
+      const bazaarVehicles = ['kaufman_cab', 'pcj600', 'mr_whoopee', 'cuban_hermes'];
+      return bazaarVehicles[Math.floor(Math.random() * bazaarVehicles.length)];
+    }
+    if (Math.abs(x) <= 22 && z >= 20) {
+      const rajpathVehicles = ['vcpd_cruiser', 'deluxo', 'kaufman_cab', 'cuban_hermes'];
+      return rajpathVehicles[Math.floor(Math.random() * rajpathVehicles.length)];
+    }
+    if (x < -35 && z < 0) {
+      const fortVehicles = ['cuban_hermes', 'pcj600', 'sabre_turbo'];
+      return fortVehicles[Math.floor(Math.random() * fortVehicles.length)];
+    }
+    if (x < -35 && z >= 0) {
+      const colonialVehicles = ['kaufman_cab', 'cuban_hermes', 'mr_whoopee'];
+      return colonialVehicles[Math.floor(Math.random() * colonialVehicles.length)];
+    }
+    return TRAFFIC_ROSTER[Math.floor(Math.random() * TRAFFIC_ROSTER.length)];
   }
 
   _getDynamicRoadLanesNear(px, pz) {
@@ -2587,8 +2638,10 @@ export class VehicleTrafficPoliceSystem {
         }
       }
 
-      // Blend velocity vector with heading for controllable arcade drift slide
-      const gripRate = v.isAirborne ? 3.5 : isDrifting ? 5.2 : onBeachSand ? 10.5 : 16.0;
+      // Blend velocity vector with heading for controllable arcade drift slide (modulated by terrain friction)
+      const groundFric = this.world?.getGroundFriction?.(v.x, v.z) ?? 1.0;
+      const baseGrip = isDrifting ? 5.2 : onBeachSand ? 10.5 : 16.0;
+      const gripRate = v.isAirborne ? 3.5 : baseGrip * groundFric;
       const targetVx = Math.sin(v.rotationY) * forwardSpeed;
       const targetVz = Math.cos(v.rotationY) * forwardSpeed;
       v.vx += (targetVx - v.vx) * Math.min(1, gripRate * dt);

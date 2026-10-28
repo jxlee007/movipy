@@ -12,7 +12,7 @@
  * 8. Category filter pills (All, Safehouses, Dealers, Gas, Rampages, Tikis, Vehicles).
  */
 
-import { WorldMapCoordinates, calculateGpsRoute } from './map_coords.js';
+import { WorldMapCoordinates, calculateGpsRoute, ROAD_NODES, ROAD_EDGES } from './map_coords.js';
 import { DEFAULT_CITY_BLOCKS, DEFAULT_BRIDGES, DEFAULT_POIS } from './hud_system.js';
 
 export class FullMapWindow {
@@ -43,8 +43,24 @@ export class FullMapWindow {
     this.animTime = 0;
     this.rafId = null;
 
+    // High-resolution map reference texture
+    this.mapImage = null;
+    this._loadMapImage();
+
     this._initDOM();
     this._bindEvents();
+  }
+
+  _loadMapImage() {
+    if (typeof Image === 'undefined') return;
+    const img = new Image();
+    img.src = '/assets/images/gta_bharat_map.jpg';
+    img.onload = () => {
+      this.mapImage = img;
+    };
+    img.onerror = () => {
+      this.mapImage = null;
+    };
   }
 
   _initDOM() {
@@ -267,6 +283,58 @@ export class FullMapWindow {
           border-color: #00e5ff;
           color: #fff;
         }
+        .vc-map-legend {
+          position: absolute;
+          right: 18px;
+          bottom: 120px;
+          background: rgba(8, 14, 22, 0.94);
+          border: 1px solid #1a2a3a;
+          border-left: 3px solid #ff2a85;
+          border-radius: 4px;
+          padding: 10px 14px;
+          backdrop-filter: blur(8px);
+          pointer-events: auto;
+          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          z-index: 10;
+        }
+        .vc-map-legend-title {
+          font: 900 9px 'Space Mono', monospace;
+          color: #ff2a85;
+          letter-spacing: .15em;
+          margin-bottom: 2px;
+          border-bottom: 1px solid rgba(255, 42, 133, 0.3);
+          padding-bottom: 3px;
+        }
+        .vc-legend-row {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          font: 700 8px 'Space Mono', monospace;
+          color: #e2e8f0;
+          letter-spacing: .08em;
+        }
+        .vc-legend-icon {
+          width: 14px;
+          height: 14px;
+          display: grid;
+          place-items: center;
+          font-size: 11px;
+        }
+        .vc-legend-player {
+          color: #ff2a85;
+        }
+        .vc-legend-safehouse {
+          color: #ffd600;
+        }
+        .vc-legend-checkpoint {
+          color: #ef4444;
+        }
+        .vc-legend-savepoint {
+          color: #3b82f6;
+        }
       `;
       document.head.appendChild(style);
     }
@@ -282,11 +350,14 @@ export class FullMapWindow {
         <header class="vc-map-overlay-header">
           <div class="vc-map-header-left">
             <div>
-              <small>ARGON CITY STORIES // 1986</small>
-              <b>FULL ARCHIPELAGO MAP</b>
+              <small>GTA BHARAT // 2026</small>
+              <b>FULL LEVEL MAP</b>
             </div>
           </div>
           <div class="vc-map-header-center">
+            <button type="button" class="vc-map-btn" id="vc-map-fit-world-btn" title="Fit entire world (O)">
+              <span>⛶</span> FIT WORLD (O)
+            </button>
             <button type="button" class="vc-map-btn" id="vc-map-recenter-btn" title="Center on player (F)">
               <span>⊙</span> RE-CENTER (F)
             </button>
@@ -307,21 +378,40 @@ export class FullMapWindow {
           <button type="button" class="vc-map-zoom-btn" id="vc-map-zoom-out" title="Zoom Out (-)">−</button>
         </div>
 
+        <div class="vc-map-legend">
+          <div class="vc-map-legend-title">MAP LEGEND</div>
+          <div class="vc-legend-row">
+            <span class="vc-legend-icon vc-legend-player">▲</span>
+            <span>PLAYER</span>
+          </div>
+          <div class="vc-legend-row">
+            <span class="vc-legend-icon vc-legend-safehouse">⌂</span>
+            <span>SAFE HOUSE</span>
+          </div>
+          <div class="vc-legend-row">
+            <span class="vc-legend-icon vc-legend-checkpoint">●</span>
+            <span>CHECKPOINT</span>
+          </div>
+          <div class="vc-legend-row">
+            <span class="vc-legend-icon vc-legend-savepoint">▲</span>
+            <span>SAVE POINT</span>
+          </div>
+        </div>
+
         <footer class="vc-map-overlay-footer">
           <div class="vc-map-inspector">
             <div class="title" id="vc-map-insp-turf">GPS SATELLITE FIX</div>
             <div class="coords" id="vc-map-insp-coords">X: 84.0 | Z: 48.0</div>
             <div class="district" id="vc-map-insp-dist">OCEAN BEACH · TARGET: NO WAYPOINT</div>
-            <div class="hints">RIGHT-CLICK: SET WAYPOINT · DRAG: PAN · SCROLL: ZOOM</div>
+            <div class="hints">RIGHT-CLICK: SET WAYPOINT · DOUBLE-CLICK: TELEPORT · DRAG: PAN · SCROLL: ZOOM</div>
           </div>
 
           <div class="vc-map-filters">
             <button type="button" class="vc-map-filter-pill active" data-filter="all">ALL</button>
-            <button type="button" class="vc-map-filter-pill" data-filter="safehouses">SAFEHOUSES</button>
-            <button type="button" class="vc-map-filter-pill" data-filter="dealers">DEALERS</button>
-            <button type="button" class="vc-map-filter-pill" data-filter="gas">GAS / RE-SPRAY</button>
-            <button type="button" class="vc-map-filter-pill" data-filter="rampages">RAMPAGES</button>
-            <button type="button" class="vc-map-filter-pill" data-filter="tikis">TIKIS</button>
+            <button type="button" class="vc-map-filter-pill" data-filter="safehouses">SAFE HOUSES</button>
+            <button type="button" class="vc-map-filter-pill" data-filter="checkpoints">CHECKPOINTS</button>
+            <button type="button" class="vc-map-filter-pill" data-filter="savepoints">SAVE POINTS</button>
+            <button type="button" class="vc-map-filter-pill" data-filter="landmarks">LANDMARKS</button>
           </div>
         </footer>
       `;
@@ -348,6 +438,10 @@ export class FullMapWindow {
     // Recenter
     const recenterBtn = document.getElementById('vc-map-recenter-btn');
     if (recenterBtn) recenterBtn.addEventListener('click', () => this.focusOnPlayer());
+
+    // Fit Whole Map
+    const fitWorldBtn = document.getElementById('vc-map-fit-world-btn');
+    if (fitWorldBtn) fitWorldBtn.addEventListener('click', () => this.fitWholeMap());
 
     // Teleport
     const teleportBtn = document.getElementById('vc-map-teleport-btn');
@@ -377,13 +471,17 @@ export class FullMapWindow {
       this.canvas.addEventListener('mousedown', (e) => this._handleMouseDown(e));
       this.canvas.addEventListener('mouseenter', () => { this.isMouseInside = true; });
       this.canvas.addEventListener('mouseleave', () => { this.isMouseInside = false; });
+      this.canvas.addEventListener('dblclick', (e) => {
+        const worldPos = this.coords.canvasToWorld(e.clientX, e.clientY);
+        this.teleportToLocation(worldPos.x, worldPos.z);
+      });
       window.addEventListener('mousemove', (e) => this._handleMouseMove(e));
       window.addEventListener('mouseup', (e) => this._handleMouseUp(e));
       this.canvas.addEventListener('wheel', (e) => this._handleWheel(e), { passive: false });
       this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     }
 
-    // Global Keydown (M, ESC, T, F, WASD pan)
+    // Global Keydown (M, ESC, T, F, O, WASD pan)
     window.addEventListener('keydown', (e) => {
       if (!this.isOpen) return;
 
@@ -393,6 +491,9 @@ export class FullMapWindow {
       } else if (e.code === 'KeyF') {
         e.preventDefault();
         this.focusOnPlayer();
+      } else if (e.code === 'KeyO') {
+        e.preventDefault();
+        this.fitWholeMap();
       } else if (e.code === 'KeyT') {
         e.preventDefault();
         this.teleportToWaypoint();
@@ -431,7 +532,7 @@ export class FullMapWindow {
     }
 
     this._resizeCanvas();
-    this.focusOnPlayer();
+    this.fitWholeMap(); // Default to static scale fitting full world map comfortably
     this._startLoop();
   }
 
@@ -454,8 +555,28 @@ export class FullMapWindow {
     else this.open(origin);
   }
 
+  fitWholeMap() {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const minDim = Math.min(W, H);
+    const targetSpan = 295; // Spans [-135, 135] plus diorama margin
+    const targetScale = (minDim * 0.82) / targetSpan;
+    const targetZoom = targetScale / this.coords.baseScale;
+    this.coords.setZoom(targetZoom);
+    this.coords.setPan(0, 0); // Center at world origin
+  }
+
   focusOnPlayer() {
+    this.coords.setZoom(1.35);
     this.coords.setPan(this.playerX, this.playerZ);
+  }
+
+  teleportToLocation(x, z) {
+    if (typeof this.callbacks.onTeleport === 'function') {
+      this.callbacks.onTeleport(x, z);
+    }
+    this.setPlayerState(x, z, this.playerHeading);
+    this.callbacks.onPlaySFX?.('ui_click', { volume: 0.6 });
   }
 
   zoomAtCenter(factor) {
@@ -645,83 +766,144 @@ export class FullMapWindow {
   }
 
   _drawLandmasses(ctx) {
-    // 1. GTA Bharat Diorama Elevated Landmass Tabletop Slab (x: [-135, 135], z: [-135, 135])
     const slabTL = this.coords.worldToCanvas(-135, -135);
     const slabBR = this.coords.worldToCanvas(135, 135);
-    ctx.fillStyle = '#181b22'; // Dark charcoal urban terrain base
-    ctx.fillRect(slabTL.x, slabTL.y, slabBR.x - slabTL.x, slabBR.y - slabTL.y);
+    const slabW = slabBR.x - slabTL.x;
+    const slabH = slabBR.y - slabTL.y;
 
-    // Stone Retaining Seawall Coping around Diorama Slab Perimeter
-    ctx.strokeStyle = '#3e4654';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(slabTL.x, slabTL.y, slabBR.x - slabTL.x, slabBR.y - slabTL.y);
+    if (this.mapImage && this.mapImage.complete && this.mapImage.naturalWidth > 0) {
+      // 1. High-resolution reference map image background
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 8;
+      ctx.drawImage(this.mapImage, slabTL.x, slabTL.y, slabW, slabH);
+      ctx.restore();
 
-    // 2. Eastern Yamuna River Channel (x: [68, 135], z: [-135, 20])
-    const riverTL = this.coords.worldToCanvas(68, -135);
-    const riverBR = this.coords.worldToCanvas(135, 20);
-    ctx.fillStyle = '#0f485e'; // Deep teal river water
-    ctx.fillRect(riverTL.x, riverTL.y, riverBR.x - riverTL.x, riverBR.y - riverTL.y);
+      // Glowing outer frame
+      ctx.strokeStyle = '#00e5ff';
+      ctx.lineWidth = Math.max(1.5, 2.5 * this.coords.zoom);
+      ctx.strokeRect(slabTL.x, slabTL.y, slabW, slabH);
+    } else {
+      // Procedural fallback
+      ctx.fillStyle = '#181b22'; // Dark charcoal urban terrain base
+      ctx.fillRect(slabTL.x, slabTL.y, slabW, slabH);
 
-    // Stone riverfront ghats embankment
-    const ghatTL = this.coords.worldToCanvas(64, -135);
-    const ghatBR = this.coords.worldToCanvas(68, 20);
-    ctx.fillStyle = '#424a56';
-    ctx.fillRect(ghatTL.x, ghatTL.y, ghatBR.x - ghatTL.x, ghatBR.y - ghatTL.y);
+      // Stone Retaining Seawall Coping around Diorama Slab Perimeter
+      ctx.strokeStyle = '#3e4654';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(slabTL.x, slabTL.y, slabW, slabH);
 
-    // 3. North-West: Jaipur Amber Fort Terracotta Sandstone Courtyard
-    const jfTL = this.coords.worldToCanvas(-125, -125);
-    const jfBR = this.coords.worldToCanvas(-45, -45);
-    ctx.fillStyle = '#3a241e';
-    ctx.fillRect(jfTL.x, jfTL.y, jfBR.x - jfTL.x, jfBR.y - jfTL.y);
-    ctx.strokeStyle = '#8a4e3b';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(jfTL.x, jfTL.y, jfBR.x - jfTL.x, jfBR.y - jfTL.y);
+      // 2. Eastern Yamuna River Channel (x: [68, 135], z: [-135, 20])
+      const riverTL = this.coords.worldToCanvas(68, -135);
+      const riverBR = this.coords.worldToCanvas(135, 20);
+      ctx.fillStyle = '#0f485e'; // Deep teal river water
+      ctx.fillRect(riverTL.x, riverTL.y, riverBR.x - riverTL.x, riverBR.y - riverTL.y);
 
-    // 4. North-East: Taj Mahal Charbagh Gardens & Marble Promenade
-    const tajTL = this.coords.worldToCanvas(48, -125);
-    const tajBR = this.coords.worldToCanvas(64, -45);
-    ctx.fillStyle = '#153c22'; // Emerald Mughal Charbagh lawn
-    ctx.fillRect(tajTL.x, tajTL.y, tajBR.x - tajTL.x, tajBR.y - tajTL.y);
+      // Stone riverfront ghats embankment
+      const ghatTL = this.coords.worldToCanvas(64, -135);
+      const ghatBR = this.coords.worldToCanvas(68, 20);
+      ctx.fillStyle = '#424a56';
+      ctx.fillRect(ghatTL.x, ghatTL.y, ghatBR.x - ghatTL.x, ghatBR.y - ghatTL.y);
 
-    // 5. South-Center: Central Vista & Rajpath Ceremonial Lawns (z: 15..125)
-    const cvTL = this.coords.worldToCanvas(-18, 15);
-    const cvBR = this.coords.worldToCanvas(18, 125);
-    ctx.fillStyle = '#163820'; // Formal Rajpath lawn strip
-    ctx.fillRect(cvTL.x, cvTL.y, cvBR.x - cvTL.x, cvBR.y - cvTL.y);
+      // 3. North-West: Jaipur Amber Fort Terracotta Sandstone Courtyard
+      const jfTL = this.coords.worldToCanvas(-125, -125);
+      const jfBR = this.coords.worldToCanvas(-45, -45);
+      ctx.fillStyle = '#3a241e';
+      ctx.fillRect(jfTL.x, jfTL.y, jfBR.x - jfTL.x, jfBR.y - jfTL.y);
+      ctx.strokeStyle = '#8a4e3b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(jfTL.x, jfTL.y, jfBR.x - jfTL.x, jfBR.y - jfTL.y);
 
-    // Parallel Linear Reflecting Canals along Central Vista
-    const can1TL = this.coords.worldToCanvas(-14, 25);
-    const can1BR = this.coords.worldToCanvas(-10, 115);
-    ctx.fillStyle = '#20788c';
-    ctx.fillRect(can1TL.x, can1TL.y, can1BR.x - can1TL.x, can1BR.y - can1TL.y);
+      // 4. North-East: Taj Mahal Charbagh Gardens & Marble Promenade
+      const tajTL = this.coords.worldToCanvas(48, -125);
+      const tajBR = this.coords.worldToCanvas(64, -45);
+      ctx.fillStyle = '#153c22'; // Emerald Mughal Charbagh lawn
+      ctx.fillRect(tajTL.x, tajTL.y, tajBR.x - tajTL.x, tajBR.y - tajTL.y);
 
-    const can2TL = this.coords.worldToCanvas(10, 25);
-    const can2BR = this.coords.worldToCanvas(14, 115);
-    ctx.fillRect(can2TL.x, can2TL.y, can2BR.x - can2TL.x, can2BR.y - can2TL.y);
+      // 5. South-Center: Central Vista & Rajpath Ceremonial Lawns (z: 15..125)
+      const cvTL = this.coords.worldToCanvas(-18, 15);
+      const cvBR = this.coords.worldToCanvas(18, 125);
+      ctx.fillStyle = '#163820'; // Formal Rajpath lawn strip
+      ctx.fillRect(cvTL.x, cvTL.y, cvBR.x - cvTL.x, cvBR.y - cvTL.y);
 
-    // 6. South-West: Old Heritage Colonial Quarter (Cobblestone Base)
-    const colTL = this.coords.worldToCanvas(-125, 20);
-    const colBR = this.coords.worldToCanvas(-35, 125);
-    ctx.fillStyle = '#25232a';
-    ctx.fillRect(colTL.x, colTL.y, colBR.x - colTL.x, colBR.y - colTL.y);
+      // Parallel Linear Reflecting Canals along Central Vista
+      const can1TL = this.coords.worldToCanvas(-14, 25);
+      const can1BR = this.coords.worldToCanvas(-10, 115);
+      ctx.fillStyle = '#20788c';
+      ctx.fillRect(can1TL.x, can1TL.y, can1BR.x - can1TL.x, can1BR.y - can1TL.y);
+
+      const can2TL = this.coords.worldToCanvas(10, 25);
+      const can2BR = this.coords.worldToCanvas(14, 115);
+      ctx.fillRect(can2TL.x, can2TL.y, can2BR.x - can2TL.x, can2BR.y - can2TL.y);
+
+      // 6. South-West: Old Heritage Colonial Quarter (Cobblestone Base)
+      const colTL = this.coords.worldToCanvas(-125, 20);
+      const colBR = this.coords.worldToCanvas(-35, 125);
+      ctx.fillStyle = '#25232a';
+      ctx.fillRect(colTL.x, colTL.y, colBR.x - colTL.x, colBR.y - colTL.y);
+    }
   }
 
   _drawRoadNetwork(ctx) {
     const scale = this.coords.baseScale * this.coords.zoom;
-    const roadWidth = Math.max(3, 7 * this.coords.zoom);
+    const baseWidth = Math.max(3, 7 * this.coords.zoom);
 
     ctx.save();
-    ctx.strokeStyle = '#2b3644';
-    ctx.lineWidth = roadWidth;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Draw all road edges directly from topological ROAD_EDGES & ROAD_NODES
+    // 1. Pass 1: Surface Streets (Grey / Charcoal)
+    ctx.strokeStyle = '#2b3644';
+    ctx.lineWidth = baseWidth;
     for (let i = 0; i < ROAD_EDGES.length; i++) {
       const [uId, vId] = ROAD_EDGES[i];
       const u = ROAD_NODES.find((n) => n.id === uId);
       const v = ROAD_NODES.find((n) => n.id === vId);
-      if (u && v) {
+      if (u && v && !(u.isHighway && v.isHighway)) {
+        const p1 = this.coords.worldToCanvas(u.x, u.z);
+        const p2 = this.coords.worldToCanvas(v.x, v.z);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      }
+    }
+
+    // 2. Pass 2: Class 1 Rajpath Ceremonial Boulevard (Ivory / White)
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = baseWidth * 1.35;
+    const p1Cv = this.coords.worldToCanvas(0, -125);
+    const p2Cv = this.coords.worldToCanvas(0, 125);
+    ctx.beginPath();
+    ctx.moveTo(p1Cv.x, p1Cv.y);
+    ctx.lineTo(p2Cv.x, p2Cv.y);
+    ctx.stroke();
+
+    // 3. Pass 3: Class 0 Yamuna River Expressway (High-Speed Gold / Amber with Overpass Shadow)
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.lineWidth = baseWidth * 1.5;
+    for (let i = 0; i < ROAD_EDGES.length; i++) {
+      const [uId, vId] = ROAD_EDGES[i];
+      const u = ROAD_NODES.find((n) => n.id === uId);
+      const v = ROAD_NODES.find((n) => n.id === vId);
+      if (u && v && u.isHighway && v.isHighway) {
+        const p1 = this.coords.worldToCanvas(u.x, u.z);
+        const p2 = this.coords.worldToCanvas(v.x, v.z);
+        ctx.beginPath();
+        ctx.moveTo(p1.x + 2, p1.y + 2);
+        ctx.lineTo(p2.x + 2, p2.y + 2);
+        ctx.stroke();
+      }
+    }
+
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = baseWidth * 1.25;
+    for (let i = 0; i < ROAD_EDGES.length; i++) {
+      const [uId, vId] = ROAD_EDGES[i];
+      const u = ROAD_NODES.find((n) => n.id === uId);
+      const v = ROAD_NODES.find((n) => n.id === vId);
+      if (u && v && u.isHighway && v.isHighway) {
         const p1 = this.coords.worldToCanvas(u.x, u.z);
         const p2 = this.coords.worldToCanvas(v.x, v.z);
         ctx.beginPath();
@@ -733,12 +915,21 @@ export class FullMapWindow {
 
     // Central Chowk Roundabout Ring
     const chowkCenter = this.coords.worldToCanvas(0, 0);
+    ctx.strokeStyle = '#2b3644';
+    ctx.lineWidth = baseWidth * 1.2;
     ctx.beginPath();
-    ctx.arc(chowkCenter.x, chowkCenter.y, 16 * scale, 0, Math.PI * 2);
+    ctx.arc(chowkCenter.x, chowkCenter.y, 18 * scale, 0, Math.PI * 2);
     ctx.stroke();
+
+    ctx.fillStyle = '#2d8a4e';
+    ctx.beginPath();
+    ctx.arc(chowkCenter.x, chowkCenter.y, 12 * scale, 0, Math.PI * 2);
+    ctx.fill();
 
     // Victoria Clock Tower Roundabout Ring
     const clockCenter = this.coords.worldToCanvas(-80, 75);
+    ctx.strokeStyle = '#2b3644';
+    ctx.lineWidth = baseWidth;
     ctx.beginPath();
     ctx.arc(clockCenter.x, clockCenter.y, 12 * scale, 0, Math.PI * 2);
     ctx.stroke();
@@ -859,12 +1050,14 @@ export class FullMapWindow {
       { x: 0,   z: 0,   label: 'Central Chowk Bazaar',  glyph: '🎪', color: '#ff4081' },
     ];
 
-    BHARAT_LANDMARKS.forEach((lm) => {
-      const pt = this.coords.worldToCanvas(lm.x, lm.z);
-      this._drawLandmarkIcon(ctx, pt.x, pt.y, lm.label, lm.glyph, lm.color);
-    });
+    if (f === 'all' || f === 'landmarks') {
+      BHARAT_LANDMARKS.forEach((lm) => {
+        const pt = this.coords.worldToCanvas(lm.x, lm.z);
+        this._drawLandmarkIcon(ctx, pt.x, pt.y, lm.label, lm.glyph, lm.color);
+      });
+    }
 
-    // Safehouses
+    // 1. Safehouses (Yellow House - Map Legend)
     if (f === 'all' || f === 'safehouses') {
       DEFAULT_POIS.safehouses.forEach((sh) => {
         const pt = this.coords.worldToCanvas(sh.x, sh.z);
@@ -872,9 +1065,25 @@ export class FullMapWindow {
       });
     }
 
+    // 2. Checkpoints (Red Circle - Map Legend)
+    if (f === 'all' || f === 'checkpoints') {
+      (DEFAULT_POIS.checkpoints || []).forEach((cp) => {
+        const pt = this.coords.worldToCanvas(cp.x, cp.z);
+        this._drawCheckpointIcon(ctx, pt.x, pt.y, cp.label);
+      });
+    }
+
+    // 3. Save Points (Blue Triangle - Map Legend)
+    if (f === 'all' || f === 'savepoints') {
+      (DEFAULT_POIS.savePoints || []).forEach((sp) => {
+        const pt = this.coords.worldToCanvas(sp.x, sp.z);
+        this._drawSavePointIcon(ctx, pt.x, pt.y, sp.label);
+      });
+    }
+
     // Gas Stations / Pay 'n' Spray
     if (f === 'all' || f === 'gas') {
-      DEFAULT_POIS.gasStations.forEach((gs) => {
+      (DEFAULT_POIS.gasStations || []).forEach((gs) => {
         const pt = this.coords.worldToCanvas(gs.x, gs.z);
         this._drawGasIcon(ctx, pt.x, pt.y, gs.label);
       });
@@ -882,7 +1091,7 @@ export class FullMapWindow {
 
     // Contraband Dealers
     if (f === 'all' || f === 'dealers') {
-      DEFAULT_POIS.dealers.forEach((dl) => {
+      (DEFAULT_POIS.dealers || []).forEach((dl) => {
         const pt = this.coords.worldToCanvas(dl.x, dl.z);
         this._drawDealerIcon(ctx, pt.x, pt.y, dl.label);
       });
@@ -890,7 +1099,7 @@ export class FullMapWindow {
 
     // Rampages
     if (f === 'all' || f === 'rampages') {
-      DEFAULT_POIS.rampages.forEach((rp) => {
+      (DEFAULT_POIS.rampages || []).forEach((rp) => {
         const pt = this.coords.worldToCanvas(rp.x, rp.z);
         this._drawRampageIcon(ctx, pt.x, pt.y, rp.label);
       });
@@ -947,7 +1156,7 @@ export class FullMapWindow {
 
   _drawHouseIcon(ctx, x, y, label) {
     ctx.save();
-    ctx.fillStyle = '#2ee866';
+    ctx.fillStyle = '#ffd600'; // Yellow Safehouse matching Map Legend!
     ctx.beginPath();
     ctx.arc(x, y, 9, 0, Math.PI * 2);
     ctx.fill();
@@ -969,7 +1178,58 @@ export class FullMapWindow {
 
     if (this.coords.zoom > 0.8) {
       ctx.font = '700 8px "Space Mono", monospace';
-      ctx.fillStyle = '#2ee866';
+      ctx.fillStyle = '#ffd600';
+      ctx.fillText(label, x + 12, y + 3);
+    }
+    ctx.restore();
+  }
+
+  _drawCheckpointIcon(ctx, x, y, label) {
+    ctx.save();
+    ctx.fillStyle = '#ef4444'; // Red Checkpoint matching Map Legend!
+    ctx.beginPath();
+    ctx.arc(x, y, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#05080c';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Inner white dot
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (this.coords.zoom > 0.8) {
+      ctx.font = '700 8px "Space Mono", monospace';
+      ctx.fillStyle = '#ef4444';
+      ctx.fillText(label, x + 12, y + 3);
+    }
+    ctx.restore();
+  }
+
+  _drawSavePointIcon(ctx, x, y, label) {
+    ctx.save();
+    ctx.fillStyle = '#3b82f6'; // Blue Save Point triangle matching Map Legend!
+    ctx.beginPath();
+    ctx.arc(x, y, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#05080c';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Inner white triangle
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(x, y - 5);
+    ctx.lineTo(x + 4.5, y + 3.5);
+    ctx.lineTo(x - 4.5, y + 3.5);
+    ctx.closePath();
+    ctx.fill();
+
+    if (this.coords.zoom > 0.8) {
+      ctx.font = '700 8px "Space Mono", monospace';
+      ctx.fillStyle = '#3b82f6';
       ctx.fillText(label, x + 12, y + 3);
     }
     ctx.restore();
@@ -1088,10 +1348,10 @@ export class FullMapWindow {
     ctx.moveTo(0, 0);
     ctx.arc(0, 0, 36, -Math.PI * 0.65, -Math.PI * 0.35);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.fillStyle = 'rgba(255, 42, 133, 0.15)';
     ctx.fill();
 
-    // Player triangular arrow
+    // Player triangular arrow matching Map Legend (Pink)
     ctx.beginPath();
     ctx.moveTo(0, -14);
     ctx.lineTo(9, 10);
@@ -1099,11 +1359,21 @@ export class FullMapWindow {
     ctx.lineTo(-9, 10);
     ctx.closePath();
 
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#ff2a85'; // Authentic Pink Player blip
     ctx.fill();
     ctx.strokeStyle = '#05080c';
     ctx.lineWidth = 3;
     ctx.stroke();
+
+    // Inner bright white directional spine
+    ctx.beginPath();
+    ctx.moveTo(0, -9);
+    ctx.lineTo(4, 5);
+    ctx.lineTo(0, 2.5);
+    ctx.lineTo(-4, 5);
+    ctx.closePath();
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
 
     ctx.restore();
   }

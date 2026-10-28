@@ -2,7 +2,7 @@ import * as THREE from '../assets/vendor/three.module.js';
 import { ViceCityWorld } from './world/index.js';
 import { VehicleTrafficPoliceSystem } from './vehicles/index.js';
 import { CombatWeaponsSystem } from './combat/index.js';
-import { MiniGamesAndEconomySystem, FullMapWindow } from './ui/index.js';
+import { MiniGamesAndEconomySystem, FullMapWindow, MapTelemetryBridge, GTAMinimapHUD } from './ui/index.js';
 import { VFXHudAndAudioSystem } from './ui/index.js';
 
 export class ViceCityChinatownEngine {
@@ -297,6 +297,33 @@ export class ViceCityChinatownEngine {
         },
       },
     });
+
+    // 7c. Geospatial Telemetry Bridge for Synchronized Radar & Map Tracking
+    this.telemetryBridge = new MapTelemetryBridge({
+      mapWindow: this.mapWindow,
+      hudSystem: this.vfxHud,
+    });
+    this.telemetryBridge.onTeleport((x, z) => {
+      this.combatSystem.teleportPlayer(x, 0.5, z);
+    });
+
+    // 7d. GTAMinimapHUD Retrofit Instance
+    this.gtaMinimapHUD = this.vfxHud?.gtaMinimapHUD || new GTAMinimapHUD({
+      canvas: document.getElementById('vc-comic-hud-canvas'),
+      ctx: this.vfxHud?.hudCtx,
+      fullMapWindow: this.mapWindow,
+      mapTexture: this.vfxHud?.mapImage,
+      radius: 95,
+      offsetX: 24,
+      offsetY: 24,
+      onToggleFullMap: (origin) => {
+        this.vfxHud?.playSFX('ui_open', { volume: 0.5 });
+        this.mapWindow?.open(origin);
+      },
+    });
+    if (this.gtaMinimapHUD) {
+      this.gtaMinimapHUD.fullMapWindow = this.mapWindow;
+    }
 
     if (this.economySystem?.callbacks) {
       this.economySystem.callbacks.onOpenFullMap = () => {
@@ -1179,6 +1206,17 @@ export class ViceCityChinatownEngine {
     }
   }
 
+  toggleTracerDebug() {
+    const canvas = document.getElementById('vc-tracer-debug-canvas');
+    if (!canvas) return;
+    if (canvas.style.display === 'none') {
+      canvas.style.display = 'block';
+      this.world?.worldTracer?.renderDebugCanvas(canvas, 3);
+    } else {
+      canvas.style.display = 'none';
+    }
+  }
+
   regenerateProceduralCity(customSeed) {
     if (typeof this.world?.regenerateProceduralCity !== 'function') return null;
     const nextSeed =
@@ -1533,7 +1571,37 @@ export class ViceCityChinatownEngine {
       ? this.world.getDistrictAt(playerState.x, playerState.z)
       : (playerState.district || 'OCEAN BEACH');
     this.economySystem.setLiveLocation(curDistrict, playerState.x, playerState.z);
+    const curSpeed = activeVeh
+      ? (activeVeh.speed || Math.hypot(activeVeh.vx || 0, activeVeh.vz || 0))
+      : Math.hypot(playerState.vx || 0, playerState.vz || 0);
+
+    // Existing handles:
     this.mapWindow?.setPlayerState(playerState.x, playerState.z, playerState.heading || playerState.rotationY || 0);
+
+    // Sync Telemetry Bridge
+    this.telemetryBridge?.updatePlayerTelemetry({
+      x: playerState.x,
+      y: playerState.y || 0,
+      z: playerState.z,
+      vx: playerState.vx || (activeVeh ? activeVeh.vx : 0) || 0,
+      vz: playerState.vz || (activeVeh ? activeVeh.vz : 0) || 0,
+      speed: curSpeed,
+      heading: playerState.heading || playerState.rotationY || 0,
+      cameraYaw: this.cameraYaw || (this.cameraFollow ? this.cameraFollow.rotation?.y : 0) || 0,
+      health: playerState.health || 100,
+      armor: playerState.armor || 100,
+      district: curDistrict
+    });
+
+    // New Retrofit Hook:
+    this.gtaMinimapHUD?.update(playerState.x, playerState.z, curSpeed, {
+      heading: playerState.heading || playerState.rotationY || 0,
+      cameraYaw: this.cameraYaw || (this.cameraFollow ? this.cameraFollow.rotation?.y : 0) || 0,
+      health: playerState.health || 100,
+      armor: playerState.armor || 100,
+      waypoint: this.mapWindow?.activeWaypoint,
+      autoRender: false,
+    });
 
     // 6. Update Contextual Prompt
     this._updateContextPrompt(playerState);

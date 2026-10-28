@@ -51,6 +51,7 @@ import {
   VOICE_CATEGORY_POOLS,
   ViceAudioEngine
 } from '../audio/index.js';
+import { GTAMinimapHUD } from './gta_minimap_hud.js';
 
 
 // ============================================================================
@@ -90,6 +91,18 @@ export const DEFAULT_POIS = {
     { x: 42, z: -45, label: 'Antilia Sky Penthouse' },
     { x: -75, z: -75, label: 'Jaipur Palace Suite' },
     { x: -80, z: 75, label: 'Colonial Heritage Haveli' },
+  ],
+  checkpoints: [
+    { x: 0, z: 75, label: 'India Gate Checkpoint' },
+    { x: 88, z: -30, label: 'Yamuna Expressway Toll' },
+    { x: 0, z: 0, label: 'Central Chowk Checkpoint' },
+    { x: 0, z: -120, label: 'North Gate Checkpoint' },
+  ],
+  savePoints: [
+    { x: 75, z: -85, label: 'Taj Mahal River Walk' },
+    { x: 0, z: 50, label: 'Secretariat Plaza' },
+    { x: -80, z: 30, label: 'Old Mint Save Point' },
+    { x: -115, z: 75, label: 'Customs House Pier' },
   ],
   gasStations: [
     { x: 22, z: -15, label: 'Central Chowk Fuel & Service' },
@@ -1422,8 +1435,41 @@ export class VFXHudAndAudioSystem {
     document.body.appendChild(this.hudCanvas);
     this.hudCtx = this.hudCanvas.getContext('2d');
 
+    this.mapImage = null;
+    this.gtaMinimapHUD = new GTAMinimapHUD({
+      canvas: this.hudCanvas,
+      ctx: this.hudCtx,
+      mapTexture: '/assets/images/gta_bharat_map.jpg',
+      radius: 95,
+      offsetX: 24,
+      offsetY: 24,
+      onToggleFullMap: (origin) => {
+        this.audio?.playSFX('ui_open', { volume: 0.5 });
+        if (typeof this.callbacks.onOpenFullMap === 'function') {
+          this.callbacks.onOpenFullMap(origin);
+        }
+      },
+    });
+    this._loadMapImage();
+
     this._resizeHudCanvas();
     this._bindHudInteractionListeners();
+  }
+
+  _loadMapImage() {
+    if (typeof Image === 'undefined') return;
+    const img = new Image();
+    img.src = '/assets/images/gta_bharat_map.jpg';
+    img.onload = () => {
+      this.mapImage = img;
+      if (this.gtaMinimapHUD) {
+        this.gtaMinimapHUD.mapImage = img;
+        this.gtaMinimapHUD._buildOffscreenCache();
+      }
+    };
+    img.onerror = () => {
+      this.mapImage = null;
+    };
   }
 
   _resizeHudCanvas() {
@@ -2626,6 +2672,40 @@ export class VFXHudAndAudioSystem {
    *   flashing ACPD blips, and center White Triangular Player Arrow with bold black comic outline.
    */
   _drawBottomLeftRadarMinimap(ctx, W, H, gameState = {}) {
+    if (this.gtaMinimapHUD) {
+      this.gtaMinimapHUD.ctx = ctx;
+      this.gtaMinimapHUD.canvas = this.hudCanvas;
+      this.gtaMinimapHUD.update(
+        this.hudState.playerX,
+        this.hudState.playerZ,
+        this.hudState.vehicleSpeed || Math.hypot(this.hudState.playerVx || 0, this.hudState.playerVz || 0),
+        {
+          heading: this.hudState.playerHeading,
+          cameraYaw: this.hudState.cameraYaw,
+          health: this.hudState.health,
+          maxHealth: this.hudState.maxHealth,
+          armor: this.hudState.armor,
+          maxArmor: this.hudState.maxArmor,
+          pois: gameState.pois || this.world?.pois || DEFAULT_POIS,
+          waypoint: gameState.waypoint || this.activeWaypoint,
+          autoRender: false,
+        }
+      );
+
+      this.gtaMinimapHUD.render(ctx, W, H);
+
+      this.hitRegions.minimap = {
+        cx: this.gtaMinimapHUD._screenPos.cx,
+        cy: this.gtaMinimapHUD._screenPos.cy,
+        radius: this.gtaMinimapHUD.radius,
+        x: this.gtaMinimapHUD._screenPos.cx - this.gtaMinimapHUD.radius,
+        y: this.gtaMinimapHUD._screenPos.cy - this.gtaMinimapHUD.radius,
+        w: this.gtaMinimapHUD.diameter,
+        h: this.gtaMinimapHUD.diameter,
+      };
+      return;
+    }
+
     const hs = this.hudState;
     const size = 168;
     const radius = size * 0.5;
@@ -2662,25 +2742,34 @@ export class VFXHudAndAudioSystem {
     const px = hs.playerX;
     const pz = hs.playerZ;
 
-    // Draw GTA Bharat Diorama Elevated Landmass Slab
-    ctx.fillStyle = '#22252c'; // Charcoal urban terrain base
-    ctx.fillRect((-135 - px) * worldToRadarScale, (-135 - pz) * worldToRadarScale, 270 * worldToRadarScale, 270 * worldToRadarScale);
+    const slabX = (-135 - px) * worldToRadarScale;
+    const slabZ = (-135 - pz) * worldToRadarScale;
+    const slabW = 270 * worldToRadarScale;
+    const slabH = 270 * worldToRadarScale;
 
-    // Draw Eastern Yamuna River Channel cutting through the east
-    ctx.fillStyle = '#10465c'; // Teal water channel
-    ctx.fillRect((68 - px) * worldToRadarScale, (-135 - pz) * worldToRadarScale, 67 * worldToRadarScale, 155 * worldToRadarScale);
+    if (this.mapImage && this.mapImage.complete && this.mapImage.naturalWidth > 0) {
+      ctx.drawImage(this.mapImage, slabX, slabZ, slabW, slabH);
+    } else {
+      // Draw GTA Bharat Diorama Elevated Landmass Slab
+      ctx.fillStyle = '#22252c'; // Charcoal urban terrain base
+      ctx.fillRect(slabX, slabZ, slabW, slabH);
 
-    // Marble riverbank ghats along Yamuna
-    ctx.fillStyle = '#4a5460';
-    ctx.fillRect((64 - px) * worldToRadarScale, (-135 - pz) * worldToRadarScale, 4 * worldToRadarScale, 155 * worldToRadarScale);
+      // Draw Eastern Yamuna River Channel cutting through the east
+      ctx.fillStyle = '#10465c'; // Teal water channel
+      ctx.fillRect((68 - px) * worldToRadarScale, (-135 - pz) * worldToRadarScale, 67 * worldToRadarScale, 155 * worldToRadarScale);
 
-    // Amber Fort sandstone terrace in North-West
-    ctx.fillStyle = '#342622';
-    ctx.fillRect((-125 - px) * worldToRadarScale, (-125 - pz) * worldToRadarScale, 80 * worldToRadarScale, 80 * worldToRadarScale);
+      // Marble riverbank ghats along Yamuna
+      ctx.fillStyle = '#4a5460';
+      ctx.fillRect((64 - px) * worldToRadarScale, (-135 - pz) * worldToRadarScale, 4 * worldToRadarScale, 155 * worldToRadarScale);
 
-    // Rajpath ceremonial lawn strip along Central Vista
-    ctx.fillStyle = '#183822';
-    ctx.fillRect((-16 - px) * worldToRadarScale, (15 - pz) * worldToRadarScale, 32 * worldToRadarScale, 110 * worldToRadarScale);
+      // Amber Fort sandstone terrace in North-West
+      ctx.fillStyle = '#342622';
+      ctx.fillRect((-125 - px) * worldToRadarScale, (-125 - pz) * worldToRadarScale, 80 * worldToRadarScale, 80 * worldToRadarScale);
+
+      // Rajpath ceremonial lawn strip along Central Vista
+      ctx.fillStyle = '#183822';
+      ctx.fillRect((-16 - px) * worldToRadarScale, (15 - pz) * worldToRadarScale, 32 * worldToRadarScale, 110 * worldToRadarScale);
+    }
 
     // Draw Bridges connecting islands
     const bridges = gameState.bridges || this.world?.bridges || DEFAULT_BRIDGES;
@@ -2852,11 +2941,25 @@ export class VFXHudAndAudioSystem {
       return { x: cx + rx, y: cy + ry, clamped: dist > maxBlipR };
     };
 
-    // Safehouse Green House Icon
+    // Safehouse Yellow House Icon (Map Legend)
     const safehouses = gameState.safehouses || this.world?.safehouses || DEFAULT_POIS.safehouses;
     safehouses.forEach((sh) => {
       const pt = projectBlip(sh.x, sh.z);
       this._drawSafehouseRadarIcon(ctx, pt.x, pt.y);
+    });
+
+    // Checkpoint Red Circle Icon (Map Legend)
+    const checkpoints = gameState.checkpoints || this.world?.checkpoints || DEFAULT_POIS.checkpoints || [];
+    checkpoints.forEach((cp) => {
+      const pt = projectBlip(cp.x, cp.z);
+      this._drawCheckpointRadarIcon(ctx, pt.x, pt.y);
+    });
+
+    // Save Point Blue Triangle Icon (Map Legend)
+    const savePoints = gameState.savePoints || this.world?.savePoints || DEFAULT_POIS.savePoints || [];
+    savePoints.forEach((sp) => {
+      const pt = projectBlip(sp.x, sp.z);
+      this._drawSavePointRadarIcon(ctx, pt.x, pt.y);
     });
 
     // Cyan Gas Station Pump Icon (matching Screenshot 1!)
@@ -3069,21 +3172,31 @@ export class VFXHudAndAudioSystem {
       align: 'center',
     });
 
-    // 5. Center White Triangular Player Arrow with bold black comic outline
+    // 5. Center Pink / White Triangular Player Arrow with bold black comic outline (Map Legend)
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(hs.playerHeading - hs.cameraYaw);
     ctx.beginPath();
-    ctx.moveTo(0, -10);
-    ctx.lineTo(7.5, 8);
+    ctx.moveTo(0, -11);
+    ctx.lineTo(8, 8.5);
     ctx.lineTo(0, 4.5);
-    ctx.lineTo(-7.5, 8);
+    ctx.lineTo(-8, 8.5);
+    ctx.closePath();
+    ctx.fillStyle = '#ff2a85'; // Authentic Pink Player Arrow from Map Legend
+    ctx.fill();
+    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = '#000000';
+    ctx.stroke();
+
+    // Inner bright white directional spine
+    ctx.beginPath();
+    ctx.moveTo(0, -7.5);
+    ctx.lineTo(3.5, 4);
+    ctx.lineTo(0, 2);
+    ctx.lineTo(-3.5, 4);
     ctx.closePath();
     ctx.fillStyle = '#ffffff';
     ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#000000';
-    ctx.stroke();
     ctx.restore();
 
     ctx.restore();
@@ -3101,7 +3214,42 @@ export class VFXHudAndAudioSystem {
     ctx.lineTo(-5, -1);
     ctx.lineTo(-7, -1);
     ctx.closePath();
-    ctx.fillStyle = '#2ee866';
+    ctx.fillStyle = '#ffd600'; // Yellow Safe House matching Map Legend
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#000000';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawCheckpointRadarIcon(ctx, x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#ef4444'; // Red Checkpoint matching Map Legend
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#000000';
+    ctx.stroke();
+
+    // Inner white dot
+    ctx.beginPath();
+    ctx.arc(0, 0, 2, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  _drawSavePointRadarIcon(ctx, x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    ctx.moveTo(0, -7);
+    ctx.lineTo(6, 4.5);
+    ctx.lineTo(-6, 4.5);
+    ctx.closePath();
+    ctx.fillStyle = '#3b82f6'; // Blue Save Point triangle matching Map Legend
     ctx.fill();
     ctx.lineWidth = 2.2;
     ctx.strokeStyle = '#000000';

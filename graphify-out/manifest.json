@@ -156,15 +156,15 @@
     "semantic_hash": ""
   },
   "web_play/bundle.js": {
-    "mtime": 1793037963.891794,
-    "seen": 1793038115.765576,
-    "ast_hash": "0280ba3b2434c7e9e43c8009ea0e5085",
+    "mtime": 1793169868.6952586,
+    "seen": 1793170248.8205411,
+    "ast_hash": "2db4bf9a329c3328d2d6ad587f468e98",
     "semantic_hash": ""
   },
   "web_play/package.json": {
-    "mtime": 1793037869.6733074,
-    "seen": 1793038115.765576,
-    "ast_hash": "f801fb9ab1d6dee5bab3100747602d53",
+    "mtime": 1793038465.44212,
+    "seen": 1793170248.8205478,
+    "ast_hash": "1a3b2e421ccf1f4f68a0a8a1eec3c6bd",
     "semantic_hash": ""
   },
   "web_play/server.js": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "web_play/src/main.js": {
-    "mtime": 1793037455.9366941,
-    "seen": 1793038115.765576,
-    "ast_hash": "b2561dd1155cbd847ed1e05bcc424c2d",
+    "mtime": 1793169793.1775084,
+    "seen": 1793170248.8206227,
+    "ast_hash": "d190658dc595a290ff0b07a59643da91",
     "semantic_hash": ""
   },
   "web_play/src/minigames_pda_economy.js": {
@@ -312,9 +312,9 @@
     "semantic_hash": ""
   },
   "web_play/index.html": {
-    "mtime": 1793011385.200951,
-    "seen": 1793038115.766589,
-    "ast_hash": "e29db14955177d7b9938373de0b91ab7",
+    "mtime": 1793169876.186224,
+    "seen": 1793170248.820964,
+    "ast_hash": "918b0e657a2787aeb4fdfbf37272d16d",
     "semantic_hash": ""
   },
   "GTA India/inspo assets/5 star situation.jpg": {
@@ -708,15 +708,15 @@
     "semantic_hash": ""
   },
   "web_play/src/ui/hud_system.js": {
-    "mtime": 1793037264.5058799,
-    "seen": 1793038115.765576,
-    "ast_hash": "6b08470d56563f7efe110a6f04914e61",
+    "mtime": 1793165022.2357247,
+    "seen": 1793170248.8206437,
+    "ast_hash": "540757cb454cebcb6efe9c1fba70a628",
     "semantic_hash": ""
   },
   "web_play/src/ui/index.js": {
-    "mtime": 1793015796.5582285,
-    "seen": 1793038115.765576,
-    "ast_hash": "6a78702a1a89d139933ac572d2387d58",
+    "mtime": 1793163417.8184526,
+    "seen": 1793170248.8206508,
+    "ast_hash": "4b3ab49da56de59d56c564fd15ce4301",
     "semantic_hash": ""
   },
   "web_play/src/ui/smartphone.js": {
@@ -732,9 +732,9 @@
     "semantic_hash": ""
   },
   "web_play/src/vehicles/vehicle_system.js": {
-    "mtime": 1793037427.042624,
-    "seen": 1793038115.765576,
-    "ast_hash": "c8ce37e5f324fb548ba41c5cdb4d765a",
+    "mtime": 1793167087.8531685,
+    "seen": 1793170248.820689,
+    "ast_hash": "0504f89ca8ca0cf9892263760aa1add0",
     "semantic_hash": ""
   },
   "web_play/src/wasm/index.js": {
@@ -750,15 +750,15 @@
     "semantic_hash": ""
   },
   "web_play/src/world/index.js": {
-    "mtime": 1793004533.7454002,
-    "seen": 1793004680.2673488,
-    "ast_hash": "a4ccc96fa8b75e087d7a645c83c73042",
+    "mtime": 1793169487.0588303,
+    "seen": 1793170248.8208,
+    "ast_hash": "1d43c1b18cd6a13f937f18c7c3ff0554",
     "semantic_hash": ""
   },
   "web_play/src/world/world_system.js": {
-    "mtime": 1793037625.2248187,
-    "seen": 1793038115.766589,
-    "ast_hash": "eed3ab9507fbd3e30111d93a1b06e659",
+    "mtime": 1793169724.3888657,
+    "seen": 1793170248.820818,
+    "ast_hash": "0418019c3cebba5bf59aa1bd1d860a31",
     "semantic_hash": ""
   },
   "native_engine/src/combat_wasm_api.cpp": {
@@ -792,15 +792,15 @@
     "semantic_hash": ""
   },
   "web_play/src/ui/map_coords.js": {
-    "mtime": 1793037212.405747,
-    "seen": 1793038115.765576,
-    "ast_hash": "5820abda01432841b0251675ae535b06",
+    "mtime": 1793077156.6854334,
+    "seen": 1793170248.820657,
+    "ast_hash": "eb418e37305df60f6d862c2dabd555e7",
     "semantic_hash": ""
   },
   "web_play/src/ui/map_window.js": {
-    "mtime": 1793037322.082518,
-    "seen": 1793038115.765576,
-    "ast_hash": "2a8acf56460567b081df9e7f50d68793",
+    "mtime": 1793160458.6243062,
+    "seen": 1793170248.8206627,
+    "ast_hash": "3ac2a4d470199df900f90f3d83c66532",
     "semantic_hash": ""
   },
   "GTA India/inspo assets/gta_india_diorama_map.jpg": {
@@ -1191,6 +1191,108 @@
     "mtime": 1793006960.1230636,
     "seen": 1793038115.7675853,
     "ast_hash": "3546c8eaf2e08a45a1beee921b68301f",
+    "semantic_hash": ""
+  },
+  "scratch/patch_main.js": {
+    "mtime": 1793167152.225403,
+    "seen": 1793170248.82044,
+    "ast_hash": "487878d3140eedb9801316ee1e1a22c2",
+    "semantic_hash": ""
+  },
+  "scratch/patch_step2_main.js": {
+    "mtime": 1793169786.3731847,
+    "seen": 1793170248.8204513,
+    "ast_hash": "a8c0f695a83d42d562c9f8214ed621a1",
+    "semantic_hash": ""
+  },
+  "scratch/patch_step2_world_system.js": {
+    "mtime": 1793169690.1647403,
+    "seen": 1793170248.8204663,
+    "ast_hash": "7a618786f0f9ff403fa62a54c6a1d5f3",
+    "semantic_hash": ""
+  },
+  "scratch/patch_vehicle_system.js": {
+    "mtime": 1793167078.008028,
+    "seen": 1793170248.8204768,
+    "ast_hash": "7a93d5a20043e55f5c822cbc33529e15",
+    "semantic_hash": ""
+  },
+  "scratch/patch_world_system.js": {
+    "mtime": 1793167044.2337017,
+    "seen": 1793170248.8204842,
+    "ast_hash": "33790753e5d6fbe3315e4d5521780981",
+    "semantic_hash": ""
+  },
+  "scratch/test_gta_minimap_hud.mjs": {
+    "mtime": 1793165065.561891,
+    "seen": 1793170248.8204906,
+    "ast_hash": "4c7472dc4c41a756df83ab5131ab369f",
+    "semantic_hash": ""
+  },
+  "scratch/test_map_and_minimap.mjs": {
+    "mtime": 1793160577.465976,
+    "seen": 1793170248.8204968,
+    "ast_hash": "36ece83573147e62b653bb71f8c66541",
+    "semantic_hash": ""
+  },
+  "scratch/test_procedural_generator.mjs": {
+    "mtime": 1793169507.1769843,
+    "seen": 1793170248.8205032,
+    "ast_hash": "968a78f4286cba3bdf6a1ddb76a558d3",
+    "semantic_hash": ""
+  },
+  "scratch/test_procedural_tracer.mjs": {
+    "mtime": 1793166862.0493488,
+    "seen": 1793170248.8205092,
+    "ast_hash": "131a2fcacab9dc42b18edb8e448f0c17",
+    "semantic_hash": ""
+  },
+  "web_play/src/ui/gta_minimap_hud.js": {
+    "mtime": 1793164997.8357563,
+    "seen": 1793170248.8206367,
+    "ast_hash": "79a67438e74a3cd750c580d4bbbe2c9b",
+    "semantic_hash": ""
+  },
+  "web_play/src/ui/telemetry_bridge.js": {
+    "mtime": 1793160059.3436737,
+    "seen": 1793170248.8206758,
+    "ast_hash": "efa04d4e4bcb2c566dde68913c7624c8",
+    "semantic_hash": ""
+  },
+  "web_play/src/world/procedural_world_generator.js": {
+    "mtime": 1793169635.1389976,
+    "seen": 1793170248.8208058,
+    "ast_hash": "f14784a112e6382b398209fd9eb299ce",
+    "semantic_hash": ""
+  },
+  "web_play/src/world/procedural_world_tracer.js": {
+    "mtime": 1793166829.9597397,
+    "seen": 1793170248.8208117,
+    "ast_hash": "9dcd6865db64a5baed0eff142090d08a",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/123-legends-registration.jpg": {
+    "mtime": 1793168586.289682,
+    "seen": 1793170248.8211586,
+    "ast_hash": "e0815a6f6f843b6278c6f020b273409b",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/123-road network.jpg": {
+    "mtime": 1793168653.6375134,
+    "seen": 1793170248.8211725,
+    "ast_hash": "682fc3a22dfbf82e5d36afc7eb811992",
+    "semantic_hash": ""
+  },
+  "GTA India/inspo assets/map assets/123-zone-land-overlay.jpg": {
+    "mtime": 1793168630.2994983,
+    "seen": 1793170248.8211823,
+    "ast_hash": "c05aa3762049eedf2b28886b3be2443d",
+    "semantic_hash": ""
+  },
+  "web_play/assets/images/gta_bharat_map.jpg": {
+    "mtime": 1793166661.5270386,
+    "seen": 1793170248.8218958,
+    "ast_hash": "d8660a649247c0129ede3a823e964bd8",
     "semantic_hash": ""
   }
 }
