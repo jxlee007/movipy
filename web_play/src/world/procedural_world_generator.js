@@ -1,3 +1,4 @@
+import { WORLD_BOUNDS } from '../ui/map_coords.js';
 /**
  * Grand Theft Argon - S2 Procedural World Generation Pipeline
  * 
@@ -30,42 +31,30 @@ import { TILE_TYPES, TILE_SURFACE_CONFIG, LANDMARK_RESERVATIONS } from './proced
 export const PROCEDURAL_GRID_REGISTRY = {
   project: 'Grand Theft Argon (GTA Bharat Layer)',
   resolution: '2048x1152_source_matrix',
-  worldBounds: { minX: -135.0, maxX: 135.0, minZ: -135.0, maxZ: 135.0 },
+  worldBounds: { minX: -800.0, maxX: 800.0, minZ: -450.0, maxZ: 450.0 },
   registrationRegistry: {
     safehouses: [
       {
         id: 'sh_antilia_sky_01',
-        wx: 42.00,
-        wz: -45.00,
-        ui_label: 'Antilia Sky Penthouse',
-        spawn_trigger_radius: 4.5,
+        wx: 260.00, wz: -120.00, ui_label: 'Antilia Sky Penthouse', spawn_trigger_radius: 10.0,
         active_mesh_glow: '#ffd600',
         district: 'EAST RIVERFRONT'
       },
       {
         id: 'sh_jaipur_palace_02',
-        wx: -75.00,
-        wz: -75.00,
-        ui_label: 'Jaipur Palace Suite',
-        spawn_trigger_radius: 5.0,
+        wx: -480.00, wz: -200.00, ui_label: 'Jaipur Palace Suite', spawn_trigger_radius: 12.0,
         active_mesh_glow: '#ffd600',
         district: 'AMBER FORT'
       },
       {
         id: 'sh_heritage_haven_03',
-        wx: -80.00,
-        wz: 75.00,
-        ui_label: 'Colonial Heritage Haveli',
-        spawn_trigger_radius: 4.5,
+        wx: -480.00, wz: 210.00, ui_label: 'Colonial Heritage Haveli', spawn_trigger_radius: 10.0,
         active_mesh_glow: '#ffd600',
         district: 'OLD HERITAGE QUARTER'
       },
       {
         id: 'sh_river_villa_04',
-        wx: 34.00,
-        wz: -65.00,
-        ui_label: 'Yamuna Riverfront Villa',
-        spawn_trigger_radius: 4.5,
+        wx: 220.00, wz: -240.00, ui_label: 'Yamuna Riverfront Villa', spawn_trigger_radius: 10.0,
         active_mesh_glow: '#ffd600',
         district: 'TAJ CHARBAGH'
       }
@@ -73,37 +62,25 @@ export const PROCEDURAL_GRID_REGISTRY = {
     checkpoints: [
       {
         id: 'cp_central_chowk',
-        wx: 0.00,
-        wz: 0.00,
-        ui_label: 'Central Chowk Grand Roundabout',
-        spawn_trigger_radius: 5.5,
+        wx: 0.00, wz: 0.00, ui_label: 'Central Chowk Grand Roundabout', spawn_trigger_radius: 14.0,
         active_mesh_glow: '#ff0055',
         district: 'CENTRAL CHOWK'
       },
       {
         id: 'cp_india_gate',
-        wx: 0.00,
-        wz: 75.00,
-        ui_label: 'India Gate Memorial Plaza',
-        spawn_trigger_radius: 6.0,
+        wx: 0.00, wz: 210.00, ui_label: 'India Gate Memorial Plaza', spawn_trigger_radius: 14.0,
         active_mesh_glow: '#ff0055',
         district: 'CENTRAL VISTA'
       },
       {
         id: 'cp_expressway_toll',
-        wx: 88.00,
-        wz: -30.00,
-        ui_label: 'Yamuna Expressway Toll Gate',
-        spawn_trigger_radius: 5.5,
+        wx: 420.00, wz: -80.00, ui_label: 'Yamuna Expressway Toll Gate', spawn_trigger_radius: 14.0,
         active_mesh_glow: '#ff0055',
         district: 'EXPRESSWAY FLYOVER'
       },
       {
         id: 'cp_north_bazaar',
-        wx: -12.00,
-        wz: -80.00,
-        ui_label: 'North Bazaar Checkpoint',
-        spawn_trigger_radius: 5.0,
+        wx: -120.00, wz: -210.00, ui_label: 'North Bazaar Checkpoint', spawn_trigger_radius: 12.0,
         active_mesh_glow: '#ff0055',
         district: 'NORTH CORRIDOR'
       }
@@ -111,28 +88,19 @@ export const PROCEDURAL_GRID_REGISTRY = {
     savePoints: [
       {
         id: 'sp_taj_river_walk',
-        wx: 75.00,
-        wz: -85.00,
-        ui_label: 'Taj Mahal River Terminal',
-        spawn_trigger_radius: 4.0,
+        wx: 420.00, wz: -220.00, ui_label: 'Taj Mahal River Terminal', spawn_trigger_radius: 10.0,
         active_mesh_glow: '#00e5ff',
         district: 'TAJ RIVERWALK'
       },
       {
         id: 'sp_secretariat_plz',
-        wx: 0.00,
-        wz: 50.00,
-        ui_label: 'Secretariat Plaza Save Terminal',
-        spawn_trigger_radius: 4.0,
+        wx: 0.00, wz: 140.00, ui_label: 'Secretariat Plaza Save Terminal', spawn_trigger_radius: 10.0,
         active_mesh_glow: '#00e5ff',
         district: 'SECRETARIAT'
       },
       {
         id: 'sp_amber_gate',
-        wx: -65.00,
-        wz: -75.00,
-        ui_label: 'Amber Suraj Pol Terminal',
-        spawn_trigger_radius: 4.0,
+        wx: -420.00, wz: -200.00, ui_label: 'Amber Suraj Pol Terminal', spawn_trigger_radius: 10.0,
         active_mesh_glow: '#00e5ff',
         district: 'AMBER BASTION'
       }
@@ -151,7 +119,7 @@ export const PROCEDURAL_GRID_REGISTRY = {
 // ============================================================================
 
 export class RoadNetworkGraphExtractor {
-  constructor(gridResolution = 128, worldBounds = { minX: -135, maxX: 135, minZ: -135, maxZ: 135 }) {
+  constructor(gridResolution = 160, worldBounds = WORLD_BOUNDS) {
     this.N = gridResolution;
     this.bounds = worldBounds;
     this.worldWidth = this.bounds.maxX - this.bounds.minX;
@@ -526,7 +494,7 @@ export class World3DProceduralGenerator {
     // Sub-engines
     this.graphExtractor = new RoadNetworkGraphExtractor(
       this.worldTracer?.gridSize || 128,
-      this.worldTracer?.worldBounds || { minX: -135, maxX: 135, minZ: -135, maxZ: 135 }
+      this.worldTracer?.worldBounds || WORLD_BOUNDS
     );
     this.legendEngine = new LegendRegistrationEngine(this.scene);
   }

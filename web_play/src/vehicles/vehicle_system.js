@@ -868,8 +868,8 @@ export class VehicleTrafficPoliceSystem {
     const numTraffic = 22;
     for (let i = 0; i < numTraffic; i++) {
       const lane = roadLanes[i % roadLanes.length];
-const minC = lane.minCoord ?? -135;
-      const maxC = lane.maxCoord ?? 135;
+const minC = lane.minCoord ?? -800;
+      const maxC = lane.maxCoord ?? 800;
       const span = maxC - minC;
       const frac = ((i * 0.29 + 0.13) % 1.0);
       const travelCoord = minC + frac * span;
@@ -1901,7 +1901,7 @@ _getTrafficLanes() {
         if (
           v.isTraffic &&
           !v.isParked &&
-          (distToPlayer > 210 || ((v.isExploded || v.isWrecked) && distToPlayer > 135)) &&
+          (distToPlayer > 450 || ((v.isExploded || v.isWrecked) && distToPlayer > 250)) &&
           candidateLanes.length > 0
         ) {
           for (let attempt = 0; attempt < 8; attempt++) {

@@ -1,17 +1,17 @@
 # Graph Report - MVP  (2026-10-28)
 
 ## Corpus Check
-- 84 files · ~574,669 words
+- 96 files · ~578,820 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 8 file(s) not represented in the graph (top: .xml 4, (none) 1, .zip 1)
+- Unclassified: 10 file(s) not represented in the graph (top: .xml 6, (none) 1, .zip 1)
 
 ## Summary
-- 5599 nodes · 10727 edges · 243 communities (147 shown, 96 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 845 edges (avg confidence: 0.85)
+- 5623 nodes · 10755 edges · 240 communities (151 shown, 89 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 842 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ea2b6e91`
+- Built from commit: `aa0207c1`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -26,7 +26,7 @@
 - CombatWeaponsSystem
 - addComicOutline
 - _updatePlayerVehicle
-- GameEngineState
+- map_coords.js
 - AnimationAction
 - CameraSystem
 - WebGLProgram
@@ -74,7 +74,7 @@
 - WasmEngineBridge
 - earcutLinked
 - earcutLinked
-- dispose
+- WebGLObjects
 - Matrix4
 - Quaternion
 - WebGLState
@@ -112,7 +112,7 @@
 - regenerateProceduralCity
 - getProgram
 - BatchedMesh
-- set
+- normalize
 - Euler
 - WebGLPrograms
 - Triangle
@@ -124,7 +124,7 @@
 - _bindHudInteractionListeners
 - Ray
 - arraysEqual
-- .multiplyMatrices
+- WebGLMaterials
 - AnimationClip
 - .dispose
 - AudioListener
@@ -139,14 +139,13 @@
 - smartphone.js
 - AnimationMixer
 - OrthographicCamera
-- Loader
 - .normalize
 - Curve
 - initGLContext
 - CatmullRomCurve3
 - InstancedMesh
 - getValueSize
-- initGLContext
+- smartphone.js
 - .copy
 - WebGLUniforms
 - combat_wasm_api.cpp
@@ -155,7 +154,6 @@
 - Line3
 - WebGLUniformsGroups
 - WebGLCubeMaps
-- Fog
 - InterleavedBufferAttribute
 - MissionType
 - LoadingManager
@@ -169,7 +167,7 @@
 - .parseObject
 - SphericalHarmonics3
 - subdivide
-- WebGLCubeMaps
+- dispose
 - WebGLShadowMap
 - WasmBuildingOutput
 - Skeleton
@@ -181,31 +179,31 @@
 - .render
 - WebGLShadowMap
 - WasmNPCOutput
-- world/index.js
+- world_system.js
 - AGENT 3: Camera System + UI Menus
-- RenderTarget
+- SmartphoneUIState
 - addShape
-- BufferGeometry
-- setInterpolation
+- SpotLight
+- at
 - image_edge_proc.cpp
 - KeyBindings
 - QuadraticBezierCurve
 - VehicleType
 - CurvePath
 - Shape
-- World3DProceduralGenerator
-- camera_wasm_api.cpp
+- computeTangents
+- CameraFrameOutput
 - WebGLUniformsGroups
-- ExtrudeGeometry
+- init
 - Frustum
 - render
 - WebGLPrograms
 - test_gta_minimap_hud.mjs
 - GameUIState
 - EllipseCurve
+- WebGLBufferRenderer
 - MeshPhysicalMaterial
 - .clamp
-- CylinderGeometry
 - .getContext
 - createElementNS
 - update
@@ -219,29 +217,22 @@
 - generateUVs
 - .parse
 - toJSON
+- .constructor
 - Composite
 - WebGLClipping
-- GLBufferAttribute
 - _points
-- MeshBasicMaterial
-- PointLight
+- SphereGeometry
 - WebGLClipping
 - AnimationObjectGroup
 - Cylindrical
 - flatten
-- WebGLRenderList
-- InstancedInterleavedBuffer
-- .setHSL
+- toNonIndexed
 - WebGLGeometries
 - Sprite
-- _acquireFromPool
 - ref_fs
-- FogExp2
 - CompressedTexture
-- .constructor
 - createElementNS
 - CameraRigType
-- MeshMatcapMaterial
 - _bindClickEventListener
 - Output Format
 - map-generator-prompt.md
@@ -252,7 +243,7 @@
 - Uniform
 
 ## God Nodes (most connected - your core abstractions)
-1. `constructor()` - 191 edges
+1. `constructor()` - 193 edges
 2. `ViceCityWorld` - 116 edges
 3. `Vector3` - 114 edges
 4. `Vector2` - 89 edges
@@ -278,7 +269,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (243 total, 96 thin omitted)
+## Communities (240 total, 89 thin omitted)
 
 ### Community 0 - "three.module.js"
 Cohesion: 0.01
@@ -286,19 +277,19 @@ Nodes (228): _addedEvent, _alignedPosition, AnimationUtils, arrayCacheF32, array
 
 ### Community 1 - "bundle.js"
 Cohesion: 0.01
-Nodes (108): addCameraShake(), addContour(), addTrauma(), addUniform(), adjustCameraZoom(), adjustZoom(), arrayNeedsUint32(), at() (+100 more)
+Nodes (103): _acquireFromPool(), addCameraShake(), addContour(), addTrauma(), addUniform(), adjustCameraZoom(), adjustZoom(), arrayNeedsUint32() (+95 more)
 
 ### Community 2 - "update"
 Cohesion: 0.07
-Nodes (65): addNotification(), _addPlayerCash(), _addSparks(), _advanceOrCompleteMiniGameStep(), _bindGlobalEvents(), _bindPhoneDOMEvents(), _buildSecretsAndAviationGPSHtml(), _callout() (+57 more)
+Nodes (64): addNotification(), _addPlayerCash(), _addSparks(), _advanceOrCompleteMiniGameStep(), _bindGlobalEvents(), _bindPhoneDOMEvents(), _buildSecretsAndAviationGPSHtml(), _callout() (+56 more)
 
 ### Community 3 - "_onChangeCallback"
-Cohesion: 0.05
-Nodes (50): angleTo(), applyMatrix3(), applyNormalMatrix(), clamp(), clampLength(), conjugate(), divideScalar(), dot() (+42 more)
+Cohesion: 0.04
+Nodes (57): addGroup(), angleTo(), center(), clamp(), cloneUniforms(), cloneUniformsGroups(), computeBoundingBox(), computeFrenetFrames() (+49 more)
 
 ### Community 4 - "_updateNPCs"
-Cohesion: 0.10
-Nodes (37): _addOutline(), applyExplosionDamageAt(), _buildLockOnReticle(), _buildPlayerRig(), _buildWeaponViewmodels(), _createNPC(), _damageNPC(), damagePlayer() (+29 more)
+Cohesion: 0.05
+Nodes (68): addAmmo(), addCash(), _addOutline(), applyExplosionDamageAt(), _buildLockOnReticle(), _buildPlayerRig(), _buildWeaponViewmodels(), _checkEasterEggDiscoveries() (+60 more)
 
 ### Community 5 - "VehicleTrafficPoliceSystem"
 Cohesion: 0.08
@@ -309,16 +300,20 @@ Cohesion: 0.09
 Nodes (63): _addChunkPalm(), _addChunkStuntRamp(), _addColliderFromMesh(), addComicOutline(), _addRooftopDetails(), _addStorefrontAwnings(), _buildAntiliaSkyscraper(), _buildBeachProps() (+55 more)
 
 ### Community 9 - "_updatePlayerVehicle"
-Cohesion: 0.04
-Nodes (92): addAmmo(), addCash(), _addInkOutline(), addWantedHeat(), _buildVehicleMesh(), clamp2(), _clearRoadblocks(), clearWanted() (+84 more)
+Cohesion: 0.06
+Nodes (62): _addInkOutline(), addWantedHeat(), _buildVehicleMesh(), clamp2(), _clearRoadblocks(), clearWanted(), _createPoliceHelicopter(), createRedXMarker() (+54 more)
 
-### Community 10 - "GameEngineState"
+### Community 10 - "map_coords.js"
+Cohesion: 0.12
+Nodes (23): backWorld, brUV, centerUV, pix, roundTrip, route, tlUV, uv (+15 more)
+
+### Community 11 - "AnimationAction"
 Cohesion: 0.05
-Nodes (37): GameEngineState, activeCopsCount, activeMissionIndex, activeVehicleIndex, bustedTimer, calloutColorB, calloutColorG, calloutColorR (+29 more)
+Nodes (22): AnimationAction, GLBufferAttribute, WebGLBindingStates(), bindVertexArrayObject(), createBindingState(), createVertexArrayObject(), deleteVertexArrayObject(), disableUnusedAttributes() (+14 more)
 
 ### Community 12 - "CameraSystem"
-Cohesion: 0.07
-Nodes (23): CameraFrameOutput, aimTransition, currentHeight, currentYaw, eyeX, eyeY, eyeZ, fovy (+15 more)
+Cohesion: 0.13
+Nodes (11): CameraSystem, DISTANCE_MAX, DISTANCE_MIN, DISTANCE_PRESETS, MAX_BUILDING_CHECKS, MOUSE_SENSITIVITY, PITCH_MAX, PITCH_MIN (+3 more)
 
 ### Community 13 - "WebGLProgram"
 Cohesion: 0.08
@@ -333,8 +328,8 @@ Cohesion: 0.08
 Nodes (30): WasmVehicle_ApplyForce(), WasmVehicle_Damage(), WasmVehicle_GetAll(), WasmVehicle_GetPlayer(), WasmVehicle_Init(), WasmVehicle_Update(), WasmVehicleInput, dt (+22 more)
 
 ### Community 18 - "FileLoader"
-Cohesion: 0.10
-Nodes (7): AnimationLoader, BufferGeometryLoader, DataTextureLoader, FileLoader, readData(), HttpError, LoaderUtils
+Cohesion: 0.06
+Nodes (11): AnimationLoader, AudioLoader, BufferGeometryLoader, CompressedTextureLoader, DataTextureLoader, FileLoader, readData(), HttpError (+3 more)
 
 ### Community 20 - "economy_wasm_api.cpp"
 Cohesion: 0.11
@@ -349,16 +344,16 @@ Cohesion: 0.28
 Nodes (10): height(), lookAt(), scale(), setSize(), teleportPlayer(), translate(), width(), x() (+2 more)
 
 ### Community 24 - "ui_system.cpp"
-Cohesion: 0.05
-Nodes (30): EconomySystem, SmartphoneUIState, activeScreen, isDirty, isOpen, lastSyncedCash, lastSyncedHeat, lastSyncedWeapon (+22 more)
+Cohesion: 0.04
+Nodes (57): GameEngineState, activeCopsCount, activeMissionIndex, activeVehicleIndex, bustedTimer, calloutColorB, calloutColorG, calloutColorR (+49 more)
 
 ### Community 25 - "WasmParticleOutput"
 Cohesion: 0.10
 Nodes (22): WasmParticleOutput, active, colorA, colorB, colorG, colorR, life, maxLife (+14 more)
 
 ### Community 26 - "copy"
-Cohesion: 0.07
-Nodes (26): add(), addGroup(), attach(), clear(), cloneUniformsGroups(), computeTangents(), computeVertexNormals(), copy() (+18 more)
+Cohesion: 0.13
+Nodes (15): add(), attach(), clear(), getWorldDirection(), getWorldPosition(), getWorldQuaternion(), getWorldScale(), localToWorld() (+7 more)
 
 ### Community 28 - "_fromTexture"
 Cohesion: 0.14
@@ -370,15 +365,15 @@ Nodes (22): CameraFrameInput, cameraMode, driftFactor, dt, heading, inVehicle, i
 
 ### Community 31 - "getPoint"
 Cohesion: 0.11
-Nodes (24): CatmullRom(), computeFrenetFrames(), CubicBezier(), CubicBezierP0(), CubicBezierP1(), CubicBezierP2(), CubicBezierP3(), extractPoints() (+16 more)
+Nodes (23): CatmullRom(), CubicBezier(), CubicBezierP0(), CubicBezierP1(), CubicBezierP2(), CubicBezierP3(), extractPoints(), getCurveLengths() (+15 more)
 
 ### Community 32 - "KeyframeTrack"
 Cohesion: 0.06
 Nodes (14): BooleanKeyframeTrack, ColorKeyframeTrack, convertArray(), CubicInterpolant, DiscreteInterpolant, Interpolant, isTypedArray(), KeyframeTrack (+6 more)
 
 ### Community 33 - "Material"
-Cohesion: 0.06
-Nodes (12): LineDashedMaterial, Material, MeshDepthMaterial, MeshDistanceMaterial, MeshLambertMaterial, MeshNormalMaterial, MeshPhongMaterial, MeshStandardMaterial (+4 more)
+Cohesion: 0.05
+Nodes (13): LineDashedMaterial, Material, extractFromCache(), MeshDepthMaterial, MeshDistanceMaterial, MeshLambertMaterial, MeshMatcapMaterial, MeshNormalMaterial (+5 more)
 
 ### Community 34 - "_bindEvents"
 Cohesion: 0.07
@@ -388,33 +383,37 @@ Nodes (32): applyScenePreset(), _bindEvents(), _buildHudGameState(), calculateGp
 Cohesion: 0.22
 Nodes (10): clampPoint(), distanceSqToPoint(), distanceToPoint(), distanceToSphere(), intersectLine(), intersectsLine(), intersectsObject(), intersectsSphere() (+2 more)
 
+### Community 40 - "Color"
+Cohesion: 0.07
+Nodes (3): Color, hue2rgb(), LinearToSRGB()
+
 ### Community 41 - "applyMatrix4"
 Cohesion: 0.08
 Nodes (34): absarc(), absellipse(), applyAxisAngle(), applyEuler(), applyMatrix4(), applyQuaternion(), arc(), computeBoundingSphere() (+26 more)
 
 ### Community 43 - "Float32BufferAttribute"
-Cohesion: 0.07
-Nodes (14): buildPlane(), CircleGeometry, _createPlanes(), generateCap(), generateTorso(), Float32BufferAttribute, LatheGeometry, PlaneGeometry (+6 more)
+Cohesion: 0.05
+Nodes (19): buildPlane(), BufferGeometry, CircleGeometry, _createPlanes(), generateTorso(), ExtrudeGeometry, Float32BufferAttribute, InstancedBufferGeometry (+11 more)
 
 ### Community 44 - "CubicBezierCurve"
 Cohesion: 0.18
 Nodes (6): CubicBezier(), CubicBezierCurve3, CubicBezierP0(), CubicBezierP1(), CubicBezierP2(), CubicBezierP3()
 
 ### Community 45 - "WebGLTextures"
-Cohesion: 0.15
-Nodes (32): isPowerOfTwo(), WebGLTextures(), createCanvas(), deallocateRenderTarget(), filterFallback(), generateMipmap(), getInternalFormat(), getMipLevels() (+24 more)
+Cohesion: 0.12
+Nodes (38): isPowerOfTwo(), onTextureDispose(), WebGLTextures(), createCanvas(), deallocateRenderTarget(), deallocateTexture(), deleteTexture(), filterFallback() (+30 more)
 
 ### Community 46 - "test_map_window.mjs"
-Cohesion: 0.10
-Nodes (21): runTests(), v(), anchorErrX, anchorErrZ, coords, crossesToWest, highSpeedScale, routeToHaiti (+13 more)
+Cohesion: 0.15
+Nodes (11): anchorErrX, anchorErrZ, coords, crossesToWest, highSpeedScale, routeToHaiti, routeToStarfish, stoppedScale (+3 more)
 
 ### Community 47 - ".constructor"
-Cohesion: 0.25
+Cohesion: 0.30
 Nodes (11): applyRadius(), azimuth(), correctSeam(), correctUV(), correctUVs(), generateUVs(), getVertexByIndex(), inclination() (+3 more)
 
 ### Community 48 - "WebGLTextures"
-Cohesion: 0.14
-Nodes (33): floor(), isPowerOfTwo(), WebGLTextures(), createCanvas(), deallocateRenderTarget(), filterFallback(), generateMipmap(), getInternalFormat() (+25 more)
+Cohesion: 0.12
+Nodes (37): floor(), isPowerOfTwo(), WebGLTextures(), createCanvas(), deallocateRenderTarget(), deallocateTexture(), deleteTexture(), filterFallback() (+29 more)
 
 ### Community 49 - "CameraRig"
 Cohesion: 0.05
@@ -425,8 +424,8 @@ Cohesion: 0.08
 Nodes (21): SaveGameBlob, commodities, header, missions, player, playTimeSeconds, reserved, weapons (+13 more)
 
 ### Community 51 - ".dispose"
-Cohesion: 0.11
-Nodes (9): WebGLAttributes(), update(), updateBuffer(), WebGLMultipleRenderTargets, WebGLProperties(), WebGLRenderLists(), get(), WebGLRenderStates() (+1 more)
+Cohesion: 0.08
+Nodes (15): WebGLAttributes(), update(), updateBuffer(), WebGLCubeUVMaps(), get(), isCubeTextureComplete(), WebGLMultipleRenderTargets, WebGLObjects() (+7 more)
 
 ### Community 53 - "engine_types.h"
 Cohesion: 0.09
@@ -434,7 +433,7 @@ Nodes (13): MissionState, Active, Briefing, Completed, Failed, Inactive, Vector2
 
 ### Community 54 - "BufferAttribute"
 Cohesion: 0.06
-Nodes (9): BufferAttribute, Float64BufferAttribute, Int16BufferAttribute, Int32BufferAttribute, Int8BufferAttribute, Uint16BufferAttribute, Uint32BufferAttribute, Uint8BufferAttribute (+1 more)
+Nodes (10): BufferAttribute, convertBufferAttribute(), Float64BufferAttribute, Int16BufferAttribute, Int32BufferAttribute, Int8BufferAttribute, Uint16BufferAttribute, Uint32BufferAttribute (+2 more)
 
 ### Community 56 - "earcutLinked"
 Cohesion: 0.09
@@ -444,33 +443,33 @@ Nodes (32): addContour(), compareX(), cureLocalIntersections(), earcutLinked(), 
 Cohesion: 0.11
 Nodes (31): area(), compareX(), cureLocalIntersections(), earcutLinked(), eliminateHole(), eliminateHoles(), equals(), filterPoints() (+23 more)
 
-### Community 58 - "dispose"
-Cohesion: 0.18
-Nodes (8): WebGLObjects(), onInstancedMeshDispose(), update(), WebGLProperties(), WebGLRenderLists(), WebGLRenderStates(), get(), dispose()
+### Community 58 - "WebGLObjects"
+Cohesion: 0.67
+Nodes (3): WebGLObjects(), onInstancedMeshDispose(), update()
 
 ### Community 61 - "WebGLState"
-Cohesion: 0.06
-Nodes (32): WebGLBindingStates(), bindVertexArrayObject(), createBindingState(), createVertexArrayObject(), deleteVertexArrayObject(), disableUnusedAttributes(), dispose(), enableAttribute() (+24 more)
+Cohesion: 0.09
+Nodes (11): WebGLState(), DepthBuffer(), disable(), enable(), setBlending(), setCullFace(), setFlipSided(), setMaterial() (+3 more)
 
 ### Community 62 - "NPCInstance"
 Cohesion: 0.06
-Nodes (39): NPCInstance, active, equippedWeapon, faction, health, isCop, maxHealth, posX (+31 more)
+Nodes (40): CombatSystem, NPCInstance, active, equippedWeapon, faction, health, isCop, maxHealth (+32 more)
 
 ### Community 64 - "BufferGeometry"
 Cohesion: 0.15
 Nodes (6): CameraHelper, addLine(), addPoint(), copyAttributeData(), EdgesGeometry, setPoint()
 
 ### Community 65 - "Mesh"
-Cohesion: 0.07
-Nodes (30): BoxGeometry, CubeCamera, _getBlurShader(), _getCommonVertexShader(), _getCubemapMaterial(), _getEquirectMaterial(), getUnlitUniformColorSpace(), Mesh (+22 more)
+Cohesion: 0.10
+Nodes (13): BoxGeometry, _getBlurShader(), _getCommonVertexShader(), _getCubemapMaterial(), _getEquirectMaterial(), Mesh, PMREMGenerator, RawShaderMaterial (+5 more)
 
 ### Community 67 - "WebGLAnimation"
 Cohesion: 1.00
 Nodes (3): onAnimationFrame(), WebGLAnimation(), onAnimationFrame()
 
 ### Community 68 - "UpdateDrawFrame"
-Cohesion: 0.07
-Nodes (7): AudioVFXSystem, CombatSystem, SaveSystem, WorldSystem, EngineInit(), main(), UpdateDrawFrame()
+Cohesion: 0.08
+Nodes (6): AudioVFXSystem, SaveSystem, WorldSystem, EngineInit(), main(), UpdateDrawFrame()
 
 ### Community 69 - "bind"
 Cohesion: 0.40
@@ -485,12 +484,12 @@ Cohesion: 0.16
 Nodes (3): ArrayCamera, PerspectiveCamera, StereoCamera
 
 ### Community 72 - "WebGLBindingStates"
-Cohesion: 0.17
-Nodes (19): WebGLBindingStates(), bindVertexArrayObject(), createBindingState(), createVertexArrayObject(), deleteVertexArrayObject(), disableUnusedAttributes(), dispose(), enableAttribute() (+11 more)
+Cohesion: 0.19
+Nodes (21): WebGLBindingStates(), bindVertexArrayObject(), createBindingState(), createVertexArrayObject(), deleteVertexArrayObject(), disableUnusedAttributes(), dispose(), enableAttribute() (+13 more)
 
 ### Community 73 - "LineBasicMaterial"
 Cohesion: 0.08
-Nodes (10): AxesHelper, Box3Helper, BoxHelper, getBoneList(), GridHelper, LineBasicMaterial, LineSegments, PolarGridHelper (+2 more)
+Nodes (10): AxesHelper, Box3Helper, BoxHelper, DirectionalLightHelper, getBoneList(), GridHelper, LineBasicMaterial, LineSegments (+2 more)
 
 ### Community 74 - "WebXRManager"
 Cohesion: 0.10
@@ -501,15 +500,15 @@ Cohesion: 0.33
 Nodes (5): shadowCastingAndTexturingLightsFirst(), ShadowUniformsCache(), UniformsCache(), WebGLLights(), setup()
 
 ### Community 77 - "Line"
-Cohesion: 0.10
-Nodes (5): ArrowHelper, DirectionalLightHelper, HemisphereLightHelper, Line, PlaneHelper
+Cohesion: 0.13
+Nodes (4): ArrowHelper, ConeGeometry, CylinderGeometry, Line
 
 ### Community 79 - "🎯 SCOPE (What You're Building)"
 Cohesion: 0.11
 Nodes (17): A. Mode Toggle Input (Main Loop Integration), B. New: DrawPauseMenu() Implementation, B. ThirdPersonLocked Implementation, C. Helper Function: Raycast Occlusion, C. Update native_engine/src/main.cpp Game Loop, File 1: `native_engine/include/camera_system.h` [MODIFY], File 2: `native_engine/src/camera_system.cpp` [MODIFY], File 3: `native_engine/include/ui_system.h` [MODIFY] (+9 more)
 
 ### Community 80 - "MissionRecord"
-Cohesion: 0.18
+Cohesion: 0.14
 Nodes (14): MissionRecord, elapsed, state, targetX, targetZ, timeLimit, type, MissionSystem (+6 more)
 
 ### Community 81 - "ParticleInstance"
@@ -518,7 +517,7 @@ Nodes (21): ParticleInstance, active, colorA, colorB, colorG, colorR, life, maxL
 
 ### Community 82 - "Texture"
 Cohesion: 0.07
-Nodes (8): CanvasTexture, CubeTexture, DepthTexture, FramebufferTexture, Texture, VideoTexture, warnOnce(), WebGLCubeRenderTarget
+Nodes (9): CanvasTexture, CubeTexture, DepthTexture, FramebufferTexture, RenderTarget, Source, Texture, VideoTexture (+1 more)
 
 ### Community 85 - "WebGLState"
 Cohesion: 0.09
@@ -541,20 +540,20 @@ Cohesion: 0.15
 Nodes (9): GenerationParams, gridSpacing, maxBuildingHeight, minBuildingHeight, roadWidth, seed, sidewalkWidth, WorldProcGen (+1 more)
 
 ### Community 92 - ".constructor"
-Cohesion: 0.14
-Nodes (18): checkMaterialsReady(), deallocateMaterial(), getProgram(), getTargetPixelRatio(), getUniformList(), markUniformsLightsNeedsUpdate(), materialNeedsLights(), onContextCreationError() (+10 more)
+Cohesion: 0.09
+Nodes (22): WebGLCapabilities(), WebGLExtensions(), checkMaterialsReady(), deallocateMaterial(), getProgram(), getTargetPixelRatio(), getUniformList(), initGLContext() (+14 more)
 
 ### Community 93 - "regenerateProceduralCity"
-Cohesion: 0.13
-Nodes (21): _getChunkBiomeInfo(), getDistrictAt(), getGroundFriction(), getGroundHeight(), getGroundHeightAt(), getHeightAt(), getPlayerChunkCoords(), getSurfacePropertiesAt() (+13 more)
+Cohesion: 0.16
+Nodes (18): _getChunkBiomeInfo(), getDistrictAt(), getGroundHeight(), getGroundHeightAt(), getHeightAt(), getPlayerChunkCoords(), getSurfacePropertiesAt(), getTileAtWorldSpace() (+10 more)
 
 ### Community 94 - "getProgram"
 Cohesion: 0.17
 Nodes (9): checkMaterialsReady(), getProgram(), getTargetPixelRatio(), getUniformList(), markUniformsLightsNeedsUpdate(), materialNeedsLights(), prepareMaterial(), setProgram() (+1 more)
 
-### Community 96 - "set"
-Cohesion: 0.13
-Nodes (18): center(), computeBoundingBox(), damp(), euclideanModulo(), getHSL(), hue2rgb(), lerp(), lerpHSL() (+10 more)
+### Community 96 - "normalize"
+Cohesion: 0.14
+Nodes (18): applyMatrix3(), applyNormalMatrix(), clampLength(), divideScalar(), length(), multiplyScalar(), normalize(), setComponent() (+10 more)
 
 ### Community 98 - "WebGLPrograms"
 Cohesion: 0.06
@@ -565,12 +564,12 @@ Cohesion: 0.12
 Nodes (3): checkGeometryIntersection(), checkIntersection(), Triangle
 
 ### Community 100 - "WebGLRenderList"
-Cohesion: 0.14
-Nodes (8): CubicPoly(), init(), shadowCastingAndTexturingLightsFirst(), ShadowUniformsCache(), UniformsCache(), WebGLLights(), setup(), WebGLRenderState()
+Cohesion: 0.10
+Nodes (12): CubicPoly(), init(), shadowCastingAndTexturingLightsFirst(), ShadowUniformsCache(), UniformsCache(), WebGLLights(), setup(), WebGLRenderList() (+4 more)
 
 ### Community 101 - ".parseObject"
-Cohesion: 0.09
-Nodes (6): AmbientLight, DirectionalLight, HemisphereLight, Light, LightProbe, RectAreaLight
+Cohesion: 0.05
+Nodes (11): AmbientLight, DirectionalLight, Fog, FogExp2, HemisphereLight, Light, LightProbe, LineLoop (+3 more)
 
 ### Community 103 - "LegendRegistrationEngine"
 Cohesion: 0.18
@@ -587,6 +586,10 @@ Nodes (21): addCallout(), _bindHudInteractionListeners(), cycleRadioStation(), e
 ### Community 107 - "arraysEqual"
 Cohesion: 0.21
 Nodes (19): allocTexUnits(), arraysEqual(), copyArray(), setValueM2(), setValueM3(), setValueM4(), setValueT1Array(), setValueT2DArrayArray() (+11 more)
+
+### Community 108 - "WebGLMaterials"
+Cohesion: 0.27
+Nodes (16): getUnlitUniformColorSpace(), WebGLMaterials(), refreshFogUniforms(), refreshMaterialUniforms(), refreshTransformUniform(), refreshUniformsCommon(), refreshUniformsDash(), refreshUniformsDistance() (+8 more)
 
 ### Community 109 - "AnimationClip"
 Cohesion: 0.13
@@ -605,8 +608,8 @@ Cohesion: 0.18
 Nodes (14): WasmWaypointOutput, dirX, dirZ, isIntersection, nextCount, nextIndices, posX, posZ (+6 more)
 
 ### Community 114 - "LightShadow"
-Cohesion: 0.11
-Nodes (3): LightShadow, SpotLight, SpotLightShadow
+Cohesion: 0.12
+Nodes (3): DirectionalLightShadow, LightShadow, PointLightShadow
 
 ### Community 115 - "QuadraticBezierCurve3"
 Cohesion: 0.20
@@ -625,28 +628,24 @@ Cohesion: 0.17
 Nodes (15): WasmMission_Complete(), WasmMission_Fail(), WasmMission_GetAll(), WasmMission_GetState(), WasmMission_Init(), WasmMission_Start(), WasmMissionOutput, activeMissionIndex (+7 more)
 
 ### Community 119 - "WebGLRenderList"
-Cohesion: 0.13
-Nodes (8): CubicPoly(), init(), WebGLRenderList(), getNextRenderItem(), push(), unshift(), get(), WebGLRenderState()
+Cohesion: 0.38
+Nodes (4): WebGLRenderList(), getNextRenderItem(), push(), unshift()
 
 ### Community 120 - "smartphone.js"
-Cohesion: 0.12
-Nodes (20): economy, mockAudio, mockDisplay, st, DEFAULT_BRIDGES, DEFAULT_CITY_BLOCKS, DEFAULT_POIS, RADIO_STATIONS (+12 more)
-
-### Community 123 - "Loader"
-Cohesion: 0.07
-Nodes (11): AudioLoader, CompressedTextureLoader, CubeTextureLoader, loadTexture(), ImageBitmapLoader, ImageLoader, onImageError(), onImageLoad() (+3 more)
+Cohesion: 0.25
+Nodes (11): economy, mockAudio, mockDisplay, st, DEFAULT_BRIDGES, DEFAULT_CITY_BLOCKS, DEFAULT_POIS, RADIO_STATIONS (+3 more)
 
 ### Community 126 - "initGLContext"
-Cohesion: 0.08
-Nodes (13): absNumericalSort(), initGLContext(), numericalSort(), WebGLBufferRenderer(), renderMultiDraw(), WebGLCapabilities(), WebGLExtensions(), WebGLIndexedBufferRenderer() (+5 more)
+Cohesion: 0.11
+Nodes (11): absNumericalSort(), initGLContext(), numericalSort(), WebGLCapabilities(), WebGLExtensions(), WebGLIndexedBufferRenderer(), renderMultiDraw(), setIndex() (+3 more)
 
 ### Community 129 - "getValueSize"
 Cohesion: 0.17
 Nodes (12): containsPoint(), getBarycoord(), getInterpolation(), getUV(), getValueSize(), InterpolantFactoryMethodDiscrete(), InterpolantFactoryMethodLinear(), InterpolantFactoryMethodSmooth() (+4 more)
 
-### Community 130 - "initGLContext"
-Cohesion: 0.14
-Nodes (8): WebGLCapabilities(), WebGLExtensions(), WebGLInfo(), WebGLObjects(), onInstancedMeshDispose(), update(), initGLContext(), WebGLUtils()
+### Community 130 - "smartphone.js"
+Cohesion: 0.18
+Nodes (9): AVIATION_GPS_TARGETS, COMBO_LABELS, COMMODITIES, DEALERS, EASTER_EGG_DEFS, RAMPAGE_DEFS, SMARTPHONE_SVG_ICONS, STASH_SPOTS (+1 more)
 
 ### Community 132 - "WebGLUniforms"
 Cohesion: 0.12
@@ -657,48 +656,48 @@ Cohesion: 0.09
 Nodes (17): WasmCombat_GetNPCs(), WasmCombat_GetProjectiles(), WasmCombat_Init(), WasmCombat_Update(), WasmProjectileOutput, active, damage, fromPlayer (+9 more)
 
 ### Community 135 - "constructor"
-Cohesion: 0.03
-Nodes (24): _build3DWorldMarkers(), _buildFXPools(), _buildWaterAndShorelines(), _buildWeatherParticles(), constructor(), createCabinGlassTexture(), createCelGradientTexture(), _createHawaiianShirtTexture() (+16 more)
+Cohesion: 0.02
+Nodes (28): _build3DWorldMarkers(), _buildFXPools(), _buildWaterAndShorelines(), _buildWeatherParticles(), clone(), constructor(), createCabinGlassTexture(), createCelGradientTexture() (+20 more)
 
 ### Community 137 - "WebGLUniformsGroups"
 Cohesion: 0.21
 Nodes (12): WebGLAttributes(), update(), updateBuffer(), WebGLUniformsGroups(), allocateBindingPointIndex(), createBuffer(), getUniformSize(), hasUniformChanged() (+4 more)
 
 ### Community 138 - "WebGLCubeMaps"
-Cohesion: 0.18
-Nodes (13): WebGLCubeMaps(), get(), mapTextureMapping(), onTextureDispose(), WebGLCubeUVMaps(), get(), isCubeTextureComplete(), onTextureDispose() (+5 more)
+Cohesion: 0.33
+Nodes (5): WebGLCubeMaps(), get(), mapTextureMapping(), onTextureDispose(), WebGLCubeRenderTarget
 
 ### Community 141 - "MissionType"
 Cohesion: 0.20
 Nodes (10): MissionType, ContrabandCourier, Count, FollowTarget, PursuitEvasion, ReachZone, StuntJump, TaxiFare (+2 more)
 
 ### Community 142 - "LoadingManager"
-Cohesion: 0.15
-Nodes (5): getTypedArray(), LoadingManager, deserializeImage(), loadImage(), deserializeImage()
+Cohesion: 0.08
+Nodes (11): getArrayBuffer(), getInterleavedBuffer(), CubeTextureLoader, loadTexture(), getTypedArray(), ImageLoader, LoadingManager, deserializeImage() (+3 more)
 
 ### Community 145 - "VehicleSpec"
 Cohesion: 0.13
 Nodes (15): VehicleSpec, accel, brake, driftGrip, height, isBoat, isPolice, length (+7 more)
 
 ### Community 146 - "WebGLGeometries"
-Cohesion: 0.47
-Nodes (5): WebGLGeometries(), get(), getWireframeAttribute(), onGeometryDispose(), updateWireframeAttribute()
+Cohesion: 0.38
+Nodes (6): arrayNeedsUint32(), WebGLGeometries(), get(), getWireframeAttribute(), onGeometryDispose(), updateWireframeAttribute()
 
 ### Community 148 - "PolyhedronGeometry"
 Cohesion: 0.13
 Nodes (5): DodecahedronGeometry, IcosahedronGeometry, OctahedronGeometry, PolyhedronGeometry, TetrahedronGeometry
 
-### Community 150 - ".parseObject"
-Cohesion: 0.14
-Nodes (4): DataTexture, LineLoop, ObjectLoader, Scene
+### Community 149 - "InterleavedBuffer"
+Cohesion: 0.11
+Nodes (3): generateUUID(), InstancedInterleavedBuffer, InterleavedBuffer
 
 ### Community 153 - "subdivide"
 Cohesion: 0.50
 Nodes (4): getVertexByIndex(), pushVertex(), subdivide(), subdivideFace()
 
-### Community 154 - "WebGLCubeMaps"
-Cohesion: 0.18
-Nodes (13): WebGLCubeMaps(), get(), mapTextureMapping(), onTextureDispose(), WebGLCubeUVMaps(), get(), isCubeTextureComplete(), onTextureDispose() (+5 more)
+### Community 154 - "dispose"
+Cohesion: 0.10
+Nodes (16): WebGLCubeMaps(), get(), mapTextureMapping(), onTextureDispose(), WebGLCubeUVMaps(), get(), isCubeTextureComplete(), onTextureDispose() (+8 more)
 
 ### Community 155 - "WebGLShadowMap"
 Cohesion: 0.24
@@ -713,12 +712,12 @@ Cohesion: 0.33
 Nodes (14): WebGLMaterials(), refreshMaterialUniforms(), refreshTransformUniform(), refreshUniformsCommon(), refreshUniformsDash(), refreshUniformsDistance(), refreshUniformsLine(), refreshUniformsMatcap() (+6 more)
 
 ### Community 159 - "CommodityRecord"
-Cohesion: 0.28
-Nodes (12): CommodityRecord, briefcaseQty, flags, marketPrice, vaultQty, EconomySystem::BuyCommodity(), EconomySystem::Init(), EconomySystem::SellCommodity() (+4 more)
+Cohesion: 0.14
+Nodes (13): EconomySystem, CommodityRecord, briefcaseQty, flags, marketPrice, vaultQty, EconomySystem::BuyCommodity(), EconomySystem::Init() (+5 more)
 
 ### Community 161 - "loadAndTrace"
-Cohesion: 0.23
-Nodes (12): _buildProceduralFallbackGrid(), _classifyAllPixels(), classifyColor(), _computeRoadDistanceField(), _extractBuildingPlots(), gridToWorld(), _isInsideLandmarkZone(), _isNearWater() (+4 more)
+Cohesion: 0.40
+Nodes (6): _classifyPixel(), _initProceduralFallbackGrid(), loadAndTrace(), _loadImage(), traceFromImageData(), uvToWorld()
 
 ### Community 162 - "PlayerSaveBlob"
 Cohesion: 0.18
@@ -736,21 +735,25 @@ Nodes (14): deallocateMaterial(), onMaterialDispose(), projectObject(), releaseM
 Cohesion: 0.18
 Nodes (11): WasmNPCOutput, active, faction, health, maxHealth, posX, posY, posZ (+3 more)
 
-### Community 166 - "world/index.js"
-Cohesion: 0.51
-Nodes (5): PROCEDURAL_GRID_REGISTRY, LANDMARK_RESERVATIONS, TILE_SURFACE_CONFIG, TILE_TYPES, SHARED_INK_LINE_MAT
+### Community 166 - "world_system.js"
+Cohesion: 0.24
+Nodes (9): WORLD_BOUNDS, PROCEDURAL_GRID_REGISTRY, World3DProceduralGenerator, LANDMARK_RESERVATIONS, MAX_BUILDINGS, TILE_SURFACE_CONFIG, TILE_TYPES, addComicOutline() (+1 more)
 
 ### Community 167 - "AGENT 3: Camera System + UI Menus"
 Cohesion: 0.20
 Nodes (9): AGENT 3: Camera System + UI Menus, Compile Test, 🚨 CRITICAL NOTES, Deliverables, 📦 DELIVERABLES, Functional Tests, 📋 MISSION BRIEFING, ⏰ TIMELINE (+1 more)
 
-### Community 169 - "addShape"
-Cohesion: 0.36
-Nodes (9): addShape(), addUV(), addVertex(), buildLidFaces(), buildSideFaces(), f3(), f4(), getBevelVec() (+1 more)
+### Community 168 - "SmartphoneUIState"
+Cohesion: 0.22
+Nodes (9): SmartphoneUIState, activeScreen, isDirty, isOpen, lastSyncedCash, lastSyncedHeat, lastSyncedWeapon, notificationsOpen (+1 more)
 
-### Community 170 - "BufferGeometry"
-Cohesion: 0.11
-Nodes (7): arrayNeedsUint32(), BufferGeometry, convertBufferAttribute(), getArrayBuffer(), getInterleavedBuffer(), InstancedBufferGeometry, TorusKnotGeometry
+### Community 169 - "addShape"
+Cohesion: 0.31
+Nodes (10): addShape(), addUV(), addVertex(), buildLidFaces(), buildSideFaces(), f3(), f4(), getBevelVec() (+2 more)
+
+### Community 171 - "at"
+Cohesion: 0.25
+Nodes (8): at(), distanceToPlane(), intersectBox(), intersectPlane(), intersectsBox(), intersectSphere(), intersectTriangle(), recast()
 
 ### Community 172 - "image_edge_proc.cpp"
 Cohesion: 0.27
@@ -764,33 +767,41 @@ Nodes (11): KeyBindings, keyBackward, keyFire, keyForward, keyHandbrake, keyInte
 Cohesion: 0.18
 Nodes (11): VehicleType, Cheetah, Count, CubanHermes, Infernus, KaufmanCab, PoliceCheetah, PoliceCruiser (+3 more)
 
-### Community 179 - "camera_wasm_api.cpp"
-Cohesion: 0.39
-Nodes (7): WasmCamera_AddTrauma(), WasmCamera_AdjustZoom(), WasmCamera_CycleMode(), WasmCamera_Init(), WasmCamera_SetBuildings(), WasmCamera_SetMode(), WasmCamera_Update()
+### Community 178 - "computeTangents"
+Cohesion: 0.29
+Nodes (6): computeTangents(), computeVertexNormals(), getAttribute(), hasAttribute(), normalizeNormals(), setAttribute()
+
+### Community 179 - "CameraFrameOutput"
+Cohesion: 0.12
+Nodes (19): CameraFrameOutput, aimTransition, currentHeight, currentYaw, eyeX, eyeY, eyeZ, fovy (+11 more)
 
 ### Community 180 - "WebGLUniformsGroups"
 Cohesion: 0.33
 Nodes (9): WebGLUniformsGroups(), allocateBindingPointIndex(), createBuffer(), getUniformSize(), hasUniformChanged(), onUniformsGroupsDispose(), prepareUniformsGroup(), update() (+1 more)
 
+### Community 181 - "init"
+Cohesion: 0.40
+Nodes (4): attachWasmModule(), CubicPoly(), init(), registerBuildings()
+
 ### Community 184 - "render"
-Cohesion: 0.06
-Nodes (33): cloneUniforms(), _drawBridges(), _drawCheckpointBlip(), _drawCheckpointIcon(), _drawCityBlocks(), _drawCursorCrosshairs(), _drawDealerIcon(), _drawGasIcon() (+25 more)
+Cohesion: 0.07
+Nodes (30): _drawBridges(), _drawCheckpointBlip(), _drawCheckpointIcon(), _drawCityBlocks(), _drawCursorCrosshairs(), _drawDealerIcon(), _drawGasIcon(), _drawGpsRibbon() (+22 more)
 
 ### Community 185 - "WebGLPrograms"
 Cohesion: 0.24
 Nodes (7): WebGLPrograms(), acquireProgram(), getChannel(), getParameters(), getProgramCacheKey(), getProgramCacheKeyBooleans(), getProgramCacheKeyParameters()
 
 ### Community 186 - "test_gta_minimap_hud.mjs"
-Cohesion: 0.29
-Nodes (5): capturedEvents, drawCalls, mockCtx, testGTAMinimapHUD(), DEFAULT_MINIMAP_POIS
+Cohesion: 0.20
+Nodes (6): capturedEvents, drawCalls, mockCtx, testGTAMinimapHUD(), runTests(), DEFAULT_MINIMAP_POIS
 
 ### Community 187 - "GameUIState"
 Cohesion: 0.18
 Nodes (11): GameUIState, AudioVideoSettings, ControlRemap, GameOver, Gameplay, MissionBriefing, PauseMenu, PdaEconomy (+3 more)
 
 ### Community 194 - "createElementNS"
-Cohesion: 0.33
-Nodes (6): convertSRGBToLinear(), copySRGBToLinear(), createCanvasElement(), createElementNS(), getDataURL(), SRGBToLinear()
+Cohesion: 0.24
+Nodes (10): convertSRGBToLinear(), copySRGBToLinear(), createCanvasElement(), createElementNS(), getDataURL(), load(), onImageError(), onImageLoad() (+2 more)
 
 ### Community 195 - "update"
 Cohesion: 0.22
@@ -810,7 +821,11 @@ Nodes (6): azimuth(), correctSeam(), correctUV(), correctUVs(), generateUVs(), i
 
 ### Community 205 - "toJSON"
 Cohesion: 0.25
-Nodes (6): clone(), convertArray(), generateUUID(), serializeImage(), toArray(), toJSON()
+Nodes (6): convertArray(), getHex(), getHexString(), serializeImage(), toArray(), toJSON()
+
+### Community 206 - ".constructor"
+Cohesion: 0.11
+Nodes (5): CubeCamera, HemisphereLightHelper, MeshBasicMaterial, PlaneHelper, SpotLightHelper
 
 ### Community 209 - "WebGLClipping"
 Cohesion: 0.39
@@ -824,29 +839,21 @@ Nodes (3): WebGLClipping(), projectPlanes(), resetGlobalState()
 Cohesion: 0.29
 Nodes (7): flatten(), setValueM2Array(), setValueM3Array(), setValueM4Array(), setValueV2fArray(), setValueV3fArray(), setValueV4fArray()
 
-### Community 218 - "WebGLRenderList"
-Cohesion: 0.38
-Nodes (4): WebGLRenderList(), getNextRenderItem(), push(), unshift()
-
 ### Community 221 - "WebGLGeometries"
 Cohesion: 0.47
 Nodes (5): WebGLGeometries(), get(), getWireframeAttribute(), onGeometryDispose(), updateWireframeAttribute()
 
-### Community 223 - "_acquireFromPool"
-Cohesion: 0.50
-Nodes (5): _acquireFromPool(), spawnExplosion(), spawnFireGrid(), spawnMuzzleFlash(), spawnSparks()
-
 ### Community 224 - "ref_fs"
-Cohesion: 0.11
-Nodes (8): content, content, content, content, content, logs, MIME, server
+Cohesion: 0.05
+Nodes (17): content, content, stats, content, content, content, content, content (+9 more)
 
 ### Community 226 - "CompressedTexture"
 Cohesion: 0.33
 Nodes (3): CompressedArrayTexture, CompressedCubeTexture, CompressedTexture
 
 ### Community 228 - "createElementNS"
-Cohesion: 0.25
-Nodes (5): createCanvasElement(), createElementNS(), ImageUtils, serializeImage(), SRGBToLinear()
+Cohesion: 0.19
+Nodes (8): createCanvasElement(), createElementNS(), onImageError(), onImageLoad(), removeEventListeners(), ImageUtils, serializeImage(), SRGBToLinear()
 
 ### Community 229 - "CameraRigType"
 Cohesion: 0.67
@@ -870,23 +877,23 @@ Nodes (3): Grand Theft Argon, How to run, What it does
 
 ## Knowledge Gaps
 - **420 isolated node(s):** `dt`, `posX`, `posY`, `posZ`, `velX` (+415 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2127 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **96 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2148 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **89 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `constructor()` connect `constructor` to `bundle.js`, `update`, `_updateNPCs`, `addComicOutline`, `_updatePlayerVehicle`, `height`, `.clear`, `subdivide`, `copy`, `_fromTexture`, `.updateCamera`, `loadAndTrace`, `_bindEvents`, `WebGLShadowMap`, `applyMatrix4`, `setInterpolation`, `WebGLTextures`, `MeshPhysicalMaterial`, `.getContext`, `createElementNS`, `WebGLAnimation`, `generateUVs`, `toJSON`, `.setSession`, `regenerateProceduralCity`, `getProgram`, `_bindClickEventListener`, `_bindHudInteractionListeners`, `.dispose`, `arraysEqual`, `initGLContext`?**
-  _High betweenness centrality (0.245) - this node is a cross-community bridge._
-- **Are the 15 inferred relationships involving `constructor()` (e.g. with `.anisotropy()` and `arc()`) actually correct?**
-  _`constructor()` has 15 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `constructor()` connect `constructor` to `bundle.js`, `update`, `_onChangeCallback`, `_updateNPCs`, `addComicOutline`, `_updatePlayerVehicle`, `height`, `.clear`, `subdivide`, `copy`, `_fromTexture`, `.updateCamera`, `loadAndTrace`, `_bindEvents`, `WebGLShadowMap`, `applyMatrix4`, `WebGLTextures`, `computeTangents`, `MeshPhysicalMaterial`, `.getContext`, `createElementNS`, `WebGLAnimation`, `generateUVs`, `toJSON`, `.setSession`, `regenerateProceduralCity`, `getProgram`, `_bindClickEventListener`, `_bindHudInteractionListeners`, `.dispose`, `arraysEqual`, `initGLContext`?**
+  _High betweenness centrality (0.232) - this node is a cross-community bridge._
+- **Are the 16 inferred relationships involving `constructor()` (e.g. with `.anisotropy()` and `arc()`) actually correct?**
+  _`constructor()` has 16 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `dt`, `posX`, `posY` to the rest of the system?**
   _420 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `three.module.js` be split into smaller, more focused modules?**
   _Cohesion score 0.007325812873258129 - nodes in this community are weakly interconnected._
-- **Why does `MeshPhysicalMaterial` connect `MeshPhysicalMaterial` to `three.module.js`, `Material`?**
-  _High betweenness centrality (0.243) - this node is a cross-community bridge._
+- **Why does `MeshPhysicalMaterial` connect `MeshPhysicalMaterial` to `three.module.js`, `.clamp`?**
+  _High betweenness centrality (0.226) - this node is a cross-community bridge._
 - **Should `bundle.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.006182359307359307 - nodes in this community are weakly interconnected._
-- **Why does `Vector2` connect `Vector2` to `three.module.js`, `WebGLShadowMap`, `Material`, `addShape`, `Float32BufferAttribute`, `QuadraticBezierCurve`, `.constructor`, `MeshPhysicalMaterial`, `BufferGeometry`, `update`, `SplineCurve`, `.constructor`, `CubicBezierCurve`, `WebXRManager`, `.parse`, `Texture`, `PointLight`, `Path`, `.constructor`, `Sprite`, `Triangle`, `WebGLRenderList`, `MeshMatcapMaterial`, `LightShadow`, `Curve`?**
-  _High betweenness centrality (0.039) - this node is a cross-community bridge._
+  _Cohesion score 0.006268235819687007 - nodes in this community are weakly interconnected._
+- **Why does `v()` connect `addShape` to `map_coords.js`, `height`?**
+  _High betweenness centrality (0.055) - this node is a cross-community bridge._

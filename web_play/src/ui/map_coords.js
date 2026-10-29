@@ -2,83 +2,150 @@
  * GTA Bharat - Map Coordinates, Geography & A* Road Network Router
  * 
  * Provides:
- * 1. World <-> Map projective coordinate transformations for the Bharat Diorama.
- * 2. Topological Road Network graph & A* street routing for pulsing neon-cyan GPS ribbons.
- * 3. Connecting Central Chowk, India Gate & Central Vista, Taj Mahal Riverfront, Antilia,
- *    Jaipur Palace & Amber Fort, Old Heritage Colonial Quarter, and River Expressway Bridge.
+ * 1. Expanded 16:9 World Bounds ([-800, 800] x [-450, 450], 1600m x 900m) matching blueprint image.
+ * 2. World <-> UV <-> Map pixel projective coordinate transformations.
+ * 3. Topological Road Network graph & A* street routing across all city districts.
  */
 
 // ============================================================================
-// 1. GTA BHARAT ROAD NETWORK TOPOLOGY (INTERSECTIONS & EDGES)
+// 1. CANONICAL 16:9 WORLD BOUNDS & PROJECTION HELPERS
+// ============================================================================
+
+export const WORLD_BOUNDS = {
+  minX: -800.0,
+  maxX: 800.0,
+  minZ: -450.0,
+  maxZ: 450.0,
+  get width() {
+    return this.maxX - this.minX; // 1600m
+  },
+  get depth() {
+    return this.maxZ - this.minZ; // 900m (16:9 aspect ratio matching blueprint images)
+  }
+};
+
+export function getWorldBounds() {
+  return WORLD_BOUNDS;
+}
+
+export function worldToUV(x, z, bounds = WORLD_BOUNDS) {
+  const u = (x - bounds.minX) / (bounds.maxX - bounds.minX);
+  const v = (z - bounds.minZ) / (bounds.maxZ - bounds.minZ);
+  return {
+    u: Math.max(0, Math.min(1, u)),
+    v: Math.max(0, Math.min(1, v))
+  };
+}
+
+export function uvToWorld(u, v, bounds = WORLD_BOUNDS) {
+  return {
+    x: bounds.minX + u * (bounds.maxX - bounds.minX),
+    z: bounds.minZ + v * (bounds.maxZ - bounds.minZ)
+  };
+}
+
+export function worldToMapPixel(x, z, canvasWidth, canvasHeight, bounds = WORLD_BOUNDS) {
+  const { u, v } = worldToUV(x, z, bounds);
+  return {
+    x: u * canvasWidth,
+    y: v * canvasHeight,
+    px: u * canvasWidth,
+    py: v * canvasHeight
+  };
+}
+
+export function mapPixelToWorld(px, py, canvasWidth, canvasHeight, bounds = WORLD_BOUNDS) {
+  const u = px / Math.max(1, canvasWidth);
+  const v = py / Math.max(1, canvasHeight);
+  return uvToWorld(u, v, bounds);
+}
+
+/**
+ * Used by gta_minimap_hud.js to crop the exact rotating patch of gta_bharat_map.jpg
+ * around the player's current 3D position.
+ */
+export function getMinimapUVWindow(playerX, playerZ, radarRangeMeters = 180.0, bounds = WORLD_BOUNDS) {
+  const center = worldToUV(playerX, playerZ, bounds);
+  const radiusU = radarRangeMeters / bounds.width;
+  const radiusV = radarRangeMeters / bounds.depth;
+  return {
+    centerU: center.u,
+    centerV: center.v,
+    radiusU,
+    radiusV
+  };
+}
+
+// ============================================================================
+// 2. GTA BHARAT ROAD NETWORK TOPOLOGY (SCALED TO 1600m x 900m)
 // ============================================================================
 
 export const ROAD_NODES = [
   // --- Central Vista & Rajpath Axis (x = 0, y = 0.024) ---
-  { id: 'cv_n120',      x: 0,    y: 0.024, z: -120, label: 'North Gate' },
-  { id: 'cv_n80',       x: 0,    y: 0.024, z: -80,  label: 'North Vista' },
-  { id: 'cv_n40',       x: 0,    y: 0.024, z: -40,  label: 'Bazaar Approach' },
-  { id: 'cv_chowk',     x: 0,    y: 0.028, z: 0,    label: 'Central Chowk Plaza' },
-  { id: 'chowk_n',      x: 0,    y: 0.028, z: -18,  label: 'Chowk North Ring' },
-  { id: 'chowk_s',      x: 0,    y: 0.028, z: 18,   label: 'Chowk South Ring' },
-  { id: 'chowk_w',      x: -18,  y: 0.028, z: 0,    label: 'Chowk West Ring' },
-  { id: 'chowk_e',      x: 18,   y: 0.028, z: 0,    label: 'Chowk East Ring' },
-  { id: 'cv_p25',       x: 0,    y: 0.024, z: 25,   label: 'Rajpath North' },
-  { id: 'cv_p50',       x: 0,    y: 0.024, z: 50,   label: 'Secretariat Plaza' },
-  { id: 'cv_gate',      x: 0,    y: 0.024, z: 75,   label: 'India Gate' },
-  { id: 'cv_p100',      x: 0,    y: 0.024, z: 100,  label: 'Memorial Boulevard' },
-  { id: 'cv_p125',      x: 0,    y: 0.024, z: 125,  label: 'South Vista Gate' },
+  { id: 'cv_n120',      x: 0,     y: 0.024, z: -320, label: 'North Gate' },
+  { id: 'cv_n80',       x: 0,     y: 0.024, z: -210, label: 'North Vista' },
+  { id: 'cv_n40',       x: 0,     y: 0.024, z: -105, label: 'Bazaar Approach' },
+  { id: 'cv_chowk',     x: 0,     y: 0.028, z: 0,    label: 'Central Chowk Plaza' },
+  { id: 'chowk_n',      x: 0,     y: 0.028, z: -38,  label: 'Chowk North Ring' },
+  { id: 'chowk_s',      x: 0,     y: 0.028, z: 38,   label: 'Chowk South Ring' },
+  { id: 'chowk_w',      x: -38,   y: 0.028, z: 0,    label: 'Chowk West Ring' },
+  { id: 'chowk_e',      x: 38,    y: 0.028, z: 0,    label: 'Chowk East Ring' },
+  { id: 'cv_p25',       x: 0,     y: 0.024, z: 70,   label: 'Rajpath North' },
+  { id: 'cv_p50',       x: 0,     y: 0.024, z: 140,  label: 'Secretariat Plaza' },
+  { id: 'cv_gate',      x: 0,     y: 0.024, z: 210,  label: 'India Gate' },
+  { id: 'cv_p100',      x: 0,     y: 0.024, z: 280,  label: 'Memorial Boulevard' },
+  { id: 'cv_p125',      x: 0,     y: 0.024, z: 350,  label: 'South Vista Gate' },
 
-  // --- East Riverfront Avenue (x = 42) & Yamuna Expressway Flyover ---
-  { id: 'ea_n120',      x: 42,   y: 0.024, z: -120, label: 'Riverfront North' },
-  { id: 'ea_taj',       x: 42,   y: 0.024, z: -85,  label: 'Taj West Cross' },
-  { id: 'ea_antilia',   x: 42,   y: 0.024, z: -45,  label: 'Antilia Tower' },
-  { id: 'ea_ramp',      x: 24,   y: 0.024, z: -30,  label: 'Expressway Approach Ramp' },
-  { id: 'ea_bridge',    x: 42,   y: 3.22,  z: -30,  isHighway: true, label: 'Expressway Interchange' },
-  { id: 'ea_chowk',     x: 42,   y: 0.024, z: 0,    label: 'East Chowk Link' },
-  { id: 'ea_p45',       x: 42,   y: 0.024, z: 45,   label: 'South Block Wing' },
-  { id: 'ea_p75',       x: 42,   y: 0.024, z: 75,   label: 'East Vista Cross' },
-  { id: 'ea_p120',      x: 42,   y: 0.024, z: 120,  label: 'Riverfront South' },
+  // --- East Riverfront Avenue (x = 260) & Yamuna Expressway Flyover ---
+  { id: 'ea_n120',      x: 260,   y: 0.024, z: -320, label: 'Riverfront North' },
+  { id: 'ea_taj',       x: 260,   y: 0.024, z: -220, label: 'Taj West Cross' },
+  { id: 'ea_antilia',   x: 260,   y: 0.024, z: -120, label: 'Antilia Tower' },
+  { id: 'ea_ramp',      x: 180,   y: 0.024, z: -80,  label: 'Expressway Approach Ramp' },
+  { id: 'ea_bridge',    x: 260,   y: 3.22,  z: -80,  isHighway: true, label: 'Expressway Interchange' },
+  { id: 'ea_chowk',     x: 260,   y: 0.024, z: 0,    label: 'East Chowk Link' },
+  { id: 'ea_p45',       x: 260,   y: 0.024, z: 120,  label: 'South Block Wing' },
+  { id: 'ea_p75',       x: 260,   y: 0.024, z: 210,  label: 'East Vista Cross' },
+  { id: 'ea_p120',      x: 260,   y: 0.024, z: 320,  label: 'Riverfront South' },
 
-  // --- Eastern River Expressway Suspension Bridge Deck (y = 3.22m, IsHighway = true) ---
-  { id: 'br_mid',       x: 88,   y: 3.22,  z: -30,  isHighway: true, label: 'River Bridge Pylon' },
-  { id: 'br_east',      x: 130,  y: 3.22,  z: -30,  isHighway: true, label: 'East Bridge Pier' },
+  // --- Eastern River Expressway Suspension Bridge Deck (crossing diagonal river) ---
+  { id: 'br_mid',       x: 390,   y: 3.22,  z: -80,  isHighway: true, label: 'River Bridge Pylon' },
+  { id: 'br_east',      x: 520,   y: 3.22,  z: -80,  isHighway: true, label: 'East Bridge Pier' },
 
-  // --- Taj Mahal Complex & Riverbank Promenade (x = 75) ---
-  { id: 'taj_north',    x: 75,   y: 0.024, z: -120, label: 'Yamuna Riverbank' },
-  { id: 'taj_gate',     x: 75,   y: 2.20,  z: -85,  label: 'Taj Mahal Promenade' },
-  { id: 'taj_gardens',  x: 75,   y: 0.024, z: -55,  label: 'Charbagh Gardens' },
+  // --- Taj Mahal Complex & Riverbank Promenade ---
+  { id: 'taj_north',    x: 420,   y: 0.024, z: -320, label: 'Yamuna Riverbank' },
+  { id: 'taj_gate',     x: 420,   y: 2.20,  z: -220, label: 'Taj Mahal Promenade' },
+  { id: 'taj_gardens',  x: 420,   y: 0.024, z: -140, label: 'Charbagh Gardens' },
 
-  // --- Inner West Corridor (x = -40) ---
-  { id: 'wh_n120',      x: -40,  y: 0.024, z: -120, label: 'Royal Bypass North' },
-  { id: 'wh_n80',       x: -40,  y: 0.024, z: -80,  label: 'Palace Cross' },
-  { id: 'wh_n45',       x: -40,  y: 0.024, z: -45,  label: 'Royal Avenue' },
-  { id: 'wh_chowk',     x: -40,  y: 0.024, z: 0,    label: 'West Chowk Link' },
-  { id: 'wh_p25',       x: -40,  y: 0.024, z: 25,   label: 'Heritage North' },
-  { id: 'wh_p50',       x: -40,  y: 0.024, z: 50,   label: 'North Block Wing' },
-  { id: 'wh_p75',       x: -40,  y: 0.024, z: 75,   label: 'Heritage East' },
-  { id: 'wh_p120',      x: -40,  y: 0.024, z: 120,  label: 'Heritage South' },
+  // --- Inner West Corridor (x = -240) ---
+  { id: 'wh_n120',      x: -240,  y: 0.024, z: -320, label: 'Royal Bypass North' },
+  { id: 'wh_n80',       x: -240,  y: 0.024, z: -210, label: 'Palace Cross' },
+  { id: 'wh_n45',       x: -240,  y: 0.024, z: -120, label: 'Royal Avenue' },
+  { id: 'wh_chowk',     x: -240,  y: 0.024, z: 0,    label: 'West Chowk Link' },
+  { id: 'wh_p25',       x: -240,  y: 0.024, z: 70,   label: 'Heritage North' },
+  { id: 'wh_p50',       x: -240,  y: 0.024, z: 140,  label: 'North Block Wing' },
+  { id: 'wh_p75',       x: -240,  y: 0.024, z: 210,  label: 'Heritage East' },
+  { id: 'wh_p120',      x: -240,  y: 0.024, z: 320,  label: 'Heritage South' },
 
-  // --- Amber Fort Serpentine Hill Ascent (y = 0.02 -> 2.05m) ---
-  { id: 'amb_base',     x: -40,  y: 0.024, z: -80,  label: 'Amber Mountain Base' },
-  { id: 'amb_gate',     x: -65,  y: 2.05,  z: -75,  label: 'Amber Suraj Pol Gate' },
+  // --- Amber Fort Serpentine Hill Ascent ---
+  { id: 'amb_base',     x: -240,  y: 0.024, z: -210, label: 'Amber Mountain Base' },
+  { id: 'amb_gate',     x: -420,  y: 2.05,  z: -200, label: 'Amber Suraj Pol Gate' },
 
-  // --- Colonial Heritage Quarter / Fort District (x = -80) ---
-  { id: 'col_n120',     x: -80,  y: 0.024, z: -120, label: 'Amber Ridge North' },
-  { id: 'col_jaipur',   x: -80,  y: 2.05,  z: -75,  label: 'Jaipur Palace Court' },
-  { id: 'col_n45',      x: -80,  y: 0.024, z: -45,  label: 'Palace West' },
-  { id: 'col_w0',       x: -80,  y: 0.024, z: 0,    label: 'Fort West Link' },
-  { id: 'col_p30',      x: -80,  y: 0.024, z: 30,   label: 'Old Mint Street' },
-  { id: 'col_clock',    x: -80,  y: 0.024, z: 75,   label: 'Victoria Clock Tower' },
-  { id: 'col_p115',     x: -80,  y: 0.024, z: 115,  label: 'Colonial Docks' },
+  // --- Colonial Heritage Quarter / Fort District (x = -480) ---
+  { id: 'col_n120',     x: -480,  y: 0.024, z: -320, label: 'Amber Ridge North' },
+  { id: 'col_jaipur',   x: -480,  y: 2.05,  z: -200, label: 'Jaipur Palace Court' },
+  { id: 'col_n45',      x: -480,  y: 0.024, z: -120, label: 'Palace West' },
+  { id: 'col_w0',       x: -480,  y: 0.024, z: 0,    label: 'Fort West Link' },
+  { id: 'col_p30',      x: -480,  y: 0.024, z: 80,   label: 'Old Mint Street' },
+  { id: 'col_clock',    x: -480,  y: 0.024, z: 210,  label: 'Victoria Clock Tower' },
+  { id: 'col_p115',     x: -480,  y: 0.024, z: 310,  label: 'Colonial Docks' },
 
-  // --- Outer Heritage Perimeter (x = -115) ---
-  { id: 'cfw_n75',      x: -115, y: 2.05,  z: -75,  label: 'Amber Bastion West' },
-  { id: 'cfw_p30',      x: -115, y: 0.024, z: 30,   label: 'Fort Seawall North' },
-  { id: 'cfw_clock',    x: -115, y: 0.024, z: 75,   label: 'Customs House' },
-  { id: 'cfw_p115',     x: -115, y: 0.024, z: 115,  label: 'Fort Seawall South' }
+  // --- Outer Heritage Perimeter (x = -650) ---
+  { id: 'cfw_n75',      x: -650,  y: 2.05,  z: -200, label: 'Amber Bastion West' },
+  { id: 'cfw_p30',      x: -650,  y: 0.024, z: 80,   label: 'Fort Seawall North' },
+  { id: 'cfw_clock',    x: -650,  y: 0.024, z: 210,  label: 'Customs House' },
+  { id: 'cfw_p115',     x: -650,  y: 0.024, z: 310,  label: 'Fort Seawall South' }
 ];
 
-// Edges connecting intersections across Bharat Diorama
 export const ROAD_EDGES = [
   // Central Vista vertical axis through Chowk Roundabout
   ['cv_n120', 'cv_n80'], ['cv_n80', 'cv_n40'], ['cv_n40', 'chowk_n'],
@@ -116,27 +183,27 @@ export const ROAD_EDGES = [
   ['cfw_p30', 'cfw_clock'], ['cfw_clock', 'cfw_p115'],
 
   // --- Horizontal Cross Streets & District Connectors ---
-  // North Ring Link (z = -120)
+  // North Ring Link
   ['col_n120', 'wh_n120'], ['wh_n120', 'cv_n120'], ['cv_n120', 'ea_n120'],
 
-  // Jaipur Palace to Taj West Link (z ≈ -80)
+  // Jaipur Palace to Taj West Link
   ['col_jaipur', 'wh_n80'], ['wh_n80', 'cv_n80'], ['cv_n80', 'ea_taj'],
 
-  // Antilia / Palace Mid-Cross (z = -45)
+  // Antilia / Palace Mid-Cross
   ['col_n45', 'wh_n45'], ['wh_n45', 'cv_n40'], ['cv_n40', 'ea_antilia'],
 
-  // Central Chowk East-West Grand Cross (z = 0)
+  // Central Chowk East-West Grand Cross
   ['col_w0', 'wh_chowk'], ['wh_chowk', 'chowk_w'], ['chowk_e', 'ea_chowk'],
 
-  // Secretariat & North/South Block Cross (z = 45 / 50)
+  // Secretariat & North/South Block Cross
   ['col_p30', 'wh_p25'], ['cfw_p30', 'col_p30'],
   ['wh_p50', 'cv_p50'], ['cv_p50', 'ea_p45'],
 
-  // India Gate & Victoria Clock Tower Grand Promenade (z = 75)
+  // India Gate & Victoria Clock Tower Grand Promenade
   ['cfw_clock', 'col_clock'], ['col_clock', 'wh_p75'],
   ['wh_p75', 'cv_gate'], ['cv_gate', 'ea_p75'],
 
-  // South Ring Link (z = 115 / 125)
+  // South Ring Link
   ['cfw_p115', 'col_p115'], ['col_p115', 'wh_p120'],
   ['wh_p120', 'cv_p125'], ['cv_p125', 'ea_p120']
 ];
@@ -250,7 +317,7 @@ export function calculateGpsRoute(startX, startZ, targetX, targetZ) {
 }
 
 // ============================================================================
-// 2. COORDINATE TRANSFORMATIONS (WORLD <-> FULL MAP CANVAS)
+// 3. COORDINATE TRANSFORMATIONS (WORLD <-> FULL MAP CANVAS)
 // ============================================================================
 
 export class WorldMapCoordinates {
@@ -260,7 +327,7 @@ export class WorldMapCoordinates {
     this.panX = 0; // World center X offset
     this.panZ = 0; // World center Z offset
     this.zoom = 1.0;
-    this.baseScale = 1.85; // 1 meter = 1.85 pixels at zoom 1.0
+    this.baseScale = 0.55; // 1 meter = 0.55 pixels at zoom 1.0 (fits 1600m in ~880px)
   }
 
   updateViewport(width, height) {
@@ -274,7 +341,7 @@ export class WorldMapCoordinates {
   }
 
   setZoom(zoomVal) {
-    this.zoom = Math.max(0.3, Math.min(6.0, zoomVal));
+    this.zoom = Math.max(0.15, Math.min(8.0, zoomVal));
   }
 
   /**

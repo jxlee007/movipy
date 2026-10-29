@@ -1,6 +1,7 @@
 import { WasmCameraBridge } from '../wasm/index.js';
 import * as THREE from '../../assets/vendor/three.module.js';
 import { ProceduralWorldTracer, TILE_TYPES, TILE_SURFACE_CONFIG } from './procedural_world_tracer.js';
+import { WORLD_BOUNDS } from '../ui/map_coords.js';
 import { World3DProceduralGenerator, LegendRegistrationEngine, PROCEDURAL_GRID_REGISTRY } from './procedural_world_generator.js';
 
 /**
@@ -136,8 +137,9 @@ export class ViceCityWorld {
         : Math.floor(Math.random() * 900000) + 100000;
     // Hybrid Voxel-to-Raster Level Generator
     this.worldTracer = new ProceduralWorldTracer({
-      gridResolution: 128,
-      worldBounds: { minX: -135, maxX: 135, minZ: -135, maxZ: 135 },
+      gridCols: 160,
+      gridRows: 90,
+      worldBounds: WORLD_BOUNDS,
       imageSource: '/assets/images/gta_bharat_map.jpg'
     });
     // S2 3D Procedural World Presentation Engine
@@ -7551,12 +7553,15 @@ export class ViceCityWorld {
   }
 
   isWaterAt(x, z) {
-    // --- 0. GTA BHARAT PROCEDURAL TRACER QUERY WITHIN [-135, 135] ---
-    if (this.worldTracer && this.worldTracer.isReady && Math.abs(x) <= 135.0 && Math.abs(z) <= 135.0) {
-      // Yamuna Expressway suspension bridge deck (y = 3.22m, z ~ -30, x: 42..132) is NOT water!
-      if (x >= 42.0 && x <= 132.0 && Math.abs(z - (-30.0)) <= 8.5) {
-        return false;
-      }
+    // --- 0. GTA BHARAT 1600m x 900m BOUNDS & BRIDGE EXCEPTION ---
+    if (x < WORLD_BOUNDS.minX || x > WORLD_BOUNDS.maxX || z < WORLD_BOUNDS.minZ || z > WORLD_BOUNDS.maxZ) {
+      return true;
+    }
+    // Bridge Deck Drivable Corridor exception over Yamuna River
+    if (Math.abs(z - (-110.0)) <= 14.0 && x >= 320.0 && x <= 520.0) {
+      return false;
+    }
+    if (this.worldTracer && this.worldTracer.isReady) {
       return this.worldTracer.isWaterAt(x, z);
     }
 
@@ -8603,29 +8608,38 @@ export class ViceCityWorld {
     const cobblestoneMat = this._createToonMaterial(0x3a3642);
     const waterMat = this._createToonMaterial(0x10b981); // Emerald Yamuna River Water
 
-    // 1. Main Tabletop Diorama Base Slab: x in [-135, 135], z in [-135, 135]
-    const slabGeo = new THREE.BoxGeometry(270, 2.0, 270);
-    const slabMesh = new THREE.Mesh(slabGeo, stoneSlabMat);
-    slabMesh.position.set(0, -1.0, 0);
-    slabMesh.receiveShadow = true;
-    addComicOutline(slabMesh);
-    baseGroup.add(slabMesh);
+    // 1. High-Resolution Textured 16:9 Ground Plane spanning WORLD_BOUNDS (1600m x 900m)
+    const groundGeo = new THREE.PlaneGeometry(WORLD_BOUNDS.width, WORLD_BOUNDS.depth, 32, 18);
+    groundGeo.rotateX(-Math.PI / 2);
+    const textureLoader = new THREE.TextureLoader();
+    const mapTexture = textureLoader.load('/assets/images/gta_bharat_map.jpg');
+    if (THREE.sRGBEncoding) mapTexture.encoding = THREE.sRGBEncoding;
+    mapTexture.wrapS = THREE.ClampToEdgeWrapping;
+    mapTexture.wrapT = THREE.ClampToEdgeWrapping;
 
-    // 2. Stone Retaining Seawall Coping around Perimeter of Diorama Slab
-    const wallNorth = new THREE.Mesh(new THREE.BoxGeometry(272, 1.2, 2.2), seawallMat);
-    wallNorth.position.set(0, 0.4, -135);
-    const wallSouth = wallNorth.clone();
-    wallSouth.position.set(0, 0.4, 135);
-    const wallWest = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.2, 272), seawallMat);
-    wallWest.position.set(-135, 0.4, 0);
-    const wallEast = wallWest.clone();
-    wallEast.position.set(135, 0.4, 0);
+    const groundMat = new THREE.MeshToonMaterial({
+      map: mapTexture,
+      gradientMap: this.toonGradientMap,
+    });
+    const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+    groundMesh.position.set(0, 0.0, 0);
+    groundMesh.receiveShadow = true;
+    baseGroup.add(groundMesh);
 
-    addComicOutline(wallNorth);
-    addComicOutline(wallSouth);
-    addComicOutline(wallWest);
-    addComicOutline(wallEast);
-    baseGroup.add(wallNorth, wallSouth, wallWest, wallEast);
+    // 2. Perimeter Seawalls along 1600m x 900m Boundaries
+    const wallN = new THREE.Mesh(new THREE.BoxGeometry(WORLD_BOUNDS.width + 8, 2.5, 4.0), seawallMat);
+    wallN.position.set(0, 0.5, WORLD_BOUNDS.minZ);
+    const wallS = wallN.clone();
+    wallS.position.set(0, 0.5, WORLD_BOUNDS.maxZ);
+    const wallW = new THREE.Mesh(new THREE.BoxGeometry(4.0, 2.5, WORLD_BOUNDS.depth + 8), seawallMat);
+    wallW.position.set(WORLD_BOUNDS.minX, 0.5, 0);
+    const wallE = wallW.clone();
+    wallE.position.set(WORLD_BOUNDS.maxX, 0.5, 0);
+    addComicOutline(wallN);
+    addComicOutline(wallS);
+    addComicOutline(wallW);
+    addComicOutline(wallE);
+    baseGroup.add(wallN, wallS, wallW, wallE);
 
     // 3. Eastern Yamuna River Valley (Sunken Basin at y = -0.60m)
     // Riverbed trench spanning x: 64..135, z: -135..30

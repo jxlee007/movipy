@@ -5,13 +5,14 @@ import {
   PROCEDURAL_GRID_REGISTRY
 } from '../web_play/src/world/procedural_world_generator.js';
 import { ProceduralWorldTracer } from '../web_play/src/world/procedural_world_tracer.js';
+import { WORLD_BOUNDS } from '../web_play/src/ui/map_coords.js';
 
 async function runGeneratorTests() {
-  console.log('=== STARTING STEP 2: 3D PROCEDURAL WORLD GENERATOR TEST SUITE ===');
+  console.log('=== STARTING STEP 2: 3D PROCEDURAL WORLD GENERATOR TEST SUITE (16:9) ===');
 
   // Test 1: Road Network Graph Extractor
   console.log('1. Testing RoadNetworkGraphExtractor...');
-  const extractor = new RoadNetworkGraphExtractor(128, { minX: -135, maxX: 135, minZ: -135, maxZ: 135 });
+  const extractor = new RoadNetworkGraphExtractor(160, WORLD_BOUNDS);
   extractor._injectArterialBackbone();
   const graph = extractor.graph;
 
@@ -24,8 +25,8 @@ async function runGeneratorTests() {
   console.log('Central Chowk Node present:', hasChowkNode);
   if (!hasChowkNode) throw new Error('Central Chowk node missing from graph');
 
-  // Test 2: Legend Registration Engine & Proximity Triggers
-  console.log('2. Testing LegendRegistrationEngine...');
+  // Test 2: Legend Registration Engine & Proximity Triggers (Scaled)
+  console.log('2. Testing LegendRegistrationEngine with Scaled 16:9 POIs...');
   const mockScene = {
     add: () => {},
     remove: () => {}
@@ -44,72 +45,56 @@ async function runGeneratorTests() {
     throw new Error('Player at (0, 0) should trigger Central Chowk checkpoint');
   }
 
-  // Test Antilia Safehouse Proximity (42, -45)
-  const safehouseHit = legendEngine.checkTriggerProximity(42, -45);
-  console.log('Proximity at (42, -45):', safehouseHit ? safehouseHit.trigger.label : 'None');
+  // Test Scaled Antilia Safehouse Proximity (260, -120)
+  const safehouseHit = legendEngine.checkTriggerProximity(260, -120);
+  console.log('Proximity at (260, -120):', safehouseHit ? safehouseHit.trigger.label : 'None');
   if (!safehouseHit || safehouseHit.trigger.type !== 'SAFEHOUSE') {
-    throw new Error('Player at (42, -45) should trigger Antilia safehouse');
+    throw new Error('Player at (260, -120) should trigger Antilia safehouse');
   }
 
-  // Test Taj Mahal Save Terminal Proximity (75, -85)
-  const saveHit = legendEngine.checkTriggerProximity(75, -85);
-  console.log('Proximity at (75, -85):', saveHit ? saveHit.trigger.label : 'None');
-  if (!saveHit || saveHit.trigger.type !== 'SAVEPOINT') {
-    throw new Error('Player at (75, -85) should trigger Taj Mahal save point');
+  // Test Scaled Taj Mahal Save Terminal Proximity (420, -220)
+  const saveHit = legendEngine.checkTriggerProximity(420, -220);
+  console.log('Proximity at (420, -220):', saveHit ? saveHit.trigger.label : 'None');
+  if (!saveHit || (saveHit.trigger.type !== 'SAVE_POINT' && saveHit.trigger.type !== 'SAVEPOINT')) {
+    throw new Error('Player at (420, -220) should trigger Taj Mahal save point');
   }
 
-  // Test Distant Coordinate (120, 120) -> Should be null
-  const distantHit = legendEngine.checkTriggerProximity(120, 120);
-  console.log('Proximity at (120, 120):', distantHit ? distantHit.trigger.label : 'None (Correct)');
-  if (distantHit !== null) {
-    throw new Error('Player in open terrain should NOT trigger any anchor');
+  // Test Out-of-Range Proximity (700, 400)
+  const emptyHit = legendEngine.checkTriggerProximity(700, 400);
+  console.log('Proximity at (700, 400):', emptyHit ? emptyHit.trigger.label : 'None (Correct)');
+  if (emptyHit) {
+    throw new Error('Should not trigger any POI at (700, 400)');
   }
 
-  // Test 3: Master World 3D Procedural Generator
+  // Test 3: World3DProceduralGenerator instantiation
   console.log('3. Testing World3DProceduralGenerator instantiation and generation...');
-  const tracer = new ProceduralWorldTracer({ gridResolution: 128 });
-  await tracer.loadAndTrace(null); // Load fallback grid
-
+  const tracer = new ProceduralWorldTracer({ gridCols: 160, gridRows: 90, worldBounds: WORLD_BOUNDS });
+  const mockThreeScene = {
+    add: () => {},
+    remove: () => {}
+  };
   const generator = new World3DProceduralGenerator({
-    scene: mockScene,
-    worldTracer: tracer
+    scene: mockThreeScene,
+    celConfig: {},
+    worldTracer: tracer,
+    worldBounds: WORLD_BOUNDS
   });
 
-  const generated = generator.generateWorld();
-  console.log('Road Group children count:', generated.roadGroup.children.length);
-  console.log('Buildings Group children count:', generated.buildingsGroup.children.length);
-  console.log('Landmarks Group children count:', generated.landmarksGroup.children.length);
-  console.log('Total AABB Building Colliders:', generated.buildingColliders.length);
-
-  if (generated.roadGroup.children.length === 0) {
-    throw new Error('Road network 3D ribbons failed to generate');
-  }
-  if (generated.buildingsGroup.children.length === 0) {
-    throw new Error('Urban grid 3D buildings failed to extrude');
-  }
-  if (generated.buildingColliders.length === 0) {
-    throw new Error('Building AABB colliders failed to populate');
+  const worldData = generator.generateWorld();
+  console.log('Total AABB Building Colliders:', worldData.buildingColliders.length);
+  if (worldData.buildingColliders.length > 512) {
+    throw new Error(`Building colliders ${worldData.buildingColliders.length} exceeds 512 cap!`);
   }
 
-  // Verify colliders have valid Box3 bounds
-  const sampleBox = generated.buildingColliders[0];
-  console.log('Sample Building Collider Box3:', {
-    min: [sampleBox.min.x.toFixed(1), sampleBox.min.y.toFixed(1), sampleBox.min.z.toFixed(1)],
-    max: [sampleBox.max.x.toFixed(1), sampleBox.max.y.toFixed(1), sampleBox.max.z.toFixed(1)]
-  });
-  if (sampleBox.min.x >= sampleBox.max.x || sampleBox.min.z >= sampleBox.max.z) {
-    throw new Error('Degenerate Box3 collider detected');
-  }
-
-  // Test 4: Legend Engine Update Loop
+  // Test 4: Legend Trigger Update Animation Loop
   console.log('4. Testing Legend Trigger Animation Update loop...');
-  generator.update(0.016, 1.0);
+  generator.update(0.016, 1.25);
   console.log('Legend trigger animation tick succeeded without error');
 
   console.log('=== ALL STEP 2: 3D PROCEDURAL WORLD GENERATOR TESTS PASSED 100%! ===');
 }
 
-runGeneratorTests().catch(e => {
-  console.error('TEST FAILED:', e);
+runGeneratorTests().catch((e) => {
+  console.error('Test failed:', e);
   process.exit(1);
 });

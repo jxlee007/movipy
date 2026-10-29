@@ -12,7 +12,7 @@
  * 8. Category filter pills (All, Safehouses, Dealers, Gas, Rampages, Tikis, Vehicles).
  */
 
-import { WorldMapCoordinates, calculateGpsRoute, ROAD_NODES, ROAD_EDGES } from './map_coords.js';
+import { WorldMapCoordinates, calculateGpsRoute, ROAD_NODES, ROAD_EDGES, WORLD_BOUNDS } from './map_coords.js';
 import { DEFAULT_CITY_BLOCKS, DEFAULT_BRIDGES, DEFAULT_POIS } from './hud_system.js';
 
 export class FullMapWindow {
@@ -766,8 +766,8 @@ export class FullMapWindow {
   }
 
   _drawLandmasses(ctx) {
-    const slabTL = this.coords.worldToCanvas(-135, -135);
-    const slabBR = this.coords.worldToCanvas(135, 135);
+    const slabTL = this.coords.worldToCanvas(WORLD_BOUNDS.minX, WORLD_BOUNDS.minZ);
+    const slabBR = this.coords.worldToCanvas(WORLD_BOUNDS.maxX, WORLD_BOUNDS.maxZ);
     const slabW = slabBR.x - slabTL.x;
     const slabH = slabBR.y - slabTL.y;
 
@@ -870,15 +870,8 @@ export class FullMapWindow {
       }
     }
 
-    // 2. Pass 2: Class 1 Rajpath Ceremonial Boulevard (Ivory / White)
-    ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = baseWidth * 1.35;
-    const p1Cv = this.coords.worldToCanvas(0, -125);
-    const p2Cv = this.coords.worldToCanvas(0, 125);
-    ctx.beginPath();
-    ctx.moveTo(p1Cv.x, p1Cv.y);
-    ctx.lineTo(p2Cv.x, p2Cv.y);
-    ctx.stroke();
+    // 2. Pass 2: Class 1 Rajpath Ceremonial Boulevard (subtle accent)
+    // Legacy hardcoded vertical white line removed to preserve high-contrast blueprint roadway tracing
 
     // 3. Pass 3: Class 0 Yamuna River Expressway (High-Speed Gold / Amber with Overpass Shadow)
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
@@ -938,24 +931,8 @@ export class FullMapWindow {
   }
 
   _drawCityBlocks(ctx) {
-    ctx.save();
-    ctx.fillStyle = '#d82236'; // Grand Theft Argon Vibrant Crimson Coral Blocks!
-    ctx.strokeStyle = '#05080c';
-    ctx.lineWidth = 1.5;
-
-    for (let i = 0; i < DEFAULT_CITY_BLOCKS.length; i++) {
-      const b = DEFAULT_CITY_BLOCKS[i];
-      const tl = this.coords.worldToCanvas(b.x - b.w * 0.5, b.z - b.d * 0.5);
-      const br = this.coords.worldToCanvas(b.x + b.w * 0.5, b.z + b.d * 0.5);
-      const w = br.x - tl.x;
-      const h = br.y - tl.y;
-
-      if (w > 2 && h > 2) {
-        ctx.fillRect(tl.x, tl.y, w, h);
-        ctx.strokeRect(tl.x, tl.y, w, h);
-      }
-    }
-    ctx.restore();
+    // Disabled legacy DEFAULT_CITY_BLOCKS red rectangles so the true blueprint map remains clean and pristine
+    return;
   }
 
   _drawBridges(ctx) {

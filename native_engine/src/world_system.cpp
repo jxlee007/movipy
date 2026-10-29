@@ -12,8 +12,16 @@ float WorldSystem::GetGroundHeight(float, float) {
 }
 
 bool WorldSystem::IsWater(float x, float z) {
-    // Eastern Yamuna River Channel starts at X > 68m (z < 20m)
-    return (x > 68.0f && z < 20.0f) || (std::abs(x) > 135.0f || std::abs(z) > 135.0f);
+    // 1. Boundary clamp: outside playable 1600m x 900m world
+    if (std::abs(x) > 800.0f || std::abs(z) > 450.0f) {
+        return true;
+    }
+    // 2. Bridge Deck Drivable Corridor exception over Yamuna River
+    if (std::abs(z - (-110.0f)) <= 14.0f && x >= 320.0f && x <= 520.0f) {
+        return false;
+    }
+    // 3. Diagonal Yamuna River corridor: center line x = 400.0 + 0.35 * z, half-width 70.0m
+    return std::abs(x - (400.0f + 0.35f * z)) < 70.0f;
 }
 
 bool WorldSystem::CheckBuildingCollision(float x, float z, float radius, 
