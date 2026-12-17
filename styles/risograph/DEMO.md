@@ -56,20 +56,20 @@ End card: blank paper, the title double-hit in Pink + Blue (10 px offset), "RISO
 
 ```
 styles/risograph/demo/
-  riso.js     WebGL2 print shader (plates, halftone, grain, registration, sweeps, water reflection)
+  riso.js     Numba SIMD shaders / ModernGL print shader (plates, halftone, grain, registration, sweeps, water reflection)
   draw.js     plate-canvas helpers: ink(b,y,p), over() overprint, layer() paper-halo, IK, limbs
   rider.js    rider, bike, pigeon, baguette (all colours as plate densities)
   scenes.js   river, street + bakery      scenes2.js  park, top-down quay, printer, bell ECU
   film.js     timeline (120 BPM), shots, registration kicks/drift, plate gates, subtitles, sound events
   sheet.js    model sheet (?sheet=1)      lines.json  narration
   music/score.py  original bossa nova (numpy)   music/bell.py  bicycle bell
-  mix.py      foley + ambience + ducked voice + score → mix.wav
-  tools/      video_png.mjs (PNG frames, lossless intermediate), mux.sh (crf16 -tune grain), subs.py
+  demo/film.py      foley + ambience + ducked voice + score → mix.wav
+  tools/      video_png.mjs (PNG frames, lossless intermediate), opus.film mux (crf16 -tune grain), subs.py
 ```
 
 1. Design the plates first: what the one-ink frame looks like and what each plate adds. The model sheet (`?sheet=1`) has a "plates = story" row: the same character with 1, 2, 3 plates via `S.mask`.
-2. `sh styles/risograph/demo/build.sh` rebuilds everything: TTS → whisper → score → events → mix → SRT → render (960 frames, ~2–4 min with 3 workers) → mux → style frame, poster, model sheet.
-3. Review: `node core/render/still.mjs styles/risograph/demo --range 0:40:1.5` + `core/render/sheet.py`; key actions at 0.2 s steps; the encoded film at 100 % and 50 % for moiré.
+2. `sh styles/risograph/demo/demo/film.py` rebuilds everything: TTS → whisper → score → events → mix → SRT → render (960 frames, ~2–4 min with 3 workers) → mux → style frame, poster, model sheet.
+3. Review: `python demo/film.py demo/film.py --draft|--hd|--still styles/risograph/demo --range 0:40:1.5` + `opus.checks.sheet`; key actions at 0.2 s steps; the encoded film at 100 % and 50 % for moiré.
 
 Encoding: PNG frames → lossless intermediate (qp 0, yuv444) → one encode at crf 16 `-tune grain` (~280 MB for 40 s); crf 20 without `-tune grain` is ~120 MB and still clean at 1080p and 50 %. Per-frame jitter + per-frame streaks push x264 to 900 MB.
 

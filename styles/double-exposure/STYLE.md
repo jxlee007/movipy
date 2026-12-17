@@ -34,10 +34,10 @@ Not Vintage Collage (no paper cut-outs, no mixed print processes), not Ukiyo-e o
 
 ## 4. Type & subtitles
 
-- Very little type. Subtitles are quiet: a serif (e.g. Noto Serif SC 600 for Chinese, Newsreader italic for English; both OFL), Chinese about 36 px over English about 28 px, one line each, on a barely visible soft shadow; no box, no outline.
+- Very little type. Subtitles are quiet: a serif (e.g. Noto Sans Devanagari 600 for Hindi, Newsreader italic for English; both OFL), Hindi about 36 px over English about 28 px, one line each, on a barely visible soft shadow; no box, no outline.
 - Subtitles sit in the empty part of the outside world (sky, water, snow), never across the silhouette's fill; move them per cue (bottom left, bottom right) when the animal occupies a corner.
-- Titles and credits are developed like a print: they appear blurred and sharpen, baked into the image so they take the grade, vignette and grain. A vertical Chinese title works well beside a wide horizon.
-- Reading time: every cue holds ≥ max(1.8 s, speech + 0.6 s); title and credit pass `readcheck.mjs`.
+- Titles and credits are developed like a print: they appear blurred and sharpen, baked into the image so they take the grade, vignette and grain. A vertical Hindi title works well beside a wide horizon.
+- Reading time: every cue holds ≥ max(1.8 s, speech + 0.6 s); title and credit pass `python demo/film.py --check`.
 
 ## 5. Motion quality
 
@@ -95,15 +95,8 @@ Our demo opens on *develop the second exposure*, hands from one subject to the n
 
 ## 10. Engine
 
-The demo's code is all in `demo/index.html` (WebGL2; each scene is one full-screen fragment shader into a float target, then a composite pass). The names below are the demo's subjects (its stag, fish and whale); your film draws its own:
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `double-exposure` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
 
-- `COMMON`: camera with depth factors (`Wc`, `W`, `Sc`: the same world sampled at different depths gives the parallax), `silUV()` and `sampleMask()` (silhouette transform `(x, y, height, angle)` and the R/G/B mask), `photo()` / `photoC()`, `lights()` (warm lamps from a uniform list), `whaleWarp()` (vertical body wave with fluke pitch).
-- `FS4`: the fish skeleton (`fEnv`, `fBend`, `fYaw`, `fishRest`: carangiform swimming by inverse mapping along the body axis) and the fish-to-whale superimposition.
-- `FS3`: the whale over the sea and register (inside photograph moving from layer coordinates to screen coordinates with its waterline on the horizon; the same photograph keyed for the shore and broken for the reflection).
-- `FSC`: composite (screen dissolve, waterline split with refraction, spray, developed title and credit, grade, vignette, grain, subtitles).
-- JS: `edt()` (exact distance transform for the B channel), `swimPhase()` / `omega()` (beat phase integrated over time), `hermite` arcs for leaps, `pineTexture()` (procedural conifers), `drawSubs()`.
-
-Minimal example not in the demo: a heron crossing a city at dusk, its body holding the marsh it left: a PhyloPic heron in `sampleMask()`, the outside a dusk gradient as in the stag shader, the marsh photograph through `photo()` at depth 0.7, a slow wing beat, three lamps of farmhouses lit along the wing.
 
 ## 11. Variation space
 

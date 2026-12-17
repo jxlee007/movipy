@@ -112,14 +112,14 @@ styles/pixel-rpg/demo/
   scenes.js    corridor (parallax), door tilt, LIGHT/DARK index lighting, torches
   memscenes.js village (160×90), campfire (8-bit), battle (16-bit), thumbnails, title, end card
   main.js      director: shots, transitions, palette timing, EV (sound events), SUBS
-  timeline.json single source of timing (music, picture, mix)   lines.json voice script
-  music/score.py original chiptune from timeline.json            mix.py foley + voice + ducking
-  sheet.js     model sheet (?sheet=1)          tools/subs.mjs srt export      build.sh one-shot rebuild
+  demo/film.pyon single source of timing (music, picture, mix)   lines.json voice script
+  music/score.py original chiptune from demo/film.pyon            demo/film.py foley + voice + ducking
+  sheet.js     model sheet (?sheet=1)          tools/subs.mjs srt export      demo/film.py one-shot rebuild
 ```
 
-1. Write `timeline.json` first: sections, BPM, downbeats, hits, silences, the collapse steps. Music, picture and mix all read it.
+1. Write `demo/film.pyon` first: sections, BPM, downbeats, hits, silences, the collapse steps. Music, picture and mix all read it.
 2. `?sheet=1` → model sheet; `?frame=corridor|door&lut=faded` → environment self-check frames before laying out shots.
-3. `core/tts/tts.py` → `asr_check.py` (all OK), then compose `music/score.py` against the timeline (a parallel sub-agent works well).
-4. `node core/render/still.mjs demo --range 0.3:54.3:1.5` → `sheet.py` overview; check the key moments frame by frame.
-5. `events.mjs` → `mix.py` → `tools/subs.mjs` → `video.mjs --workers 3` (1308 frames in about 20 s) → `mux.sh … 24 0`.
-6. `sh demo/build.sh` reproduces everything from scratch.
+3. `opus.tts.engine (--tts kokoro)` → `asr_check.py` (all OK), then compose `music/score.py` against the timeline (a parallel sub-agent works well).
+4. `python demo/film.py demo/film.py --draft|--hd|--still demo --range 0.3:54.3:1.5` → `sheet.py` overview; check the key moments frame by frame.
+5. `events.mjs` → `demo/film.py` → `tools/subs.mjs` → `video.mjs --workers 3` (1308 frames in about 20 s) → `opus.film mux … 24 0`.
+6. `sh demo/demo/film.py` reproduces everything from scratch.

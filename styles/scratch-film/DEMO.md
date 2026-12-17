@@ -2,9 +2,9 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *The Night Climb* 《夜里往上游》 (52.0 s) · `scratch-film.mp4` · source in [`demo/`](demo/)
+Demo: *The Night Climb* 《उदाहरण》 (52.0 s) · `scratch-film.mp4` · source in [`demo/`](demo/)
 
-At sunset a lanternfish no longer than a finger starts to climb from half a kilometre down. The faint light from above turns it into a shadow for the hunters below; it switches on the lights along its belly, as bright as the glow above, and the shadow is gone. At the surface the camera pulls back from one fish to the whole ocean: countless animals rise every night, the largest migration on Earth, and sink back before sunrise. The deep sea is the style's own rule made into a place: a black ground where every light is a cut. English narration (Kokoro `bf_emma`) with Chinese and English subtitles; the facts are sourced in [`demo/FACTS.md`](demo/FACTS.md).
+At sunset a lanternfish no longer than a finger starts to climb from half a kilometre down. The faint light from above turns it into a shadow for the hunters below; it switches on the lights along its belly, as bright as the glow above, and the shadow is gone. At the surface the camera pulls back from one fish to the whole ocean: countless animals rise every night, the largest migration on Earth, and sink back before sunrise. The deep sea is the style's own rule made into a place: a black ground where every light is a cut. English narration (Kokoro `bf_emma`) with Hindi and English subtitles; the facts are sourced in [`demo/FACTS.md`](demo/FACTS.md).
 
 ## Story & structure
 
@@ -34,7 +34,7 @@ Transitions: one camera from shot 1 into shot 2 and from shot 6 through shot 8. 
 
 ## Voice and subtitles
 
-Twelve English lines, Kokoro `bf_emma` (speed 0.62–0.80, 2.35–2.59 words a second), each checked with `core/tts/asr_check.py`. Line starts are in `demo/timeline.py`, which writes `timeline.json` for the page and the mix and the `.srt`. Subtitles: Chinese (LXGW Marker Gothic, 42 px) over English (Jost, 29 px), low left, cut in left to right; every cue is at least 1.8 s and at least its line + 0.6 s (shortest 2.6 s).
+Twelve English lines, Kokoro `bf_emma` (speed 0.62–0.80, 2.35–2.59 words a second), each checked with `opus.tts.asr_check`. Line starts are in `demo/timeline.py`, which writes `demo/film.pyon` for the page and the mix and the `.srt`. Subtitles: Hindi (LXGW Marker Gothic, 42 px) over English (Jost, 29 px), low left, cut in left to right; every cue is at least 1.8 s and at least its line + 0.6 s (shortest 2.6 s).
 
 ## Score structure
 
@@ -59,12 +59,12 @@ Ground `#050403`, cuts `#FFF4DC`; teal `#1FB39A` the lanternfish; blue `#2F86FF`
 
 ## End card
 
-From 48.0 s, cut into the dark water once the lights have sunk: *THE NIGHT CLIMB* (Jost 800 filled with diagonal cuts), 夜里往上游, "Scratch Film · 胶片直刻" and "LemoLab × Claude Opus 5.5" with a red dye underline; held to 52.0. The sign-off belongs to this library demo only; a user's film carries no LemoLab credit and no copy of this card.
+From 48.0 s, cut into the dark water once the lights have sunk: *THE NIGHT CLIMB* (Jost 800 filled with diagonal cuts), उदाहरण, "Scratch Film · उदाहरण" and "LemoLab × Claude Opus 5.5" with a red dye underline; held to 52.0. The sign-off belongs to this library demo only; a user's film carries no LemoLab credit and no copy of this card.
 
 ## Build notes
 
-- `sh demo/build.sh` (from anywhere) does everything: voice (if missing) and its speech check, `timeline.py`, fonts (if missing), events, the picture (`--workers 2` by default), `mix.py`, master, subtitles, readcheck, poster and `demo/stills/styleframe.jpg` (39.2 s, between two subtitle cues).
+- `sh demo/demo/film.py` (from anywhere) does everything: voice (if missing) and its speech check, `timeline.py`, fonts (if missing), events, the picture (`--workers 2` by default), `demo/film.py`, master, subtitles, readcheck, poster and `demo/stills/styleframe.jpg` (39.2 s, between two subtitle cues).
 - On a fresh clone, first: `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice`, `sh tools/fetch.sh instruments vsco2ce`, `sh tools/fetch.sh instruments vcsl`. `make_fonts.py` downloads the three fonts from github.com/google/fonts.
-- Entry points: `demo/index.html` loads `js/base.js` (marks, emulsion), `js/creatures.js` (fish, silhouette, hunter, plankton, jellyfish), `js/shots.js` (the `T` table and every shot), `js/main.js` (render, light pass, subtitles, `TEXTS`, `EV`). `?from=a&to=b` renders a part of the timeline.
-- Contract: `window.READY`, `render(t)` depends on `t` only, `DUR = 52`; `TEXTS(t)` passes `core/render/readcheck.mjs` (the ruler, depth figure and end card; subtitles follow the subtitle rule above).
+- Entry points: `demo/demo/film.py` loads `js/base.js` (marks, emulsion), `js/creatures.js` (fish, silhouette, hunter, plankton, jellyfish), `js/shots.js` (the `T` table and every shot), `js/main.js` (render, light pass, subtitles, `TEXTS`, `EV`). `?from=a&to=b` renders a part of the timeline.
+- Contract: `window.READY`, `render(t)` depends on `t` only, `DUR = 52`; `TEXTS(t)` passes `python demo/film.py --check` (the ruler, depth figure and end card; subtitles follow the subtitle rule above).
 - 1080p: 30–150 ms a frame; page ready in about 1 s.

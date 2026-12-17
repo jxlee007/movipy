@@ -111,12 +111,12 @@ The title is part of the plate (engraved, not a separate card). End card: a tran
 ## Build notes
 
 ```
-sh styles/engraving/demo/build.sh              # voice → check → score → events → mix → cue check → srt → frames → mux → stills
+sh styles/engraving/demo/demo/film.py              # voice → check → score → events → mix → cue check → srt → frames → mux → stills
 ```
-- `demo/engine/`: `burin.js` (lines), `plate.js` (sheet, lettering, roundels), `wash.js` (colour), `copper.js` (copper, burin, swarf), `index.js` (public entry + `engraveShape`).
+- `opus/`: `burin.js` (lines), `plate.js` (sheet, lettering, roundels), `wash.js` (colour), `copper.js` (copper, burin, swarf), `index.js` (public entry + `engraveShape`).
 - `demo/subjects/`: `bee.js`, `details.js` (eye, hamuli, corbicula roundel drawings), `scallop.js` (second built-in subject).
-- `demo/film.js`: timeline (96 BPM grid), camera, render; reads `content.json`. `demo/mix.py`: foley + voice + ducked stems. `demo/music/score.py`: the score, written against the cue map of picture events (bar-by-bar form under Score structure). `demo/tools/cuecheck.py`: score accents vs picture events (all within 1 frame) and the silence level.
-- Render with `core/render/video.mjs --workers 2`; frames take 60–500 ms (copper and colour frames are the slowest).
+- `demo/film.js`: timeline (96 BPM grid), camera, render; reads `content.json`. `demo/demo/film.py`: foley + voice + ducked stems. `demo/music/score.py`: the score, written against the cue map of picture events (bar-by-bar form under Score structure). `demo/tools/cuecheck.py`: score accents vs picture events (all within 1 frame) and the silence level.
+- Render with `python demo/film.py --draft|--hd|--still --workers 2`; frames take 60–500 ms (copper and colour frames are the slowest).
 
 Pitfalls tied to this demo's props:
 
@@ -147,7 +147,7 @@ Pitfalls tied to this demo's props:
 | `voice.voice`, `voice.speed`, `voice.lines[]` | Kokoro voice, 0.8–1.0, `{id, text, asr?}` | ids: `title`, `d1`…`dN`, `close` | a line longer than its section overlaps the next one; keep d-lines ≤ 4.5 s |
 | `end.film_title`, `end.style_name`, `end.credits[]` | strings | credits ≤ 3 lines of ≤ 35 characters | longer lines break the end card's reading time |
 
-Steps: edit (or copy) the JSON → `sh styles/engraving/demo/build.sh my_content.json` (TTS + whisper check, events, score re-placed from the events, mix, cue check, subtitles, frames). To keep the main film untouched, `sh styles/engraving/demo/tools/build_alt.sh my_content.json` builds everything in `demo/out/alt/` instead (the demo's `content_alt.json`, 2 details, 35.6 s, passes the cue check).
+Steps: edit (or copy) the JSON → `sh styles/engraving/demo/demo/film.py my_content.json` (TTS + whisper check, events, score re-placed from the events, mix, cue check, subtitles, frames). To keep the main film untouched, `sh styles/engraving/demo/tools/build_alt.sh my_content.json` builds everything in `demo/out/alt/` instead (the demo's `content_alt.json`, 2 details, 35.6 s, passes the cue check).
 
 Minimal example:
 
@@ -162,7 +162,7 @@ Minimal example:
 }
 ```
 
-Swapping this file and running `build.sh` checks that the engine re-flows; it is not how a user's film is made.
+Swapping this file and running `demo/film.py` checks that the engine re-flows; it is not how a user's film is made.
 
 ## Engine reference
 
@@ -181,14 +181,14 @@ ink.schedule(['h2', 'th2'], 1.6, 2.7, { conc: 40 }); ink.schedule(['h3', 'th3'],
 const w = new Wash({ scale: 1.5 });
 w.add({ path: spark.path, polys: spark.polys, color: '#D97757', origin: [860, 560], t0: 3.0, dur: 1.2, alpha: 0.85 });
 
-window.render = t => {
+Film.render_frame / Film.cue = t => {
   drawSheet(ctx);                 // paper, plate tone, plate mark
   w.draw(ctx, t);                 // colour under the ink (omit for pure black-and-white)
   ink.draw(ctx, t);               // everything cut by time t; lines being cut grow
   engraveText(ctx, 'THE SPARK.', 960, 170, { size: 50, weight: 600, track: 0.16, p: t - 1.5 });
 };
 ```
-Runnable as `demo/example/index.html` (`node core/render/still.mjs styles/engraving/demo/example 4.5`), output in `demo/stills/engine_example.jpg`.
+Runnable as `demo/example/demo/film.py` (`python demo/film.py demo/film.py --draft|--hd|--still styles/engraving/demo/example 4.5`), output in `demo/stills/engine_example.jpg`.
 
 Main functions:
 

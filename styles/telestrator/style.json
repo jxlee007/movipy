@@ -2,18 +2,18 @@
  "slug": "telestrator",
  "num": "07",
  "en": "Sports Telestrator",
- "cn": "体育战术板",
  "category_en": "Edit & Documentary",
- "category_cn": "剪辑纪实",
  "film": "Freeze Frame",
- "film_cn": "定格",
  "line": "Down 3–0 at half-time, Fenerbahçe scored three in 12 minutes: freeze, draw, split screen, shot map.",
- "line_cn": "半场 0–3，费内巴切 12 分钟连进三球：冻住画面、画线、分屏、射门图。",
  "uses": [
   "Sports analysis",
   "Match recaps",
   "Coaching"
  ],
  "frame_sec": 13.6,
- "dur": 54.4
+ "dur": 54.4,
+ "hi": "स्पोर्ट्स टेलीस्ट्रेटर",
+ "category_hi": "संपादन और वृत्तचित्र",
+ "film_hi": "फ़्रीज़ फ़्रेम",
+ "line_hi": "खेल के मैदान पर रोककर खींची गई रणनीतिक रेखाएं और गति विश्लेषण।"
 }

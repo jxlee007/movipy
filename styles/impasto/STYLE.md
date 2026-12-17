@@ -87,27 +87,12 @@ A menu: use the ones your story needs.
 - Proportions carry the object's identity at this stroke size: a prop drawn too wide reads as a different thing. Check silhouettes at thumbnail size.
 - Film grain or heavy compression destroys the knife edges → no grain, supersample, high bitrate.
 - Strokes that are re-seeded every frame boil → fixed seeds per stroke.
-- Engine-level WebGL traps (reserved words, VAO binding) are listed in DEMO.md build notes.
+- Engine-level Numba SIMD shaders / ModernGL traps (reserved words, VAO binding) are listed in DEMO.md build notes.
 
 ## 10. Engine
 
-Files: `demo/engine/impasto.js` (renderer), `demo/engine/plate.js` (reference → strokes).
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `impasto` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
 
-Main calls: `new Impasto(canvas,{W,H,ss})`, `E.begin()` / `E.finish(post)` (raking light + grade), `E.batch()` → `E.draw(batch,o)` for static plates (`cam`, `grey`, `reveal`, `appear`), `E.drawNow()` for moving strokes, `E.under()` for the underpainting, `new Strokes().push({...})` (`KNIFE`, `BRUSH`, `DAB`, `LINE`), `new Ref()` + `paintRef()` (reference illustration → coarse-to-fine strokes confined to shape groups), `strokePath()`. Full parameter table: DEMO.md "Engine reference".
-
-Minimal example: a warm-orange four-point sparkle with a short cursor tail, in knife paint.
-```js
-import { Impasto, Strokes, KNIFE, DAB, hex } from './engine/impasto.js';
-const E = new Impasto(canvas), s = new Strokes(), c = hex('#D97757');
-for (let k = 0; k < 4; k++) {                                   // four tapered knife points
-  const a = k * Math.PI / 2;
-  s.push({ x: 960 + Math.cos(a) * 60, y: 540 + Math.sin(a) * 60, ang: a, len: 120, wid: 46, c, c2: hex('#f0a07a'), type: KNIFE, taper: .95, seed: k });
-}
-s.push({ x: 960, y: 540, len: 40, wid: 40, c: hex('#f6c0a0'), type: DAB, seed: 9 });   // bright core
-s.push({ x: 1060, y: 610, ang: .6, len: 90, wid: 16, c, type: KNIFE, alpha: .8, seed: 10 });   // cursor tail
-E.begin(); E.drawNow(s.data(), { grey: 0, run: 0 }); E.finish();
-```
-"Only one colour" (monochrome with one exception): draw the world with `grey: 1, reveal: 1e6`, draw the exception with `grey: 0`.
 
 ## 11. Variation space
 

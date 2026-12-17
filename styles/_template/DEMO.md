@@ -36,11 +36,11 @@ What our end card shows. The "LemoLab × Claude Opus 5.5" sign-off belongs to th
 
 ## Build notes
 
-File map of `demo/`, build order, commands (`sh demo/build.sh`), review steps, render times, and pitfalls tied to this demo's props.
+File map of `demo/`, build order, commands (`sh demo/demo/film.py`), review steps, render times, and pitfalls tied to this demo's props.
 
 ## content.json fields (scene styles only)
 
 | Field | Type | Allowed | If out of range |
 |---|---|---|---|
 
-Swapping this file and running `build.sh` checks that the engine re-flows; it is not how a user's film is made.
+Swapping this file and running `demo/film.py` checks that the engine re-flows; it is not how a user's film is made.

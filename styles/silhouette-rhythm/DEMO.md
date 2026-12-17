@@ -2,7 +2,7 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *Half a Beat* 《慢半拍》 (49.0 s) · `silhouette-rhythm.mp4` · source in [`demo/`](demo/)
+Demo: *Half a Beat* 《उदाहरण》 (49.0 s) · `silhouette-rhythm.mp4` · source in [`demo/`](demo/)
 
 A flock of flamingos moves on every beat, and one young bird is always half a beat late. No narration and no subtitles: the story is told by the poses, and the rhythm of the sound tells who is on the beat. The only words on screen are the end card.
 
@@ -61,24 +61,24 @@ Native moves spent: *the beat in unison* as the hook; *the cascade* for the take
 
 ## End card
 
-On the dark water at the lower left, word by word on the beat, each with a small ring under it: **HALF** (42.5) **A** (43.0) **BEAT** (43.75, half a beat late), 慢半拍 (44.2), *Silhouette Rhythm · 剪影律动* (44.6), *LemoLab × Claude Opus 5.5* (45.0); held to 49.0 while the line keeps flying. Anton 136 px, Noto Sans SC Black 64 px, Barlow Condensed 40 / 32 px, cream #FFF3E4. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+On the dark water at the lower left, word by word on the beat, each with a small ring under it: **HALF** (42.5) **A** (43.0) **BEAT** (43.75, half a beat late), उदाहरण (44.2), *Silhouette Rhythm · उदाहरण* (44.6), *LemoLab × Claude Opus 5.5* (45.0); held to 49.0 while the line keeps flying. Anton 136 px, Noto Sans Devanagari Black 64 px, Barlow Condensed 40 / 32 px, cream #FFF3E4. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
 
 ## Build notes
 
 ```
 demo/
-  build.sh       one command: fonts (if missing) → events → score + foley → picture → master → readcheck → poster + style frame
-  index.html     two canvases (WebGL sky/water/composite, 2D overlay for the whip blur and the end card), fonts
+  demo/film.py       one command: fonts (if missing) → events → score + foley → picture → master → readcheck → poster + style frame
+  demo/film.py     two canvases (Numba SIMD shaders / ModernGL sky/water/composite, 2D overlay for the whip blur and the end card), fonts
   film.js        render(t): camera, the cast and their schedules, runners, water light, every shot, freezes, motion blur, end card, EV (sound cues)
   shapes.js      parametric silhouettes: flamingo (stand/walk, young), flyer (flight/run/take-off), fluffEdge, palm, reeds, gull, boat
   sky.js         the fragment shader: sky ramps, clouds, sun, water, reflections, rays, rim, halo
   audio.py       score (sampled) + synthesised foley → out/mix.wav (49.000 s)
-  make_fonts.py  subsets Anton, Barlow Condensed and Noto Sans SC to the end card's characters
-  events.json    sound cues exported from window.EV
+  make_fonts.py  subsets Anton, Barlow Condensed and Noto Sans Devanagari to the end card's characters
+  events.json    sound cues exported from Film.render_frame / Film.cue
   CREDITS, fonts/OFL-*.txt, stills/styleframe.jpg
 ```
 
-- `sh demo/build.sh` takes about a minute on Apple silicon (the picture renders 1470 frames in ~40 s with 2 workers; each frame 20–60 ms). In a fresh clone the fonts are not in git: the first run downloads Anton, Barlow Condensed and the Noto Sans SC variable font from github.com/google/fonts. The score needs `sh tools/fetch.sh instruments vcsl`, `vsco2ce`, `freepats` and `karoryfer`.
-- `readcheck.mjs` passes: HALF A BEAT 6.5 s, 慢半拍 4.8 s, the style line 4.4 s (3.5 needed), the sign-off 4.0 s (2.9 needed).
-- Everything depends on `t` only: walking and running feet are recomputed from the start of each shot, droplets are analytic, a freeze clamps subject time and the shader's noise time. Any second can be rendered on its own: `node core/render/still.mjs styles/silhouette-rhythm/demo 37`.
+- `sh demo/demo/film.py` takes about a minute on Apple silicon (the picture renders 1470 frames in ~40 s with 2 workers; each frame 20–60 ms). In a fresh clone the fonts are not in git: the first run downloads Anton, Barlow Condensed and the Noto Sans Devanagari variable font from github.com/google/fonts. The score needs `sh tools/fetch.sh instruments vcsl`, `vsco2ce`, `freepats` and `karoryfer`.
+- `python demo/film.py --check` passes: HALF A BEAT 6.5 s, उदाहरण 4.8 s, the style line 4.4 s (3.5 needed), the sign-off 4.0 s (2.9 needed).
+- Everything depends on `t` only: walking and running feet are recomputed from the start of each shot, droplets are analytic, a freeze clamps subject time and the shader's noise time. Any second can be rendered on its own: `python demo/film.py demo/film.py --draft|--hd|--still styles/silhouette-rhythm/demo 37`.
 - Demo-specific pitfalls: the young bird standing among the adults is hidden inside their black bodies (it has to jump to be seen in shot 1); a black figure on dark water vanishes (shot 5 puts it in the glitter column); the line of rings in shot 6b would be lost in the glitter if the sun sat exactly on it, so the sun is a little off the line; the reeds use `ctx.filter = blur()`, which a renderer without canvas filters draws hard-edged without an error.

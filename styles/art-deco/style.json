@@ -2,18 +2,18 @@
  "slug": "art-deco",
  "num": "38",
  "en": "Art Deco",
- "cn": "装饰艺术",
  "category_en": "Graphic & Type",
- "category_cn": "平面排版",
  "film": "Midnight at the Starlight Hotel",
- "film_cn": "星光饭店的午夜",
  "line": "A grand hotel, 1930: a bellboy races lifts and revolving doors to deliver one letter before midnight.",
- "line_cn": "1930 年的大饭店，门童赶在午夜前把一封信送上顶楼。",
  "uses": [
   "Luxury & hospitality",
   "Galas",
   "Invitations"
  ],
  "frame_sec": 17.52,
- "dur": 58.4
+ "dur": 58.4,
+ "hi": "आर्ट डेको",
+ "category_hi": "ग्राफ़िक और टाइपोग्राफ़ी",
+ "film_hi": "स्टारलाइट होटल की मध्यरात्रि",
+ "line_hi": "काला लाह, उत्कीर्ण स्वर्ण रेखाएं और 1930 की सममित भव्यता।"
 }

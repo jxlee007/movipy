@@ -57,14 +57,14 @@ styles/brick-toy/demo/
   bricks.js   geometry + plastic materials        rockets.js  props, physics, fx
   actors.js   brick-built character rig            set.js      desk, HDRI, real props, moon
   story.js    timeline aligned to music bars        main.js     acting, cameras, subtitles, events
-  lines.json  voice script    mix.py  foley+voice+music    music/edit.py  score edit
+  lines.json  voice script    demo/film.py  foley+voice+music    music/edit.py  score edit
 ```
 
-1. `node core/render/still.mjs styles/brick-toy/demo <t…>`: review stills, iterate.
-2. `.venv/bin/python core/tts/tts.py lines.json voices` → `core/tts/asr_check.py` to verify.
-3. `node core/render/events.mjs styles/brick-toy/demo` → `python music/edit.py` → `python mix.py`.
-4. `node core/render/video.mjs styles/brick-toy/demo --fps 24` (1296 frames with 2× SSAA + GTAO ≈ 65 s on an M4 Pro).
-5. `core/render/mux.sh out/video24.mp4 mix.wav brick-toy.mp4 24`.
+1. `python demo/film.py demo/film.py --draft|--hd|--still styles/brick-toy/demo <t…>`: review stills, iterate.
+2. `.venv/bin/python opus.tts.engine (--tts kokoro) lines.json voices` → `opus.tts.asr_check` to verify.
+3. `python demo/film.py demo/film.py --draft|--hd|--still styles/brick-toy/demo` → `python music/edit.py` → `python demo/film.py`.
+4. `python demo/film.py demo/film.py --draft|--hd|--still styles/brick-toy/demo --fps 24` (1296 frames with 2× SSAA + GTAO ≈ 65 s on an M4 Pro).
+5. `opus.film mux out/video24.mp4 mix.wav brick-toy.mp4 24`.
 
 Pitfalls tied to this demo's props:
 - Build the helmet visor as a curved open-cylinder panel: a sphere segment disappears inside the cylinder helmet.

@@ -106,7 +106,8 @@ A menu: use the ones your story needs.
 
 ## 10. Engine
 
-`demo/engine.js` (Canvas 2D, world units = chart pixels at zoom 1) is the style: paper, camera, value ramps, `pencilStroke` (any polyline in pencil), `inkShape` (any closed shape: bars, areas, map shapes), `plotShape`, `handText`, `dataDot`, `morphMark`, annotation geometry, `drawPencil`, `caption`. `demo/music/score.py` holds the sonification. The function table and a minimal example are in [DEMO.md](DEMO.md#engine-reference).
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `dataviz` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

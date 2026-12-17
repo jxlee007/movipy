@@ -15,7 +15,7 @@ Not **Crayon Picture Book**: that style is a flat page drawn while you watch, th
 
 ## 2. Materials & rendering
 
-- **Two passes per frame.** (1) An invisible half-resolution render: region id (R), light (G), depth. (2) Marching squares trace each region into smoothed rings; crayon strokes are drawn from them into Canvas2D pressure layers (RGB = colour, A = pressure), and a WebGL2 compositor lets wax stick only to the paper's tooth.
+- **Two passes per frame.** (1) An invisible half-resolution render: region id (R), light (G), depth. (2) Marching squares trace each region into smoothed rings; crayon strokes are drawn from them into opus.Canvas pressure layers (RGB = colour, A = pressure), and a Numba SIMD shaders / ModernGL compositor lets wax stick only to the paper's tooth.
 - **A region is a drawing recipe**, not a material: crayon colour, pressure, hatching angle, row gap and width, overshoot, outline width (0 = none), layer group, and whether its dark side gets a second, denser pass.
 - **Outlines** follow each region's ring but are never drawn along the frame edge (that would box the picture in). One dark outline colour for everything.
 - **Hatching** is a child's scribble: bowed, leaning rows, uneven spacing, a skipped row now and then, long rows broken into overlapping strokes; a lighter cross-hatch on big areas. Every row and random value is counted from an anchor projected from the object, so it is coloured the same way in every drawing.
@@ -35,7 +35,7 @@ Not **Crayon Picture Book**: that style is a flat page drawn while you watch, th
 
 - Words are **printed on the page**: a handwriting face in the outline colour, written in a character at a time, sitting on blank paper. Never a speech bubble, a box or a plate.
 - Blank paper is made: leave part of the picture uncoloured (only a strip of sky) and put the words there, clear of what the eye follows. Thin the colour out just before the words arrive; blank paper held empty reads as a mistake.
-- Bilingual: the Chinese line, then the English line a size smaller underneath, written in after it. Example faces (OFL): Long Cang for Chinese at 110–140 px, Patrick Hand for Latin at 50–64 px.
+- Bilingual: the Hindi line, then the English line a size smaller underneath, written in after it. Example faces (OFL): Long Cang for Hindi at 110–140 px, Patrick Hand for Latin at 50–64 px.
 - A wordless film is native; a narrated one prints its lines the same way, at the bottom of the frame, on a paper patch the scene leaves free.
 - Reading time: every block stays fully in frame ≥ max(1.8 s, CJK ÷ 4.5 + other ÷ 15 + 1.5 s) (readcheck).
 
@@ -95,16 +95,8 @@ Our demo opens riding something that sways in the *wind*, with *the camera as so
 
 ## 10. Engine
 
-In `demo/engine/`: `npr.js` (`region(o)` a drawing recipe, `mesh(geo, reg)` a 3D mesh drawn with it, `makeNPR()`, `snap(N, scene, cam)` the analysis render, `shapes(S)` the traced rings and dark-side rings per region, `silhouette(S, regs, cv)` a knock-out mask), `crayon.js` (`line`, `fill` with `hand` scribble and `anchor`, `dab`, `text`, shape helpers; from Crayon Picture Book, extended to multi-ring regions), `gl.js` (`makeComp`: `begin`, `knock`, `crayon`, `finish`; also `wash` and `wet` passes the demo doesn't use). `demo/film.js` shows the frame loop (`frame(t)`: pose, snap, shapes, draw each region by its recipe, composite by group) and the camera helpers (`cr` time-based Hermite spline, `follow` lagged direction).
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `crayon-world` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
 
-A minimal example the demo never draws (a red kite over a green field, the camera tilting up to it):
-
-```js
-const field = region({ col: '#6cb24a', p: .5, ang: .1, gap: 13, w: 13, ow: 0 }), kite = region({ col: '#c8452f', p: .9, ang: .7, gap: 6, w: 8, ow: 7, grp: 'fg' });
-scene.add(mesh(new THREE.BoxGeometry(200, .02, 200), field));
-const k = mesh(new THREE.OctahedronGeometry(.6), kite); k.scale.set(1, 1.4, .1); scene.add(k);
-// in frame(t): k.position.set(0, 6 + Math.sin(t), -12); cam.lookAt(0, lerp(1.5, 6, eio(t / 3)), -12); then snap → shapes → C.fill / C.line per region → comp
-```
 
 ## 11. Variation space
 

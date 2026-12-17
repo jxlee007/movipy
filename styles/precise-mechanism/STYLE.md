@@ -36,11 +36,11 @@ Example (our demo): ground `#F3F0EA`, neutral `#DDD8CF`, ink `#25282D`, energy `
 
 ## 4. Type & subtitles
 
-- **Roles**: a neutral grotesk for titles and labels (e.g. Inter, 600–650 weight, tight tracking); a monospace in caps with wide tracking for figure lines, readings and units (e.g. IBM Plex Mono); a CJK sans for Chinese (e.g. Noto Sans SC). All OFL, self-hosted.
+- **Roles**: a neutral grotesk for titles and labels (e.g. Inter, 600–650 weight, tight tracking); a monospace in caps with wide tracking for figure lines, readings and units (e.g. IBM Plex Mono); a CJK sans for Hindi (e.g. Noto Sans Devanagari). All OFL, self-hosted.
 - **Three levels only.** Primary: a headline (60–64 px) or the label of the part being explained (name ~30 px ink + one 18 px line). Secondary: what was already explained, name ≥ 22 px mid grey, its line greys and lingers before it goes. Tertiary: the figure line (`FIG. n · …`, 13 px mono grey) and small data tags.
 - **Labels grow out of the part**: a leader draws from a dot on the part, a colour dot in the system hue pops, the text slides in. Re-project every frame; when a label would cover a part, pin it to empty space and keep the leader; when the part leaves the frame, the label goes with it.
 - **Comparisons** (ratios, before/after): the number is the primary (≥ 120 px), the two ends that produce it are secondary with leaders, all held in frame ≥ 2.5 s.
-- **Subtitles**: bottom left, no plate, Chinese ≥ 34 px over English ~22 px, one line each; compose the subject away from that corner. Chinese on screen only in subtitles and short ≥ 34 px lines; labels are English. Hold ≥ max(1.8 s, speech + 0.6 s).
+- **Subtitles**: bottom left, no plate, Hindi ≥ 34 px over English ~22 px, one line each; compose the subject away from that corner. Hindi on screen only in subtitles and short ≥ 34 px lines; labels are English. Hold ≥ max(1.8 s, speech + 0.6 s).
 - **The credit** belongs in the style as a drawing's title block: ink rules, mono field names, values in the grotesk.
 
 ## 5. Motion quality
@@ -102,12 +102,8 @@ Our demo opens on a fast pull-back from a detail to the whole object, uses *expl
 
 ## 10. Engine
 
-- `demo/gears.js`: `involute(z, m)`, `clubWheel(z, rTip, rRoot)`, `windows(n, …)` spoke cut-outs, `hull()` rounded bridges, `slab()` extrusion, `spiralStrip()` springs.
-- `demo/physics.js`: the demo's teaching watch train (`TRAIN`, `RATIO`; your film models its own machine) and `solve(s)` for torque, amplitude, rate and reserve from the state of wind.
-- `demo/film.js`: the cel + dye + hatching shader (`VS`, `FS`), `cutSet()` / `setWedge()` section cuts, `motion(t)` (escapement-stepped ratios from the speed curve), `lift()` explode layers, camera keys with Hermite interpolation (`CAMS`, `camAt`), sound events (`window.EV`).
-- `demo/film-outline.js`: the own-colour outline pass. `demo/film-overlay.js`: labels, pins, title block, subtitles.
-- `demo/main.js` + `demo/render_png.mjs`: three style frames (overview with colour key, exploded by system, parameter drag) → `demo/stills/frame_1.jpg` … `frame_3.jpg`.
-- Minimal example outside the demo: a two-stage bicycle drive. Two `involute()` wheels on a chain line, a `slab()` frame in the neutral; dye the pedal crank yellow, the chainrings green, the rear hub violet; `setWedge()` through the hub shell to show the freewheel pawls in the accent.
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `precise-mechanism` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

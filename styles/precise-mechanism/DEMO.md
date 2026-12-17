@@ -2,9 +2,9 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *Three Systems Keep the Time* 《三套系统走时》 (52.0 s) · `precise-mechanism.mp4` · source in [`demo/`](demo/)
+Demo: *Three Systems Keep the Time* 《उदाहरण》 (52.0 s) · `precise-mechanism.mp4` · source in [`demo/`](demo/)
 
-A pocket watch with no battery is cut open. Its three systems (power, gear train, regulator) are dyed in the order energy flows; the camera follows the force through the gears to a 4,800× ratio; with the regulator pulled out the train races; the escapement drops back in and catches it; one tick, slowed to 1/40, is the answer. English narration, bilingual subtitles (Chinese line above, English line below). The movement is a simplified teaching movement with round tooth counts, not a real calibre; every number and its source is in [`demo/FACTS.md`](demo/FACTS.md).
+A pocket watch with no battery is cut open. Its three systems (power, gear train, regulator) are dyed in the order energy flows; the camera follows the force through the gears to a 4,800× ratio; with the regulator pulled out the train races; the escapement drops back in and catches it; one tick, slowed to 1/40, is the answer. English narration, bilingual subtitles (Hindi line above, English line below). The movement is a simplified teaching movement with round tooth counts, not a real calibre; every number and its source is in [`demo/FACTS.md`](demo/FACTS.md).
 
 ## Story & structure
 
@@ -51,26 +51,26 @@ Narration (Kokoro `bm_george`, speed 0.88), starts: 0.8, 3.7, 7.45, 11.6, 14.8, 
 
 ## End card
 
-From 47.75 s to 52.0 s a drawing's title block draws itself in the bottom-left corner (ink rules, mono field names): **Title** *Three systems keep the time* · **Style** *Color-Coded Mechanism* 分色机械图解 · **Drawn by** `LemoLab × Claude Opus 5.5`. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+From 47.75 s to 52.0 s a drawing's title block draws itself in the bottom-left corner (ink rules, mono field names): **Title** *Three systems keep the time* · **Style** *Color-Coded Mechanism* उदाहरण · **Drawn by** `LemoLab × Claude Opus 5.5`. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
 
 ## Build notes
 
 ```sh
-sh styles/precise-mechanism/demo/build.sh                 # fonts if missing → voice + speech check → events → picture → sound → master → subtitles → poster
-LIB=<clone with .venv, Kokoro model and sample packs> sh styles/precise-mechanism/demo/build.sh
-node core/render/still.mjs styles/precise-mechanism/demo 39.2 --out /tmp/still   # one moment
-node styles/precise-mechanism/demo/render_png.mjs         # the three style frames → demo/stills/frame_*.jpg
+sh styles/precise-mechanism/demo/demo/film.py                 # fonts if missing → voice + speech check → events → picture → sound → master → subtitles → poster
+LIB=<clone with .venv, Kokoro model and sample packs> sh styles/precise-mechanism/demo/demo/film.py
+python demo/film.py demo/film.py --draft|--hd|--still styles/precise-mechanism/demo 39.2 --out /tmp/still   # one moment
+python demo/film.py         # the three style frames → demo/stills/frame_*.jpg
 ```
 
 | File | What it does |
 |---|---|
-| `timeline.js` | shots, narration and subtitles, the speed curve, every cue, dye order, explode layers |
+| `demo/film.py` | shots, narration and subtitles, the speed curve, every cue, dye order, explode layers |
 | `film.js` | movement and watch geometry, shader, cuts, motion, explode, camera keys, sound events |
 | `film-outline.js` | outline pass with per-part normal materials (so the cuts clip there too) |
 | `film-overlay.js`, `film.css`, `overlay.css` | text levels, labels and pins, the 4,800× frame, the title block, subtitles |
-| `mix.py` | narration, foley (ticks, cuts, clacks, gear buzz), score, mix |
+| `demo/film.py` | narration, foley (ticks, cuts, clacks, gear buzz), score, mix |
 | `gears.js`, `physics.js` | gear profiles; the teaching train and its physics |
-| `main.js`, `outline.js`, `overlay.js`, `render_png.mjs` | the three style frames (`index.html?f=1`, `2`, `3`) |
+| `main.js`, `outline.js`, `overlay.js`, `render_png.mjs` | the three style frames (`demo/film.py?f=1`, `2`, `3`) |
 | `voice/lines.json` | the narration script (numbers spelled out for the voice) |
 
-A full build takes about 5 minutes with 2 workers on an M-series Mac. Checks: `asr_check.py` on every line, `readcheck.mjs` (in `build.sh`), ebur128 on the final.
+A full build takes about 5 minutes with 2 workers on an M-series Mac. Checks: `asr_check.py` on every line, `python demo/film.py --check` (in `demo/film.py`), ebur128 on the final.

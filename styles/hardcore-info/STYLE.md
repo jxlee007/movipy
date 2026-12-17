@@ -1,7 +1,7 @@
 # Line-Art Cutaway — Style Prompt
 
 > A real-sized object, modelled in 3D and traced live into a black-line technical drawing on warm white paper: it turns, comes apart, is cut open and is flown into, while numbered leaders, dimension lines and section hatching stay attached to its parts. One single accent colour belongs to the one path the film explains (a signal, a current, an airflow).
-> References (grammar only): textbook and patent drawings (line hierarchy, hatching, leaders), engineering title blocks, Chinese knowledge-channel hardware explainers (dense, exact, fast-cut information), product manuals (the clean diagrammatic hand). Never copy their characters, layouts, typefaces or music, and never name them in the film.
+> References (grammar only): textbook and patent drawings (line hierarchy, hatching, leaders), engineering title blocks, Hindi knowledge-channel hardware explainers (dense, exact, fast-cut information), product manuals (the clean diagrammatic hand). Never copy their characters, layouts, typefaces or music, and never name them in the film.
 
 ## 1. Essence, and what it is not
 
@@ -38,11 +38,11 @@ It is not an exploded teardown (dark studio, physically based light, a photograp
 
 ## 4. Type & subtitles
 
-- Two families, both licence-free: a technical grotesque for names and titles (IBM Plex Sans SemiBold in our demo, uppercase names with +1.4 px tracking) and its monospaced sibling for specs, units and footnotes (IBM Plex Mono). Chinese in a matching sans (Noto Sans SC), on screen at ≥ 34 px.
+- Two families, both licence-free: a technical grotesque for names and titles (IBM Plex Sans SemiBold in our demo, uppercase names with +1.4 px tracking) and its monospaced sibling for specs, units and footnotes (IBM Plex Mono). Hindi in a matching sans (Noto Sans Devanagari), on screen at ≥ 34 px.
 - Roles: titles 54–64 px with one accent word; part names 21 px; spec lines 15 px mono; footnotes 12 px mono with wide tracking; data labels on rulers 20–26 px mono.
 - **Label anatomy**: anchor dot on the part → a straight leader → the name → at most one spec line in mono (drop the spec when the label cannot stay long enough to read it). A label appears only when its part is the subject and wipes out before the camera leaves it.
 - **Appearance**: text only ever writes on left to right and wipes off left to right, like a plotter. No fades, no bounces, no shadows or outlines on type.
-- **Subtitles**: bottom-left, one Chinese line and one English line, on a paper-coloured plate with a thin ink rule on the left; the subject is composed above the subtitle band. Hold each cue ≥ max(1.8 s, speech + 0.6 s).
+- **Subtitles**: bottom-left, one Hindi line and one English line, on a paper-coloured plate with a thin ink rule on the left; the subject is composed above the subtitle band. Hold each cue ≥ max(1.8 s, speech + 0.6 s).
 - Big statements (a question, an answer, the last line) sit in one column on the left while the object stays right, so the start and the end of a film rhyme.
 
 ## 5. Motion quality
@@ -105,10 +105,8 @@ Our demo opens on a *section sweep* of the closed object, uses *dive through a g
 
 ## 10. Engine
 
-- `demo/main.js`: model building helpers (`slab`, `rr`, `box`, `cyl`, `setS` writes the path parameter `aS`, `withR` the ring parameter `aR`), the line shader (`edgeMat`: tiers `rS`, `rO`, `rC`; thresholds `thD`, `thO`, `thN`; hand tier via the 0.5 alpha flag), `renderView(key, rect, setup, opt)` (jitter accumulation; `opt.circle` for a magnifier, `opt.handFade` for the wrist fade), `buildHand(curl, slide)`, `tag()` for world-anchored labels, `dimLine()`, `arcs()`, `hatchFill()`, `titleBlock()`, `subtitles()`.
-- The accent is driven by two uniforms per path (`uPath` for the route, `uUmax` for flooding the end part) and `uTrace` for a light running around a ring.
-- `demo/mix.py`: score as sampler events, foley from `events.json`, narration balance and ducking.
-- Minimal example of something not in the demo: build a kettle from `cyl` and `slab`, give its heating element `setS` along its coil, animate `uPath` 0 → 1, and hang one `tag()` from the thermostat.
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `hardcore-info` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

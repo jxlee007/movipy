@@ -2,7 +2,7 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *Follow the Rain* (113.6 s, 1920×1080, 60 fps) · `watercolor.mp4` · source in [`demo/`](demo/) · engine: Canvas2D stroke engine (`engine.js` `mk`/`drawS`, variable-width ribbon + dashed bristle tracks), procedural plant generators, per-plant sprite cache, headless Chrome frame capture.
+Demo: *Follow the Rain* (113.6 s, 1920×1080, 60 fps) · `watercolor.mp4` · source in [`demo/`](demo/) · engine: opus.Canvas stroke engine (`engine.js` `mk`/`drawS`, variable-width ribbon + dashed bristle tracks), procedural plant generators, per-plant sprite cache, headless Chrome frame capture.
 
 
 The demo is a naturalist's field journal: one long sideways walk through the Australian landscape along a rainfall gradient, hand-written notes and a quiet rainfall gauge, then a pull-out to a painted map that moves through deep time.
@@ -56,8 +56,8 @@ No cuts anywhere: the whole film is one painted sheet.
 - **Voice**: Kokoro (`kokoro-onnx`, model `core/tts/kokoro-v1.0.onnx`), voice **`af_heart`**, **speed 0.93**, `lang en-us` — warm, unhurried documentary read. Trim to 1 % of peak with 10 ms head / 100 ms tail. Numbers are spelled out in the TTS text ("two hundred and fifty millimetres") and written as digits in the subtitles. 13 lines, one per beat of the story, 1.7–7.4 s each.
 - **Check**: `asr.py` transcribes every line with faster-whisper `base.en`; all 13 read back correctly (only spelling variants: "millimeters", "Red Center", "1%").
 - **Music**: Scott Buckley — *Wildflowers* (CC BY 4.0). The 322 s track is cut to 117.8 s with **one beat-aligned jump**: `analyze.py` (librosa beat track, 103.4 BPM, 502 beats; chroma + MFCC beat-synchronous self-similarity) → `jump.py` ranks jump pairs whose result lands at 100–128 s → chosen pair beat 85 (61.23 s) → beat 437 (265.61 s), chroma similarity 0.915, 4-beat phase aligned, 0.18 s equal-power crossfade starting 60 ms before the beat (`edit.py`). The picture's beat constants come from the same `wf_beats.json`.
-- **SFX**: all synthesised in `mix.py` (numpy/scipy): paper brush rustle (band-passed noise, 9 Hz tremolo, panned sweep), a thump for the sun stamp, desert wind, 46 budgie chirps, 14 raindrop plinks timed to the mulga drops, fire roar + crackle, rising rain, two eastern whipbird calls, a mist swell and a quiet map-fire crackle. Short convolution reverb from a filtered noise IR.
-- **Mix** (`mix.py`): voice → 48 kHz, 90 Hz high-pass, RMS compressor (−24 dB, 3:1). **Kokoro's peak-to-RMS is ~17 dB**, so a **5 ms look-ahead peak limiter** (ceiling = speech RMS + 11 dB) runs *before* the level match; then voice RMS = music RMS + 8 dB during speech; music ducks ×0.62 (≈ −4 dB) under voice with a 0.3 s smoothed envelope; mix normalised to 0.89 peak. Final loudness in `mux.sh`: single-pass `loudnorm=I=-14:TP=-1` → −14.2 LUFS, −1.0 dBFS peak.
+- **SFX**: all synthesised in `demo/film.py` (numpy/scipy): paper brush rustle (band-passed noise, 9 Hz tremolo, panned sweep), a thump for the sun stamp, desert wind, 46 budgie chirps, 14 raindrop plinks timed to the mulga drops, fire roar + crackle, rising rain, two eastern whipbird calls, a mist swell and a quiet map-fire crackle. Short convolution reverb from a filtered noise IR.
+- **Mix** (`demo/film.py`): voice → 48 kHz, 90 Hz high-pass, RMS compressor (−24 dB, 3:1). **Kokoro's peak-to-RMS is ~17 dB**, so a **5 ms look-ahead peak limiter** (ceiling = speech RMS + 11 dB) runs *before* the level match; then voice RMS = music RMS + 8 dB during speech; music ducks ×0.62 (≈ −4 dB) under voice with a 0.3 s smoothed envelope; mix normalised to 0.89 peak. Final loudness in `opus.film mux`: single-pass `loudnorm=I=-14:TP=-1` → −14.2 LUFS, −1.0 dBFS peak.
 
 ## Palette & props
 
@@ -81,13 +81,13 @@ Plant colour sets live in `plants.js` `COL` (straw, mulga, salt, gum, gold, ash,
 
 **Layers** (`LAY`): far (parallax 0.25, ground y 640, scale 0.38, alpha 0.5) · mid (0.55, 690, 0.62, 0.78) · main (1.0, 745, 1.0, 1.0) · fg (1.55, 1115, 1.75, 0.95). Distance = smaller, lighter, less saturated; two mist bands (`mistBand`) sit between the layers in the wet zones.
 
-**Type**: Cormorant Garamond (biome titles 500 52 px, subtitles italic 500 36 px, title italic 124 px, map year 150 px / "today" italic 104 px), Caveat 500/600 (hand notes, 26–42 px, drawn twice over a paper-coloured 12 px shadow halo), IBM Plex Mono 400 (labels such as `ANNUAL RAINFALL`, `01 / 05`, 3 px letter-spacing), Noto Serif SC 400 (Chinese subtitle line). Self-hosted in `demo/fonts/` via `fetch_fonts.mjs`; Noto Serif SC is **subset to the CJK characters that appear in `scene.js` + `main.js`**.
+**Type**: Cormorant Garamond (biome titles 500 52 px, subtitles italic 500 36 px, title italic 124 px, map year 150 px / "today" italic 104 px), Caveat 500/600 (hand notes, 26–42 px, drawn twice over a paper-coloured 12 px shadow halo), IBM Plex Mono 400 (labels such as `ANNUAL RAINFALL`, `01 / 05`, 3 px letter-spacing), Noto Sans Devanagari 400 (Hindi subtitles line). Self-hosted in `demo/fonts/` via `fetch_fonts.mjs`; Noto Sans Devanagari is **subset to the CJK characters that appear in `scene.js` + `main.js`**.
 
 ## Titles, subtitles & end card
 
-- **Burned-in, bilingual**, centred at the bottom: English italic Cormorant Garamond 36 px (auto-wrapped to 2 balanced lines at 1400 px, baseline 1000 or 962/1000) + Chinese Noto Serif SC 24 px at 1042, `INK` at 78 %, both over an 18 px paper-coloured shadow halo, drawn twice for density. Visible from `start − .15` to `start + dur + .45` with 0.25/0.35 s fades. The same table (`VO` in `scene.js`) drives the mix and `watercolor.srt`.
+- **Burned-in, bilingual**, centred at the bottom: English italic Cormorant Garamond 36 px (auto-wrapped to 2 balanced lines at 1400 px, baseline 1000 or 962/1000) + Hindi Noto Sans Devanagari 24 px at 1042, `INK` at 78 %, both over an 18 px paper-coloured shadow halo, drawn twice for density. Visible from `start − .15` to `start + dur + .45` with 0.25/0.35 s fades. The same table (`VO` in `scene.js`) drives the mix and `watercolor.srt`.
 - **Biome card** (top-left): a short painted colour swatch, `01 / 05` mono, name in Cormorant 52 px, italic subtitle. **Gauge** (top-right): `ANNUAL RAINFALL`, value in Cormorant 54 px (`< 250 mm`, `≈ 1,600 mm`), a log-scale bar 100–4,000 mm with a blue drop marker.
-- **Title**: "Follow the Rain" italic Cormorant 124 px wiped in, then the spaced caps subtitle and the Chinese line.
+- **Title**: "Follow the Rain" italic Cormorant 124 px wiped in, then the spaced caps subtitle and the Hindi line.
 - **End card**: title block over the faded map + credits in IBM Plex Mono 15 px (music with licence, voice, coastline source, "rainfall bands are schematic"), and under them the sign-off **"LemoLab × Claude Opus 5.5"** in italic Cormorant Garamond 30 px, `INK` 85 %, centred at y 1010, fading in with the credits (105–106.2 s) — a serif italic line so it reads as the film's signature, not another asset credit. Keep it clear of the map (Tasmania sits at y ≈ 845–915). This sign-off belongs to this library's demo only: a user's film carries no LemoLab credit and no copy of this end card.
 
 ## Pitfalls
@@ -99,15 +99,15 @@ Plant colour sets live in `plants.js` `COL` (straw, mulga, salt, gum, gold, ash,
 - **Performance**: drawing thousands of strokes per frame is too slow. Cache each finished plant as a sprite (`sprite()`); only plants whose progress is < 1 (being painted) or burning are drawn stroke by stroke.
 - **Kokoro voice is very peaky** (~17 dB peak-to-RMS): matching RMS alone either buries the voice or clips it — limit first, then match.
 - **Beat-locked animation**: keep the score's beat grid (`wf_beats.json`) as the source for `BEAT0`/`BEAT`; if the music edit changes, re-derive them.
-- **CJK subset**: new Chinese subtitle characters render in a fallback font until you re-run `node fetch_fonts.mjs` (it subsets Noto Serif SC to the characters in `scene.js` + `main.js`).
-- **`mix.py` parses `scene.js`** with the regex `\['(v\d\d)', ([\d.]+),` to place the voice lines — keep the `VO` rows in exactly that form.
+- **CJK subset**: new Hindi subtitles characters render in a fallback font until you re-run `python demo/film.py` (it subsets Noto Sans Devanagari to the characters in `scene.js` + `main.js`).
+- **`demo/film.py` parses `scene.js`** with the regex `\['(v\d\d)', ([\d.]+),` to place the voice lines — keep the `VO` rows in exactly that form.
 - `playwright-core` resolves from the repo root (there is no `node_modules` in `demo/`). zsh does not word-split `$TS`; use `${=TS}` when passing many timestamps.
 
 ## Build notes
 
 ```
 styles/watercolor/demo/
-  index.html      loads fonts.css + aus.js, engine.js, plants.js, scene.js, main.js (classic scripts, one global scope)
+  demo/film.py      loads fonts.css + aus.js, engine.js, plants.js, scene.js, main.js (classic scripts, one global scope)
   engine.js       RNG/easing/noise, monotone spline, colours, the stroke engine (mk, drawS, drawList, sprite, clump, edgeOf)
   plants.js       plant & prop generators (spinifex, desertOak, mulga, saltbush, wattle, tussock, gum, ash, treeFern,
                   groundFern, rfTree, fanPalm, vine, farTree, uluru, cloud, shrub)
@@ -116,7 +116,7 @@ styles/watercolor/demo/
   aus.js          coastline rings (from extract_aus.mjs)   paper.jpg (paper.py)   fonts/ + fonts.css (fetch_fonts.mjs)
   tts/lines.json  voice script   tts/gen.py  Kokoro   asr.py  whisper check   voices/  v01–v13.wav + dur.json
   music/          prep.sh (source files) · analyze.py · lag.py · jump.py · edit.py → score.wav
-  mix.py          SFX + voice + music → mix.wav      render.mjs  stills / video / part     mux.sh  → ../watercolor.mp4
+  demo/film.py          SFX + voice + music → mix.wav      render.mjs  stills / video / part     opus.film mux  → ../watercolor.mp4
 ```
 
 All commands from the repo root, Python = `.venv/bin/python`:
@@ -133,25 +133,25 @@ sh $D/music/prep.sh                            # Wildflowers.mp3 → Wildflowers
 .venv/bin/python $D/music/jump.py              # ranked jump candidates; pick one, put its beat indices in edit.py
 .venv/bin/python $D/music/edit.py              # → score.wav, score_beats.json
 # 3. look at frames while building (≈0.35 s/frame as PNG)
-OUT=$D/out/review node $D/render.mjs stills 5 20 43 66 90 106
-.venv/bin/python core/render/sheet.py $D/out/review/sheet.jpg $D/out/review/t_*.png --cols 3 --w 640
+OUT=$D/out/review python demo/film.py stills 5 20 43 66 90 106
+.venv/bin/python opus.checks.sheet $D/out/review/sheet.jpg $D/out/review/t_*.png --cols 3 --w 640
 # 4. mix (4 s) — writes $D/mix.wav, or pass a path
-.venv/bin/python $D/mix.py
+.venv/bin/python $D/demo/film.py
 # 5. video: 6816 frames at 60 fps, ~50 ms/frame/worker (8 workers ≈ 2 min; keep 2–3 when other jobs run)
-node $D/render.mjs video 8                     # → $D/out/seg_0..7.mp4 + out/list.txt  (x264 crf 12 intermediates)
+python demo/film.py video 8                     # → $D/out/seg_0..7.mp4 + out/list.txt  (x264 crf 12 intermediates)
 # 6. mux (≈70 s): concat + x264 slow crf 16 g 120 + loudnorm −14 → styles/watercolor/watercolor.mp4
-sh $D/mux.sh                                   # or: sh $D/mux.sh path/to/test.mp4
+sh $D/opus.film mux                                   # or: sh $D/opus.film mux path/to/test.mp4
 # 7. subtitles: VO table → srt
-#    ($D/out/srt_cues.json = VO rows as {t0: s-.15, t1: s+dur+.45, text: "en\nzh"}, dumped from scene.js with a 5-line node script)
-.venv/bin/python core/render/srt.py $D/out/srt_cues.json styles/watercolor/watercolor.srt
+#    ($D/out/srt_cues.json = VO rows as {t0: s-.15, t1: s+dur+.45, text: "en\nzh"}, dumped from scene.js with a 5-line python demo/film.py
+.venv/bin/python opus.checks.srt $D/out/srt_cues.json styles/watercolor/watercolor.srt
 ```
 
-Partial re-render (used for the end-card sign-off): `node $D/render.mjs part 99.4 113.6 $D/out/seg_7.mp4` re-creates the last 8-worker segment exactly (frames 5964–6815), then `sh $D/mux.sh`.
-One-time asset scripts (already run): `node $D/extract_aus.mjs` (coastline; reads world-atlas from the npm CDN, needs network), `cd $D && ../../../.venv/bin/python paper.py` (paper), `node $D/fetch_fonts.mjs` (fonts, needs network).
+Partial re-render (used for the end-card sign-off): `python demo/film.py part 99.4 113.6 $D/out/seg_7.mp4` re-creates the last 8-worker segment exactly (frames 5964–6815), then `sh $D/opus.film mux`.
+One-time asset scripts (already run): `python demo/film.py` (coastline; reads world-atlas from the npm CDN, needs network), `cd $D && ../../../.venv/bin/python paper.py` (paper), `python demo/film.py` (fonts, needs network).
 
 ## Engine reference
 
-**Page contract** (`render.mjs` relies on it): `window.DUR` (seconds), `window.render(t)` (pure function of t, draws the whole frame), `window.READY = true` after fonts, paper and `build()` are done. Canvas 1920×1080, `ctx` global from `main.js`.
+**Page contract** (`render.mjs` relies on it): `Film.render_frame / Film.cue` (seconds), `Film.render_frame / Film.cue(t)` (pure function of t, draws the whole frame), `window.READY = true` after fonts, paper and `build()` are done. Canvas 1920×1080, `ctx` global from `main.js`.
 
 **Stroke engine — `engine.js`**
 
@@ -172,11 +172,11 @@ One-time asset scripts (already run): `node $D/extract_aus.mjs` (coastline; read
 
 **World — `scene.js`**: `add(layer, worldX, generator, scale, {dy, span, sway, args, extra})` places a plant into `PL[layer]` and caches its sprite; `build()` fills zones by walking world x with `zoneJit`; `buildStrips()` pre-paints hill/ground washes with `washPoly(c, pts, fill, alpha, passes, jitter)`; `drawLandscape(t)` draws sky → far strip/plants → mist → mid → ground → horizon → main plants (with hooks for hero events) → animals → fire → foreground → rain. Annotations: `hand(txt, x, y, p, {size, w, align, col})`, `leader(x0,y0,x1,y1,p,bend)`, `note(t, t0, t1, anchorX, anchorY, labelX, labelY, txt, o)`; `scr(plant, dx, dy, t)` converts a plant-local point to screen space for labels.
 
-**Minimal example** — replace `scene.js` + `main.js` with this to get a gum tree painting itself on paper (keep `index.html`, `engine.js`, `plants.js`, `paper.jpg`, fonts):
+**Minimal example** — replace `scene.js` + `main.js` with this to get a gum tree painting itself on paper (keep `demo/film.py`, `engine.js`, `plants.js`, `paper.jpg`, fonts):
 
 ```js
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-window.DUR = 6; let PAPER_IMG, tree, horizon;
+Film.render_frame / Film.cue = 6; let PAPER_IMG, tree, horizon;
 function render(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(PAPER_IMG, 0, 0);
   drawS(ctx, horizon, seg(t, .2, 1.6));                                   // horizon brushed across
@@ -187,7 +187,7 @@ function render(t) {
   withSeed(7, () => drawS(ctx, mk(qcurve(80, 90, 120, 90, 0, 5), 9, '#b3b07a', { prof: 'even', nb: 3 }), seg(t, 4.5, 5)));
   ctx.font = '500 52px "Cormorant Garamond"'; ctx.fillStyle = rgba(INK, ss(seg(t, 4.6, 5.2))); ctx.fillText('Eucalypt woodland', 76, 150);
 }
-window.render = render;
+Film.render_frame / Film.cue = render;
 (async () => {
   PAPER_IMG = new Image(); PAPER_IMG.src = 'paper.jpg'; await PAPER_IMG.decode();
   await document.fonts.load('500 52px "Cormorant Garamond"');

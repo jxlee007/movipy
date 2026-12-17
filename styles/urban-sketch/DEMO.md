@@ -85,10 +85,10 @@ styles/urban-sketch/demo/
   world.js    the static page: sky, skyline (ink in stroke order), trees, lawn, path, lamp, pond, bridge, crowd, edge dissolve
   poses.js    character looks + pose library (sit, run, walk, cycle, dive, prone, wave)
   film.js     timeline: hat path, camera, performances, colour sources, sound cues
-  audio/      score.py (music) · foley.py (all procedural sound) · mix.py
-  build.sh    one command, from nothing to urban-sketch.mp4
+  audio/      score.py (music) · foley.py (all procedural sound) · demo/film.py
+  demo/film.py    one command, from nothing to urban-sketch.mp4
 ```
-Render: `node core/render/video.mjs styles/urban-sketch/demo --fps 24 --workers 4` renders 778 frames in about 40 s on an M-series Mac; world build takes about 4 s per worker.
+Render: `python demo/film.py demo/film.py --draft|--hd|--still styles/urban-sketch/demo --fps 24 --workers 4` renders 778 frames in about 40 s on an M-series Mac; world build takes about 4 s per worker.
 
 ### Pitfalls
 
@@ -113,7 +113,7 @@ All functions are in `demo/engine.js` and are deterministic (same seed, same mar
 | `reserve(ctx, poly, a)` | lifts colour back to paper (reserves, foreground occlusion) |
 | `dab(ctx, x, y, r, angle, col, a, seed)` / `foliage(ctx, crown[], opts)` | leaf dabs / a whole tree crown |
 | `arrivalField(W, H, gw, gh, sources, {amp, creep})` | colour arrival time per cell; `sources = [{x, y, t, v, R, sy, mask, hard}]` |
-| `compositor(canvas, layers)` → `draw(cam, t)` | WebGL page: paper × wash (revealed by arrival, wet front) × ink (revealed by stroke time) |
+| `compositor(canvas, layers)` → `draw(cam, t)` | Numba SIMD shaders / ModernGL page: paper × wash (revealed by arrival, wet front) × ink (revealed by stroke time) |
 | `figure(look, pose, place, {seed, boil})` → prims | a sketched person (knock / wash / ink primitives); `prims.head`, `prims.hand` for attachments |
 | `hat(c, r, [rx, ry, rz])`, `bike(place, phase, col)` | props with true 3D orientation |
 | `drawPrims(ctx, prims, {color, ink, clip})` | draws primitives; `color` 0..1 = how far the wash has arrived; `ink` = draw-on progress (number or per-primitive function) |

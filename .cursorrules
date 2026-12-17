@@ -1,0 +1,3 @@
+Always read AGENTS.md and API_CHEATSHEET.md before writing film code.
+Use the pure-Python `opus` DSL (`from opus import Film, Scene, cam, ui, fx`) — zero JavaScript/Node.js.
+Render Hindi (Devanagari) on top and English below using HarfBuzz-shaped `Canvas.text` / `ui.subtitle_plate`.

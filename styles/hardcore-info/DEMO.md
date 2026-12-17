@@ -2,7 +2,7 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *Where Is Your Phone's Antenna?* 《你手机的天线在哪》 (52 s) · `hardcore-info.mp4` · `hardcore-info.srt` · source in [`demo/`](demo/)
+Demo: *Where Is Your Phone's Antenna?* 《उदाहरण》 (52 s) · `hardcore-info.mp4` · `hardcore-info.srt` · source in [`demo/`](demo/)
 
 ## Story & structure
 
@@ -32,7 +32,7 @@ The model phone uses a published outline (150.5 × 70.8 × 8.9 mm); its inside i
 | 5 | 23.8–34.8 | Circle opens at the same slit into a top-down view; the circle becomes a magnifier with a cut through the slit; four slits marked, four pieces numbered (① in accent); rulers 700 MHz ¼ λ ≈ 107 mm and 3.5 GHz ¼ λ ≈ 21 mm, both held 2.6 s | locked top-down, slight drift | magnifier cross-section, ruler at model scale |
 | 6 | 34.8–40.9 | Layers return with clicks, phone stands up; hand grips; HAND BRIDGES THE SLIT with signal bars; accent drains | crane down, then a side close-up on the fingers over the slit | path turning off |
 | 7 | 40.9–46.1 | Top piece floods; arcs at the top; SWITCHED TO THE TOP ANTENNA, bars back to 5 | tilt up to the top | the path relit elsewhere |
-| 8 | 46.1–52.0 | YOU'RE NOT HOLDING IT WRONG. / YOU'RE HOLDING THE ANTENNA. / 你握着的，就是天线。; a light runs around the frame; title block | pull back, slow orbit | ring light, title block |
+| 8 | 46.1–52.0 | YOU'RE NOT HOLDING IT WRONG. / YOU'RE HOLDING THE ANTENNA. / उदाहरण，उदाहरण。; a light runs around the frame; title block | pull back, slow orbit | ring light, title block |
 
 Text in the demo: one question, one answer and one closing statement, all in the same left column; part labels only while their part is the subject; subtitles bottom-left.
 
@@ -50,23 +50,23 @@ Text in the demo: one question, one answer and one closing statement, all in the
 
 ## End card
 
-From 48.1 s an engineering title block is ruled below the closing line, cell by cell: TITLE — WHERE IS YOUR PHONE'S ANTENNA? 你手机的天线在哪; STYLE — LINE-ART CUTAWAY 线稿剖面图解; BY — LemoLab × Claude Opus 5.5. Complete at 49.44 s, held to 52 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+From 48.1 s an engineering title block is ruled below the closing line, cell by cell: TITLE — WHERE IS YOUR PHONE'S ANTENNA? उदाहरण; STYLE — LINE-ART CUTAWAY उदाहरण; BY — LemoLab × Claude Opus 5.5. Complete at 49.44 s, held to 52 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
 
 ## Build notes
 
 ```sh
-sh styles/hardcore-info/demo/build.sh          # from the library root; WORKERS=2 by default
+sh styles/hardcore-info/demo/demo/film.py          # from the library root; WORKERS=2 by default
 ```
 
-A clean clone first fetches what it is missing: the Kokoro voice model (`sh tools/fetch.sh voice`) and the VCSL, VSCO 2 CE and Karoryfer sample libraries (`sh tools/fetch.sh instruments vcsl`, `… vsco2ce`, `… karoryfer`). Order: fonts (downloaded if missing) → `tools/timeline.py` (narration starts and bilingual subtitles → `timeline.json`) → Noto Sans SC subset if missing → `tools/voice.sh` if the WAVs are missing (Kokoro, a 40 ms tail trim on line 10 where Kokoro adds a breath that Whisper hears as "antennas", then `asr_check.py`) → `events.mjs` → `video.mjs` (1248 frames) → `mix.py` → `mux.sh` → `tools/srt.py` → `tools/poster.mjs` (17.4 s).
+A clean clone first fetches what it is missing: the Kokoro voice model (`sh tools/fetch.sh voice`) and the VCSL, VSCO 2 CE and Karoryfer sample libraries (`sh tools/fetch.sh instruments vcsl`, `… vsco2ce`, `… karoryfer`). Order: fonts (downloaded if missing) → `tools/timeline.py` (narration starts and bilingual subtitles → `demo/film.pyon`) → Noto Sans Devanagari subset if missing → `tools/voice.sh` if the WAVs are missing (Kokoro, a 40 ms tail trim on line 10 where Kokoro adds a breath that Whisper hears as "antennas", then `asr_check.py`) → `events.mjs` → `video.mjs` (1248 frames) → `demo/film.py` → `opus.film mux` → `tools/srt.py` → `tools/poster.mjs` (17.4 s).
 
 | File | What it holds |
 |---|---|
-| `demo/main.js` | model, hand, line shader, cameras (two tracks: a 23.8 s long take, then the top-down and the close), all labels, subtitles, the title block; `window.TEXTS` for `readcheck.mjs` |
-| `demo/timeline.json` | narration starts and subtitles, read by the page, `mix.py` and `srt.py` |
-| `demo/mix.py` | narration, score, foley; `mix.py <from> <to> <out.wav>` cuts any segment |
+| `demo/main.js` | model, hand, line shader, cameras (two tracks: a 23.8 s long take, then the top-down and the close), all labels, subtitles, the title block; `Film.render_frame / Film.cue` for `python demo/film.py --check` |
+| `demo/demo/film.pyon` | narration starts and subtitles, read by the page, `demo/film.py` and `srt.py` |
+| `demo/demo/film.py` | narration, score, foley; `demo/film.py <from> <to> <out.wav>` cuts any segment |
 | `demo/voice/` | `lines.json`, `dur.json`, `words.json` (word times used to place hits) |
 | `demo/tools/` | `timeline.py`, `srt.py`, `poster.mjs`, `voice.sh`, `zh_subset.sh` |
 | `demo/FACTS.md`, `demo/CREDITS` | sources of every fact; fonts, samples, voice |
 
-Render: about 1 minute for 1248 frames with 2 workers on Apple silicon (8 jitters at 2× per frame). A single frame: `node core/render/still.mjs styles/hardcore-info/demo 30.5 --q 'from=0&to=52'`.
+Render: about 1 minute for 1248 frames with 2 workers on Apple silicon (8 jitters at 2× per frame). A single frame: `python demo/film.py demo/film.py --draft|--hd|--still styles/hardcore-info/demo 30.5 --q 'from=0&to=52'`.

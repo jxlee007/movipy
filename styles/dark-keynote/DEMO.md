@@ -22,7 +22,7 @@ How the native moves were spent on this story:
 
 **Arc:** calm hook (a cursor types the title in silence) → interruption (first notification at 3 s) → accumulation in one continuous pull-back (each bar adds a layer) → overload inserts → **freeze + silence** → **the one action** (all layers realign into one chord) → light reveal of the product → the big number → a breath where the UI puts itself away and the music subtracts itself → echo (the cursor finishes the sentence it started).
 
-**The core directing idea — sound and picture share one timeline.** Every UI element spawns *on a note* of the score. Two marimbas play the same 12-note pattern; the second slowly speeds up and drifts out of phase. Files and photos appear on the on-grid line, notifications on the drifting line, so the visual chaos *is* the audible phasing. At the press both lines realign into one chord. Write the note table first (`timeline.js`), then let the picture read it.
+**The core directing idea — sound and picture share one timeline.** Every UI element spawns *on a note* of the score. Two marimbas play the same 12-note pattern; the second slowly speeds up and drifts out of phase. Files and photos appear on the on-grid line, notifications on the drifting line, so the visual chaos *is* the audible phasing. At the press both lines realign into one chord. Write the note table first (`demo/film.py`), then let the picture read it.
 
 The recipe for this topic: pick the one verb the product does (here: sort). Show its absence as generated UI noise tied to a phasing score. Give the cursor the action. Reveal with light. One number. Put everything away. End on the smallest thing on an empty screen. This is one route, not the style's shape.
 
@@ -53,7 +53,7 @@ Every shot change is a UI expand / collapse; no fades, no blank frames.
 
 ## Score structure
 
-- **Music first**: `timeline.js` holds the tempo grid (**120 BPM**), the 12-note pattern and the note tables of all voices (phasing is computed there as a time warp). The picture spawns elements from the same tables. `tools/cuecheck.py` checks the key cues and that every spawned element sits on a score note.
+- **Music first**: `demo/film.py` holds the tempo grid (**120 BPM**), the 12-note pattern and the note tables of all voices (phasing is computed there as a time warp). The picture spawns elements from the same tables. `tools/cuecheck.py` checks the key cues and that every spawned element sits on a score note.
 - **Score (original, minimalist)**: marimba (voice 1, on grid) + hard-mallet vibraphone (voice 2, unison, then phasing ahead; slightly detuned and brighter at the peak) + glockenspiel (voice 3, drifting the other way) + a numpy pad (A drone that gains G#/D# dissonance and rises) + a low sine pulse (eighths → sixteenths) + a quiet noise shaker. At the press all voices land on **one A major 9 chord**, the bowed vibraphone carries it into the reveal (L-cut), then one clean pattern plays, and in the breath the pattern subtracts notes bar by bar until one quarter note is left. Samples: VCSL (CC0).
 - **Sound families**: the mess sounds are scattered (every notification pitched ±45 cents off, random pans, a different timbre per source). Tidy's sounds are one family: felt ticks and glass taps, all in A major pentatonic, centred. The 264 landing taps form one in-key shimmer.
 - **Layers**: ambience (quiet room + computer fan and a 6.8 kHz coil whine that grow through the mess, **held back until the last voice-over line ends**), foley (cursor tick, low-profile keys, return, notification glass, file plop, photo flick, window whoosh, glitch accents, storage buzz, stacking thumps, the press "doom" = felt mallet + 55→40 Hz sine drop, grid tick, felt ticks, light-sweep shimmer, digit grains, CRT-off), music.
@@ -63,7 +63,7 @@ Every shot change is a UI expand / collapse; no fades, no blank frames.
 
 ## Palette & props
 
-**Stage**: base `#0A0B0F`, radial lift to `#151822` at the upper centre, one large cool glow `#3B4CCA` at 8 % in the upper right, vignette 50–55 % at the corners. Hairline grid `rgba(255,255,255,.032)` every 48 px with every 4th line at `.06`. Grain: none (`mux.sh` grain 0).
+**Stage**: base `#0A0B0F`, radial lift to `#151822` at the upper centre, one large cool glow `#3B4CCA` at 8 % in the upper right, vignette 50–55 % at the corners. Hairline grid `rgba(255,255,255,.032)` every 48 px with every 4th line at `.06`. Grain: none (`opus.film mux` grain 0).
 
 | Role | Value |
 |---|---|
@@ -92,17 +92,17 @@ Tidy is fictional. Every interface element is original and drawn in code; no rea
 
 ```
 styles/dark-keynote/demo/
-  engine.js     the style engine (see Engine reference)   timeline.js  tempo grid + pattern + phasing note tables + key times
+  engine.js     the style engine (see Engine reference)   demo/film.py  tempo grid + pattern + phasing note tables + key times
   world.js      the mess: 264 elements generated from the note tables, spawn poses, freeze, type-row snap targets
   film.js       scenes: mess / inserts / collapse / product reveal / number / breath / echo, captions, event list
-  frames.js     engine demo scene          main.js / index.html   page (window.render(t), window.EV)
-  music/score.py   original score (sub-agent), stems, score.json      mix.py   foley + voices + ducking + silences
+  demo/film.py --still     engine demo scene          main.js / demo/film.py   page (Film.render_frame / Film.cue(t), Film.render_frame / Film.cue)
+  music/score.py   original score (sub-agent), stems, score.json      demo/film.py   foley + voices + ducking + silences
   tools/        dump_timeline.mjs export.mjs cuecheck.py
 ```
-1. Write `timeline.js` (grid, pattern, voices, key times) → `node tools/dump_timeline.mjs` → hand `timeline.json` + the cue map to a music sub-agent. Draw in parallel.
+1. Write `demo/film.py` (grid, pattern, voices, key times) → `python demo/film.py` → hand `demo/film.pyon` + the cue map to a music sub-agent. Draw in parallel.
 2. Build the engine and the product window first (they are the style frames), then the mess generator from the note tables, then the collapse.
-3. `sh demo/build.sh` rebuilds everything: TTS → whisper → score → events → cue check → mix → srt → render → mux (−14 LUFS, grain 0).
-4. Review with `node core/render/still.mjs demo --range 0.5:42:1` + `sheet.py` at least twice, plus frame strips of the collapse and the press.
+3. `sh demo/demo/film.py` rebuilds everything: TTS → whisper → score → events → cue check → mix → srt → render → mux (−14 LUFS, grain 0).
+4. Review with `python demo/film.py demo/film.py --draft|--hd|--still demo --range 0.5:42:1` + `sheet.py` at least twice, plus frame strips of the collapse and the press.
 
 Pitfalls tied to this demo's props:
 - Send each type to its own rows (Desktop / Photos / Inbox) along curved paths with trails: nearest-slot snapping of the 264 elements looks like a flicker.
@@ -113,7 +113,7 @@ Pitfalls tied to this demo's props:
 
 ## Engine reference
 
-`demo/engine.js` is a plain ES module (Canvas 2D, no dependencies besides `core/lib.js`). All drawing functions take the context first. Coordinates are in pixels of whatever transform is active.
+`demo/engine.js` is a plain ES module (opus.Canvas, no dependencies besides `opus.math`). All drawing functions take the context first. Coordinates are in pixels of whatever transform is active.
 
 | Function | What it does |
 |---|---|
@@ -150,4 +150,4 @@ const card = new Path2D(); card.roundRect(300, 200, 420, 160, 28);
 E.litShape(g, card, { sweep: 0.5, bbox: [300, 200, 420, 160] });   // any shape as a lit dark UI surface
 E.vignette(g);
 ```
-Render it with `?scene=engineDemo` (see `frames.js`). To keep a single element in colour in an otherwise neutral frame, draw everything with default `litShape` and only that element with `{accent: true}`.
+Render it with `?scene=engineDemo` (see `demo/film.py --still`). To keep a single element in colour in an otherwise neutral frame, draw everything with default `litShape` and only that element with `{accent: true}`.

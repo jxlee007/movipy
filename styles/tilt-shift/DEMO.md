@@ -64,12 +64,12 @@ styles/tilt-shift/demo/
   geo.js     merged-geometry builder                      sky.js    clock → sun/sky/fog/env, dawn glow
   traffic.js lanes, lights, IDM sim, fleet, trails, walkers   train.js commuter train
   ducks.js   lathe ducks + hop choreography               story.js  120 BPM timeline, time windows, rate curves
-  main.js    cameras, stepping, crowds, HUD, events       mix.py    ambience + foley + VO + score
+  main.js    cameras, stepping, crowds, HUD, events       demo/film.py    ambience + foley + VO + score
   music/score.py  sampled marimba score (skeleton + event gating)   subs.mjs  subtitle export
 ```
 
-1. `sh styles/tilt-shift/demo/build.sh` rebuilds everything from scratch: TTS → whisper → events → subtitles → score → mix → 912-frame render (~60–80 s on an M-series GPU with 3 workers) → mux (−14 LUFS, grain 1) → styleframe and poster.
-2. Iterate with `node core/render/still.mjs styles/tilt-shift/demo <t…> --q noev` (`noev` skips the event scan). Debug flags: `nohud`, `nodof`, `nostep`, `az=<deg>`, `cam=x,y,z,lx,ly,lz,fov`, `aper=`, `bamp=`, `bmix=`.
+1. `sh styles/tilt-shift/demo/demo/film.py` rebuilds everything from scratch: TTS → whisper → events → subtitles → score → mix → 912-frame render (~60–80 s on an M-series GPU with 3 workers) → mux (−14 LUFS, grain 1) → styleframe and poster.
+2. Iterate with `python demo/film.py demo/film.py --draft|--hd|--still styles/tilt-shift/demo <t…> --q noev` (`noev` skips the event scan). Debug flags: `nohud`, `nodof`, `nostep`, `az=<deg>`, `cam=x,y,z,lx,ly,lz,fov`, `aper=`, `bamp=`, `bmix=`.
 
 Pitfalls tied to this demo's props:
 - Don't build a skyscraper forest: the streets must be visible.

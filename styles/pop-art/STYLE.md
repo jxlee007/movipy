@@ -15,7 +15,7 @@ Not Halftone Dossier (cream archive paper, soft colours, characters), not Risogr
 
 ## 2. Materials & rendering
 
-- **Three layers, one print pass** (`demo/engine/pop.js`): a plates canvas whose R, G, B channels hold the density of the red, yellow and blue plates (1 = solid, 0.05–0.95 = dots, 0 = paper), a black key canvas (alpha), and a spot canvas for the rare unscreened colour. A WebGL2 shader turns densities into round Ben-Day dots (dots up to 50 %, round holes above), multiplies the inks over paper and lays the key on top.
+- **Three layers, one print pass** (`opus/pop.js`): a plates canvas whose R, G, B channels hold the density of the red, yellow and blue plates (1 = solid, 0.05–0.95 = dots, 0 = paper), a black key canvas (alpha), and a spot canvas for the rare unscreened colour. A Numba SIMD shaders / ModernGL shader turns densities into round Ben-Day dots (dots up to 50 %, round holes above), multiplies the inks over paper and lays the key on top.
 - **Opaque fills knock out what is beneath** (plates, key and spot), so painter's order holds; `over` adds ink to what is already printed (red dots over yellow = orange shading, red and blue dots growing over anything = the print darkening).
 - **Dot screen in page space**, converted from screen pixels by the camera's inverse. Below about 2–4 px per cell on screen the dots fade into flat tint, so a wide shot never moirés.
 - **Misregistration**: each colour plate is offset from the key by a few page units (clamped to a few pixels on screen), so a white sliver shows beside the outline. Per copy, offset the fill from its key line by a different small amount: repeated prints are never identical.
@@ -34,12 +34,12 @@ Not Halftone Dossier (cream archive paper, soft colours, characters), not Risogr
 ## 4. Type & subtitles
 
 - **Headlines**: a tall condensed grotesque (e.g. Anton, OFL), 100–260 px; colour fill, black outline, an offset shadow in another plate. They are printed in: colour lands from an offset, the key snaps on.
-- **Labels**: a paper slip with a black frame and a plate-coloured offset block behind it, tilted ±2°, at a fixed corner of the frame. Headline line (condensed or a heavy grotesque such as Archivo Black, 90–130 px) over one short Chinese line (a heavy CJK sans such as Noto Sans SC Black, subset to the characters used, 46–56 px). Mixed Latin and Chinese lines use a font stack (Latin face first) so Latin never falls back to a serif.
-- **Subtitles** are the same paper slip at the bottom centre: Chinese 40 px over English 28 px (Archivo Black), one line each, never wrapped; hold ≥ max(1.8 s, speech + 0.6 s).
+- **Labels**: a paper slip with a black frame and a plate-coloured offset block behind it, tilted ±2°, at a fixed corner of the frame. Headline line (condensed or a heavy grotesque such as Archivo Black, 90–130 px) over one short Hindi line (a heavy CJK sans such as Noto Sans Devanagari Black, subset to the characters used, 46–56 px). Mixed Latin and Hindi lines use a font stack (Latin face first) so Latin never falls back to a serif.
+- **Subtitles** are the same paper slip at the bottom centre: Hindi 40 px over English 28 px (Archivo Black), one line each, never wrapped; hold ≥ max(1.8 s, speech + 0.6 s).
 - Labels enter with a fast print (0.5 s) where paper and words appear together, and leave by sliding out; nothing fades.
 - Page-space type (a word printed on the sheet beside the subject) may be covered by the next copies or carried away by the camera: that is the medium's own exit.
 - One headline and one label at a time. No page headers, no centred stacks of text, no bullet lists.
-- Reading time: every label line ≥ characters ÷ 15 (Latin) + characters ÷ 4.5 (CJK) + 1.5 s, checked with `readcheck.mjs`.
+- Reading time: every label line ≥ characters ÷ 15 (Latin) + characters ÷ 4.5 (CJK) + 1.5 s, checked with `python demo/film.py --check`.
 
 ## 5. Motion quality
 
@@ -94,26 +94,13 @@ Our demo opens on the *dot pull*, uses the *colour wave* as its turn and ends on
 - **Same-colour collisions.** Red on red, yellow on yellow: put a key line or a paper disc between.
 - **Blank print moments.** Printing plate by plate from an empty sheet leaves frames of bare paper; start with the first plate already down, and print a label's words together with its paper.
 - **A key line that does not match its fill.** When an image is made of tiles, the outline must follow the tile edges; a smooth curve over square cells looks drawn wrong, not misregistered.
-- **Too many words.** One label at a time, short Chinese lines, otherwise the reading-time rule cannot be met.
+- **Too many words.** One label at a time, short Hindi lines, otherwise the reading-time rule cannot be met.
 - **Hot transients.** Stamps and claps push the true peak over the limit; limit the mix before the master.
 
 ## 10. Engine
 
-- `demo/engine/pop.js`: `createPop(canvas)` returns the printer. Drawing in page units: `begin(cam)`, `fill(shape, densities)`, `over(shape, densities)`, `black(shape)`, `line(shape, width, opts)`, `outline`, `ribbon(points, width)`, `text(str, x, y, {size, font, fill, outline, shadow, read})`, `measure`, `toScreen`; `present({cell, off, offMax, mask, age, rough})` prints the frame. `readBox` and `reads` collect readable text boxes for `window.TEXTS`.
-- `demo/banana.js` (the demo's subject; your film draws its own): `banana(pop, variety)` (curved body, stem, belly dots, highlight, ridge, misregistered fill), `bananaLite` for tiles a few dozen pixels wide, `bananaPolys`, `slice(pop, R)` (cross-section), `plant(pop, {H, g})` (pseudostem and leaves, growing); `VAR` holds the colourways.
-- `demo/main.js`: the demo's wall of tiles (`drawWall`, stamp order, flip wave, mosaic colours), `printType` (headline printed in), `label` (paper slip), `subtitle`, the shots, `window.EV` for the mix and `window.TEXTS`.
-- Minimal example of something new: a wall of tins, one printed in another colourway.
-  ```js
-  pop.begin({ x: 0, y: 0, zoom: .5 });
-  for (let j = -2; j <= 2; j++) for (let i = -3; i <= 3; i++) {
-    pop.save(); pop.translate(i * 420, j * 420);
-    pop.fill(rectPts(-210, -210, 420, 420), i === 1 && j === 0 ? T.yellow : T.red);
-    pop.fill(rectPts(-110, -150, 220, 300), T.white); pop.over(rectPts(-110, 40, 220, 110), { b: .4 });
-    pop.outline(rectPts(-110, -150, 220, 300), 8, { closed: true });
-    pop.restore();
-  }
-  pop.present({ cell: 5.6 });
-  ```
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `pop-art` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

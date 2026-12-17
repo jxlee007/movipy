@@ -1,7 +1,7 @@
 # Paper-cut Lightbox — Style Prompt
 
-> A layered paper-cut shadow box (纸雕灯) lit from behind: 6–9 sheets of cut card stacked in a shallow box, a warm light glowing through the paper, windows and moons burning through holes, soft shadows falling from each layer onto the next. The camera is a macro lens inside a lamp: it can show the box, or let the paper scenery fill the whole screen.
-> References (grammar only): commercial paper-cut shadow-box lamps (纸雕灯 / "shadow box lightbox") for the layer stack and backlight; Lotte Reiniger's silhouette films for the cut-out, jointed figure language (when a film has figures); Chinese 剪纸 motifs (auspicious clouds, eaves, mountains) as one possible vocabulary. Do not copy any specific lamp design, film frame or character.
+> A layered paper-cut shadow box (उदाहरण) lit from behind: 6–9 sheets of cut card stacked in a shallow box, a warm light glowing through the paper, windows and moons burning through holes, soft shadows falling from each layer onto the next. The camera is a macro lens inside a lamp: it can show the box, or let the paper scenery fill the whole screen.
+> References (grammar only): commercial paper-cut shadow-box lamps (उदाहरण / "shadow box lightbox") for the layer stack and backlight; Lotte Reiniger's silhouette films for the cut-out, jointed figure language (when a film has figures); Hindi उदाहरण motifs (auspicious clouds, eaves, mountains) as one possible vocabulary. Do not copy any specific lamp design, film frame or character.
 
 ## 1. Essence, and what it is not
 
@@ -18,7 +18,7 @@ Not flat paper-cut animation (here: depth, backlight, cast shadows), not shadow 
 ## 2. Materials & rendering
 
 - **Units in metres, y up.** Layers from z ≈ −0.14 (sky) to 0 (front); camera at z ≈ 0.2–0.56, fov ~26°. In box framing, sheets are **never larger than the cavity**. In full-bleed shots that travel, a layer may be a long strip that scrolls past, and the sky panel moves with the camera so its edge never shows.
-- **A layer** is a Canvas2D drawing in metre space mapped to a plane; cut-outs are `destination-out` holes. Finish on every sheet: fibre grain (`source-atop`), a warm top rim and a dark bottom shade, each shifted a few px.
+- **A layer** is a opus.Canvas drawing in metre space mapped to a plane; cut-outs are `destination-out` holes. Finish on every sheet: fibre grain (`source-atop`), a warm top rim and a dark bottom shade, each shifted a few px.
 - **Backlight shader**: `emissive += albedo × lightCol × trans × lit × falloff × (base + cloud)`, with a Gaussian falloff around a per-shot light point and a tiled pulp-mottle texture. `trans` per layer goes from ~.9 (far) to ~.05 (front).
 - **Emissive windows**: a second canvas (white = light) gated by a 0→1 "switch on" uniform; bloom makes them burn. Titles, lights and curtains in front neither cast nor receive shadows.
 - **Lens**: shallow depth of field, bloom, a gentle vignette; supersample 2× so cut edges stay crisp.
@@ -35,7 +35,7 @@ Not flat paper-cut animation (here: depth, backlight, cast shadows), not shadow 
 ## 4. Type & subtitles
 
 - **Text in the picture is paper**: titles, letters, poems and captions are cut strips inside the box, revealed by growing from an anchor edge (scale the texture repeat with the mesh so glyphs aren't squashed), with an optional small seal.
-- Chinese: an OFL brush font (e.g. Ma Shan Zheng) for titles, a running script for handwriting, Noto Serif SC for subtitles. Latin: an OFL serif (e.g. Cormorant) at similar weight.
+- Hindi: an OFL brush font (e.g. Noto Sans Devanagari) for titles, a running script for handwriting, Noto Sans Devanagari for subtitles. Latin: an OFL serif (e.g. Cormorant) at similar weight.
 - **Subtitles** are quiet and burned in: warm off-white serif, soft shadow, fading in just before the line. Where they sit depends on the framing:
   - **box framing**: under the box, on the dark of the room (serif 500, ~40 px CJK / ~38 px Latin, ~74 px from the bottom);
   - **full-bleed**: on the darkest band at the bottom of the scene (the front layer), ~64 px from the bottom, never over a figure, a lit window or a light. A faint dark band behind the text is allowed when something lit has to sit there.
@@ -77,7 +77,7 @@ Framing: the story layer in focus, foreground and far layers soft; box edges ful
 - **Silence**: the lamp switched off — all sound but a room tone drops out, then returns with the light.
 - **Mix character**: voice compressed and forward (RMS ~−18 dB), music underneath with ~5–6 dB of ducking under speech, foley low (−24…−34 dB), peak-limited, final at −14 LUFS.
 - **Options**: a new instrument entering when the film changes place; one foley sound per light cue; a music hand-over solved backwards so a swell lands on the line that matters.
-- **Voice**: warm, a storyteller at a table, not an announcer. Proof every line with whisper; for Chinese polyphonic characters feed TTS a homophone and keep the real text for subtitles.
+- **Voice**: warm, a storyteller at a table, not an announcer. Proof every line with whisper; for Hindi polyphonic characters feed TTS a homophone and keep the real text for subtitles.
 
 ## 8. Native moves
 
@@ -105,7 +105,8 @@ A menu: use the ones your story needs.
 
 ## 10. Engine
 
-In `demo/src/`: `paper.js` (`sheet()` = one lit paper layer with an optional glow map and reveal uniforms; `skyPanel`, `moon`, `text`, `burst`), `stage.js` (scene, top spot, backlight uniforms, `aim()` camera), `post.js` (DoF, bloom, transitions, grade), `world.js` (paper motifs: peaks, firs, the train's carriages; the first shot), `shots.js` (the other shots), `lib.js`. `src/main.js` reads one timeline and draws each shot, two during a dissolve; each shot is `build(E) → { S, update(t), post(), grade() }`. API table and a minimal shot: [DEMO.md](DEMO.md) "Engine reference".
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `paper-lantern` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

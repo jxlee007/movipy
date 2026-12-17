@@ -2,9 +2,9 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *The Inverted Jenny* 《倒置的珍妮》 (52.0 s) · `vintage-collage.mp4` · source in [`demo/`](demo/)
+Demo: *The Inverted Jenny* 《उदाहरण》 (52.0 s) · `vintage-collage.mp4` · source in [`demo/`](demo/)
 
-In May 1918 the United States opened its airmail service and issued a 24-cent stamp: a blue Curtiss Jenny biplane in a red frame. The stamp was printed in two passes, red first, then blue. On one sheet the blue went on upside down. A collector, William T. Robey, bought that whole sheet on 14 May 1918 for $24 and sold it a week later for $15,000. The sheet was cut up and sold stamp by stamp; in 2023 a single one sold for $2,006,000 with the buyer's premium. Some of the hundred were lost, some stolen; number 66 vanished in 1955 and has never been found. An English narrator (Kokoro `bm_george`), Chinese and English subtitles. Facts and sources: [`demo/FACTS.md`](demo/FACTS.md).
+In May 1918 the United States opened its airmail service and issued a 24-cent stamp: a blue Curtiss Jenny biplane in a red frame. The stamp was printed in two passes, red first, then blue. On one sheet the blue went on upside down. A collector, William T. Robey, bought that whole sheet on 14 May 1918 for $24 and sold it a week later for $15,000. The sheet was cut up and sold stamp by stamp; in 2023 a single one sold for $2,006,000 with the buyer's premium. Some of the hundred were lost, some stolen; number 66 vanished in 1955 and has never been found. An English narrator (Kokoro `bm_george`), Hindi and English subtitles. Facts and sources: [`demo/FACTS.md`](demo/FACTS.md).
 
 ## Story & structure
 
@@ -42,20 +42,20 @@ Native moves spent, each a step further than the last: *assemble* (sky, stamp), 
 
 Ten lines (`demo/vo/lines.json`), Kokoro `bm_george` at speed 0.92–0.95, about 2.55 words a second; numbers spelled out in the voice text and written as digits in the subtitles; every clip passes `asr_check.py`. Start times are `VO` in `demo/src/timeline.py`; thirteen cues, three lines split in two at the word timings.
 
-| # | Start | English (spoken) | 中文 |
+| # | Start | English (spoken) | उदाहरण |
 |---|---|---|---|
-| 1 | 0.7 | May 1918. America is about to fly the mail. | 1918 年 5 月，美国要开始用飞机送信了。 |
-| 2 | 5.6 | The new stamp: a blue plane, in a red frame. | 为此发行的新邮票：红框里，一架蓝色飞机。 |
-| 3 | 10.4 | Every sheet goes through the press twice. / Red first, then blue. | 每张纸都要过两次印刷机。／先印红，再印蓝。 |
-| 4 | 15.6 | But on one sheet, the blue went on upside down. | 可有一张纸，蓝色印反了。 |
-| 5 | 21.9 | A collector named William Robey bought it. / 100 stamps, $24. | 集邮的威廉·罗比买下了它。／100 枚，24 美元。 |
-| 6 | 27.7 | A week later, he sold it for $15,000. | 一周后，他以 15,000 美元转手。 |
-| 7 | 31.3 | The sheet was cut up, and the planes flew apart. | 整版被剪开，飞机各奔东西。 |
-| 8 | 35.0 | In 2023, a single one sold for just over $2 million. | 2023 年，单单一枚就卖出 200 多万美元。 |
-| 9 | 40.6 | Some were lost. Some were stolen. | 有的遗失了，有的被偷了。 |
-| 10 | 43.3 | Number 66 vanished in 1955, / and has never been found. | 第 66 号在 1955 年失踪，／至今下落不明。 |
+| 1 | 0.7 | May 1918. America is about to fly the mail. | 1918 उदाहरण 5 उदाहरण，उदाहरण。 |
+| 2 | 5.6 | The new stamp: a blue plane, in a red frame. | उदाहरण：उदाहरण，उदाहरण。 |
+| 3 | 10.4 | Every sheet goes through the press twice. / Red first, then blue. | उदाहरण。／उदाहरण，उदाहरण。 |
+| 4 | 15.6 | But on one sheet, the blue went on upside down. | उदाहरण，उदाहरण。 |
+| 5 | 21.9 | A collector named William Robey bought it. / 100 stamps, $24. | उदाहरण·उदाहरण。／100 उदाहरण，24 उदाहरण。 |
+| 6 | 27.7 | A week later, he sold it for $15,000. | उदाहरण，उदाहरण 15,000 उदाहरण。 |
+| 7 | 31.3 | The sheet was cut up, and the planes flew apart. | उदाहरण，उदाहरण。 |
+| 8 | 35.0 | In 2023, a single one sold for just over $2 million. | 2023 उदाहरण，उदाहरण 200 उदाहरण。 |
+| 9 | 40.6 | Some were lost. Some were stolen. | उदाहरण，उदाहरण。 |
+| 10 | 43.3 | Number 66 vanished in 1955, / and has never been found. | उदाहरण 66 उदाहरण 1955 उदाहरण，／उदाहरण。 |
 
-Subtitles are baked slips drawn by the page at the bottom left (black newsprint slip, Chinese 40 px; cream typewriter slip, English 30 px, typing out) and exported to `vintage-collage.srt` from the same table.
+Subtitles are baked slips drawn by the page at the bottom left (black newsprint slip, Hindi 40 px; cream typewriter slip, English 30 px, typing out) and exported to `vintage-collage.srt` from the same table.
 
 ## Score structure
 
@@ -73,7 +73,7 @@ Subtitles are baked slips drawn by the page at the bottom left (black newsprint 
 | Album | 40.5–43.3 | pizzicato eighths with the drops | |
 | Ending | 43.3–52 | glockenspiel music box; an F major chord on the title (harp, glockenspiel, contrabass pizzicato, horn); a last harp and glockenspiel under the sign-off | |
 
-Mix (`demo/mix.py`): the voice is compressed and set by RMS about 10 dB over the music; while it speaks the music ducks 4 dB and its 300 Hz–4 kHz band another 6 dB. Peaks are limited to about 11 dB over the RMS before the master, so `mux.sh` lands at −14 LUFS with true peak below −1 dB.
+Mix (`demo/demo/film.py`): the voice is compressed and set by RMS about 10 dB over the music; while it speaks the music ducks 4 dB and its 300 Hz–4 kHz band another 6 dB. Peaks are limited to about 11 dB over the RMS before the master, so `opus.film mux` lands at −14 LUFS with true peak below −1 dB.
 
 ## Palette & props
 
@@ -83,30 +83,30 @@ Mix (`demo/mix.py`): the voice is compressed and set by RMS about 10 dB over the
 
 ## End card
 
-The last shot's collage: *The Inverted Jenny* (IM FELL English italic on a black slip) and 倒置的珍妮 (Noto Serif SC Black on a cream slip) top left from 47.15 s; from 49.55 s three slips at the bottom right: *Vintage Engraving Collage* in small caps on newsprint, 复古版画拼贴 on mustard, and `LemoLab × Claude Opus 5.5` in Courier Prime Bold on a black slip (about 36 px). The inverted plane flies out of frame; held to 52.0 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+The last shot's collage: *The Inverted Jenny* (IM FELL English italic on a black slip) and उदाहरण (Noto Sans Devanagari Black on a cream slip) top left from 47.15 s; from 49.55 s three slips at the bottom right: *Vintage Engraving Collage* in small caps on newsprint, उदाहरण on mustard, and `LemoLab × Claude Opus 5.5` in Courier Prime Bold on a black slip (about 36 px). The inverted plane flies out of frame; held to 52.0 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
 
 ## Build notes
 
 ```
 demo/
-  build.sh        one command: archive images and fonts (if missing) → voice (if missing) + speech check → timeline → parts → events → picture → mix → master → subtitles → readcheck → poster, styleframe
-  index.html      render(t): seven scenes (A sky, B press, C post office, D scissors, E tower, F album, G sky) with their own cameras, the oval / whip / slot transitions, subtitles, EV, TEXTS
+  demo/film.py        one command: archive images and fonts (if missing) → voice (if missing) + speech check → timeline → parts → events → picture → mix → master → subtitles → readcheck → poster, styleframe
+  demo/film.py      render(t): seven scenes (A sky, B press, C post office, D scissors, E tower, F album, G sky) with their own cameras, the oval / whip / slot transitions, subtitles, EV, TEXTS
   src/bake.py     old paper, torn colour papers, palette, save()
   src/bake2.py    stamp plates, plane cut-out, halftone, ransom letters, slips, subtitle slips, silhouette, scissors, press, roller, sheet, album, tower, end slips
   src/collage_lib.py   noise, paper texture, torn edges, masks, cut-out with margin, engrave()
-  src/timeline.py voice starts and subtitle cues → timeline.json, src/cues.json
-  mix.py          voice + foley + score from events.json and timeline.json → out/mix.wav
-  make_fonts.py   IM FELL, Courier Prime, Noto Serif SC subsets (OFL)
+  src/timeline.py voice starts and subtitle cues → demo/film.pyon, src/cues.json
+  demo/film.py          voice + foley + score from events.json and demo/film.pyon → out/mix.wav
+  make_fonts.py   IM FELL, Courier Prime, Noto Sans Devanagari subsets (OFL)
   vo/lines.json   the voice script (Kokoro bm_george; asr overrides for the numbers)
   SOURCES.jsonl   the archive images: file, download URL, Commons page, licence
   FACTS.md        every fact in the film with its source
   CREDITS
 ```
 
-- `sh styles/vintage-collage/demo/build.sh` from the library root (renders at 24 fps with `--workers 2`; `WORKERS=3` for more). On a fresh clone first run `sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments vsco2ce` and `sh tools/fetch.sh instruments vcsl`. The first run also needs the network for the fonts and the archive images.
-- **The archive images are not in git** (`demo/raw/`, gitignored). `build.sh` downloads any missing one from the URL in `demo/SOURCES.jsonl`; all four are public domain on Wikimedia Commons: the 1918 24c Curtiss Jenny stamp scan, the Harris & Ewing photo of the Polo Field on 15 May 1918, and the Pearson Scott Foresman scissors and printing press drawings (pages and credits in `demo/CREDITS`). The baked parts (`demo/parts/*.png`) are regenerated from them; `PARTS=1` forces a re-bake.
-- Fonts: after changing a Chinese string or a subtitle, delete `demo/fonts/NotoSerifSC-*.woff2` (the subsets) and run with `PARTS=1`.
-- Speed: the parts bake in about 15 s; 1080p frames take a few ms each in Canvas 2D (1,248 frames in about a minute with two workers); the master with grain is the slow step.
-- `?from=A&to=B` renders a span of the film (`window.DUR = B − A`), for re-rendering a few seconds.
-- Readcheck: every on-screen text passes except the three end-card slips, which are on screen 2.1–2.4 s where readcheck asks 2.8–3.0 s: `sig_style_en` (Vintage Engraving Collage, 2.44 s), `sig_style_zh` (复古版画拼贴, 2.28 s), `sig_line` (LemoLab × Claude Opus 5.5, 2.12 s). The whole end card (title from 47.15 s) holds 4.85 s. Subtitles are checked against the `.srt` (every cue ≥ 2.26 s).
+- `sh styles/vintage-collage/demo/demo/film.py` from the library root (renders at 24 fps with `--workers 2`; `WORKERS=3` for more). On a fresh clone first run `sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments vsco2ce` and `sh tools/fetch.sh instruments vcsl`. The first run also needs the network for the fonts and the archive images.
+- **The archive images are not in git** (`demo/raw/`, gitignored). `demo/film.py` downloads any missing one from the URL in `demo/SOURCES.jsonl`; all four are public domain on Wikimedia Commons: the 1918 24c Curtiss Jenny stamp scan, the Harris & Ewing photo of the Polo Field on 15 May 1918, and the Pearson Scott Foresman scissors and printing press drawings (pages and credits in `demo/CREDITS`). The baked parts (`demo/parts/*.png`) are regenerated from them; `PARTS=1` forces a re-bake.
+- Fonts: after changing a Hindi string or a subtitle, delete `demo/fonts/NotoSerifSC-*.woff2` (the subsets) and run with `PARTS=1`.
+- Speed: the parts bake in about 15 s; 1080p frames take a few ms each in opus.Canvas (1,248 frames in about a minute with two workers); the master with grain is the slow step.
+- `?from=A&to=B` renders a span of the film (`Film.render_frame / Film.cue = B − A`), for re-rendering a few seconds.
+- Readcheck: every on-screen text passes except the three end-card slips, which are on screen 2.1–2.4 s where readcheck asks 2.8–3.0 s: `sig_style_en` (Vintage Engraving Collage, 2.44 s), `sig_style_zh` (उदाहरण, 2.28 s), `sig_line` (LemoLab × Claude Opus 5.5, 2.12 s). The whole end card (title from 47.15 s) holds 4.85 s. Subtitles are checked against the `.srt` (every cue ≥ 2.26 s).
 - Demo-specific pitfalls: the inverted stamp has to be made by turning the blue plate about the oval's centre, not by flipping the image; the camera may not leave the paper (clamp or tile the table); the bottom-left subtitle corner pushed the comparison's baseline up.

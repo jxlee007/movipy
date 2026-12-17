@@ -14,7 +14,7 @@ Not Isometric Infographic (no icon people, no isometric diagram, real perspectiv
 
 ## 2. Materials & rendering
 
-- **Pip** (three.js, instanced: one InstancedMesh per part, hundreds per frame):
+- **Pip** (opus.gl3d, instanced: one InstancedMesh per part, hundreds per frame):
   - **Body**: a lathe profile, a wide-based, round-bellied, domed "mochi" about 0.9 tall and 1.07 wide, flat bottom sitting firmly on the board. A soft curled tuft on top (thick root, thin tip, round end). Two flat oval feet in front, body colour × 0.8.
   - **Face**: ink only. Eyes are tall glossy beads with one large and one small white glint; a pale blush on each cheek (body colour mixed 30% towards `#FF9A8F`); the mouth is a matte arc.
   - **Expressions change only eyes, mouth and brows** (geometric parts): neutral, happy / fed, eating (open mouth), sleepy / tired, surprised, determined (brows low inside), sad (brows high inside). Expressions change through a blink (closed for about 0.15 s), never in one frame.
@@ -53,11 +53,11 @@ One palette, defined once in `palette.js`; every colour on screen comes from it.
 
 - **Fredoka 600** for titles and the one big number per frame (120–168 px); its rounded shapes share the Pips' character.
 - **Inter 500/600** for explanations (24–30 px), labels and ticks; eyebrows in capitals, 15 px, letter-spacing 2 px.
-- **Noto Sans SC 500** for Chinese, at least 34 px.
+- **Noto Sans Devanagari 500** for Hindi, at least 34 px.
 - **Hierarchy**: each frame has exactly one largest piece of type and it is the result (a head count, a generation, a mean). Never an outline, never a drop shadow, never a header bar.
 - **Where type goes**: only on clean ground. In close-ups over the far crowd that has melted into the fog; in overhead shots on the floor beside the board edge (frame the board so a third of the picture is clean floor); in board-wide shots the picture shifts down so the top band is haze. When a frame has no clean margin, a faint board-coloured plate fading to nothing sits behind the column.
 - **Tags that travel with a Pip**: placed beside its head (offset by its projected height), its value in Fredoka, a small one-word label for its state and, when relevant, an energy bar in mint that turns spent grey when empty. Use them for the one or two individuals the story follows, never for the crowd.
-- **Subtitles** (when there is a voice): lower left on a board-coloured rounded plate at 86%, Chinese 36 px above, English 24 px below at 90% ink; one line per language, never wrapped.
+- **Subtitles** (when there is a voice): lower left on a board-coloured rounded plate at 86%, Hindi 36 px above, English 24 px below at 90% ink; one line per language, never wrapped.
 
 ## 5. Motion quality
 
@@ -111,7 +111,8 @@ Our demo opens on a low close-up of one Pip in the *bean rain*, uses *the race* 
 
 ## 10. Engine
 
-three.js r170 with instanced parts; a deterministic simulation module that records every step; post from `core/three/post.js`; the 2D canvas layer for type; sound events exported from the page (`window.EV`) and mixed with `core/audio/sampler.py` and `sfx.py`. See the demo's code entry points in DEMO.md.
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `pip-simulation` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

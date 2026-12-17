@@ -2,18 +2,18 @@
  "slug": "watercolor",
  "num": "10",
  "en": "Watercolor Brush",
- "cn": "水彩笔刷",
  "category_en": "Painting & Illustration",
- "category_cn": "绘画插画",
  "film": "Follow the Rain",
- "film_cn": "跟着雨走",
  "line": "Follow the rain from Australia's red desert heart to its green coast in one unbroken painted walk.",
- "line_cn": "跟着降雨从澳洲红色腹地一路画到绿色海岸，一镜到底。",
  "uses": [
   "Nature documentary",
   "Travel",
   "Science explainers"
  ],
  "frame_sec": 68.0,
- "dur": 113.6
+ "dur": 113.6,
+ "hi": "वॉटरकलर ब्रश",
+ "category_hi": "चित्रकला और इलस्ट्रेशन",
+ "film_hi": "बारिश के संग",
+ "line_hi": "गीले कागज़ पर फैलते जलरंग, पारदर्शी परतें और कोमल ब्रश स्ट्रोक।"
 }

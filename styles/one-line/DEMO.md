@@ -113,12 +113,12 @@ styles/one-line/demo/
   shots.js   camera keyframes                                    hands.js  pen shadow and hand shadows
   story.js   single source of truth for voice/subtitle/title/handoff times
   subs.js    written-on subtitles, title, end card               main.js   render(t), debug modes, events for the mix
-  lines.json voice script   music/score.py  solo cello score   mix.py  pen-scratch foley + voice + music   build.sh
+  lines.json voice script   music/score.py  solo cello score   demo/film.py  pen-scratch foley + voice + music   demo/film.py
 ```
 
-1. Design the final picture in `face.js` and iterate with `node core/render/still.mjs styles/one-line/demo 0 --q 'all=1&nopen=1&nosub=1&cams=0,-170,1.0'` (add more `;x,y,z` views to check vignettes in the same run).
-2. Voice: `core/tts/tts.py lines.json voices` → `asr_check.py`; read `voices/words.json` and place lines in `story.js`.
-3. Set chapter windows and marks in `face.js`; `node demo/tools/probe.mjs 0.5` prints part boundaries and the nib track to write camera keys.
-4. `node core/render/events.mjs styles/one-line/demo` → `music/score.py` → `mix.py`.
-5. `node core/render/video.mjs styles/one-line/demo --fps 24 --workers 3` (1140 frames ≈ 30–45 s) → `sh core/render/mux.sh out/video24.mp4 mix.wav one-line.mp4 24 0`.
-6. Or simply `sh styles/one-line/demo/build.sh`.
+1. Design the final picture in `face.js` and iterate with `python demo/film.py demo/film.py --draft|--hd|--still styles/one-line/demo 0 --q 'all=1&nopen=1&nosub=1&cams=0,-170,1.0'` (add more `;x,y,z` views to check vignettes in the same run).
+2. Voice: `opus.tts.engine (--tts kokoro) lines.json voices` → `asr_check.py`; read `voices/words.json` and place lines in `story.js`.
+3. Set chapter windows and marks in `face.js`; `python demo/film.py 0.5` prints part boundaries and the nib track to write camera keys.
+4. `python demo/film.py demo/film.py --draft|--hd|--still styles/one-line/demo` → `music/score.py` → `demo/film.py`.
+5. `python demo/film.py demo/film.py --draft|--hd|--still styles/one-line/demo --fps 24 --workers 3` (1140 frames ≈ 30–45 s) → `sh opus.film mux out/video24.mp4 mix.wav one-line.mp4 24 0`.
+6. Or simply `sh styles/one-line/demo/demo/film.py`.

@@ -34,10 +34,10 @@ Example (our demo): night #1D2052 with rings #252A63, #30367C; blue #4D7CFE / #3
 
 ## 4. Type & subtitles
 
-- **Roles**: a geometric sans (e.g. Jost, OFL): titles 96–132 px weight 700 with tight tracking; labels 26–34 px weight 600; small caps tags 16–18 px weight 600 with letter-spacing 3 in mist or sun. One short Chinese line where needed in a CJK sans (e.g. Noto Sans SC Bold, subset), ≥ 34 px.
+- **Roles**: a geometric sans (e.g. Jost, OFL): titles 96–132 px weight 700 with tight tracking; labels 26–34 px weight 600; small caps tags 16–18 px weight 600 with letter-spacing 3 in mist or sun. One short Hindi line where needed in a CJK sans (e.g. Noto Sans Devanagari Bold, subset), ≥ 34 px.
 - **Two ways in**: big words rise from below their own baseline through a clip (spring, small overshoot); labels wipe left to right. Exits run the same moves backwards. No fades.
 - **Labels**: a small-caps tag above, one cream line below, attached by a 2.5 px leader. One label or one big number per screen; comparisons go in the voice, the screen gives a name and a number.
-- **Subtitles** sit bottom left: one Chinese line (36 px, cream) over one English line (26 px, mist), a 5 px sun bar at the left, rising in over 0.16 s. On a light ground they sit on an opaque night plate. Never wrapped; a long sentence becomes two cues. Hold ≥ max(1.8 s, speech + 0.6 s).
+- **Subtitles** sit bottom left: one Hindi line (36 px, cream) over one English line (26 px, mist), a 5 px sun bar at the left, rising in over 0.16 s. On a light ground they sit on an opaque night plate. Never wrapped; a long sentence becomes two cues. Hold ≥ max(1.8 s, speech + 0.6 s).
 - The corner instrument (field-of-view label, number, ribbon) and the subtitle band are kept clear of subjects.
 
 ## 5. Motion quality
@@ -93,11 +93,8 @@ Our demo opens on a pull back from the guide's lens in extreme close-up, uses *t
 
 ## 10. Engine
 
-- `demo/flat.js`: palette `C`, `shaded()` (one shade step), `twoTone()` (terminator for land and clouds), `halo()` (two hard rings), `stars()`, `sparkle()`, `blobPath()`, `text()` (records labels for `window.TEXTS`).
-- `demo/orbi.js`: `orbi(p, x, y, s, P)` with continuous pose parameters (`look`, `lid`, `smile`, `zoom`, `wide`, `sq`, `tilt`, `ant`, `flame`, `hold`) and `orbiLens()` for the sight line's origin.
-- `demo/film.js`: camera with parallax layers (`camAt`, `layerOf`), easing helpers (`kf`, `spr`, `wob`), `wipeText()`, the first performance.
-- `demo/scenes.js`: `ringAt()` (next-stop ring), `dotsAB()` (sight line), `ribbon()` with `fmtM()` (field-of-view readout), `subtitles()`, `circleClip()` + `inG()` (draw a world inside a ring, an iris or a lens).
-- Minimal example, not in the demo: a city map as the outer level, `ringAt()` on one building, a `dive()`-style blow-up into its roof with the floor plan growing inside the ring.
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `flat-space-explainer` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

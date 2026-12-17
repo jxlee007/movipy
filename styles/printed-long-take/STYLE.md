@@ -15,7 +15,7 @@ Not woodcut (flat printed blocks, a mostly static camera, one block per image). 
 
 ## 2. Materials & rendering
 
-- **Render model:** three.js scene at 2× supersampling, box-filtered down in a final print pass. Every material is a small shader that decides "ink or paper" per pixel; there is no lighting except one direction used to choose lit and shadow faces.
+- **Render model:** opus.gl3d scene at 2× supersampling, box-filtered down in a final print pass. Every material is a small shader that decides "ink or paper" per pixel; there is no lighting except one direction used to choose lit and shadow faces.
 - **Two kinds of field.** Every surface is either a paper field carrying ink cuts (lit faces, snow, sand, cloud, foam, steam) or an ink field carrying paper cuts (shadow faces, sky, water, forest, night). A cloud is paper with a few horizontal ink cuts on its underside, not a reversed sky as densely cut. Tone inside a field comes only from the width and density of the cuts.
 - **Faceted terrain:** mountains and volcanoes are low-poly cones with flat facets. Lit facets are paper with a few fine ink cuts near the terminator; shadow facets are ink with paper cuts running down the slope. Cut spacing is fixed in world units so lines never swim when the camera moves.
 - **Sky in direction space:** a sphere that travels with the camera; cuts are rows of constant elevation, so they stay horizontal and never slide with translation. Night = sparse wavy wind cuts and square stab stars; day = dense parallel cuts, thicker near the horizon. Words in the sky are plates hung in the same direction space.
@@ -34,9 +34,9 @@ Not woodcut (flat printed blocks, a mostly static camera, one block per image). 
 
 ## 4. Type & subtitles
 
-- One serif typeface, bold (e.g. Noto Serif SC, OFL), subset to the characters used. Chinese and English each on their own line.
+- One serif typeface, bold (e.g. Noto Sans Devanagari, OFL), subset to the characters used. Hindi and English each on their own line.
 - **Type lives in the world:** carved into a board, cast on a plate, printed on a pasted notice, or cut as a plate of type into the sky. Words in the world carry only keywords and numbers; no centred title cards, no headers.
-- Sizes at 1080p: at most three sizes per frame; nothing smaller than 28 px for Chinese or 22 px for Latin; every word at least 5% inside the frame. Left-aligned blocks, aligned by optical edge.
+- Sizes at 1080p: at most three sizes per frame; nothing smaller than 28 px for Hindi or 22 px for Latin; every word at least 5% inside the frame. Left-aligned blocks, aligned by optical edge.
 - Words appear the way the medium makes them: cut left to right with chips at the knife, pressed by a seal, revealed under a peeled sheet.
 - Reading time: hold every piece ≥ max(1.8 s, characters ÷ 4.5 for CJK + characters ÷ 15 for Latin + 1.5 s); judged comparisons hold still ≥ 2.5 s before the verdict lands.
 
@@ -46,12 +46,12 @@ When the film tells a story with a narrator:
 
 - **Speech and picture move together.** Each line is spoken while the shot shows what it names; the long take keeps going under the voice, and the silent stretches (a hold to read, a pass through a structure, a flock taking off) are left without words.
 - **Words in the world carry only keywords and numbers** (a count on a board, a date on a seal). The sentence is in the voice and the subtitle, not on the props.
-- **One subtitle bar per spoken line**, at the bottom inside the 5% safe area: one Chinese line above one English line, never wrapped, in the film's serif, paper letters on an ink band about 80% opaque (thinner bands vanish over paper). It appears with the line and leaves with it; keep the subject of each shot above it.
+- **One subtitle bar per spoken line**, at the bottom inside the 5% safe area: one Hindi line above one English line, never wrapped, in the film's serif, paper letters on an ink band about 80% opaque (thinner bands vanish over paper). It appears with the line and leaves with it; keep the subject of each shot above it.
 - A second-language version swaps only the voice: the same picture, the same bilingual bar, each line starting at the same moment, finished before the next one starts.
 
 ## 5. Motion quality
 
-- **Output 30 fps** (`--fps 30` for `video.mjs` and `mux.sh`). The camera and the world move on every output frame. Separately, the print pass steps its paper flicker and blotches at 12 Hz inside the shader (`floor(t*12)/12`), whatever the output rate, so the image breathes like a worn sheet.
+- **Output 30 fps** (`--fps 30` for `video.mjs` and `opus.film mux`). The camera and the world move on every output frame. Separately, the print pass steps its paper flicker and blotches at 12 Hz inside the shader (`floor(t*12)/12`), whatever the output rate, so the image breathes like a worn sheet.
 - Easing: long monotone curves; the camera keeps momentum through key positions and decelerates into every hold. No bounce, no shake except one frame for an impact.
 - Animals are flat silhouettes with three or four poses per action (sleep, wake, call, peck, walk, run, three wing frames, land, leap, bow). Wings cycle on fixed frames; never morph between poses.
 - Steam, snow and splashes are paper marks: horizontal cut wisps, square stabs, short arcs.
@@ -106,27 +106,8 @@ Fitting the high wide to the terrain (options, not a recipe). The sky is in fram
 
 ## 10. Engine
 
-The demo's code splits into a print kit any film can copy and the crane film's own world. Copy files into the project folder; nothing here is a library import.
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `printed-long-take` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
 
-**Copy as is (any topic):**
-- `demo/scene.js`, the render set-up and the print pass: 2× render targets `rtA`/`rtB` and `printMat` (fibre, ink mottling, top blotches, the 12 Hz flicker, vignette; `uWhite` the steam whiteout, `uPeel` with `tB` the sheet peeled onto a second render, `uFresh` ink not quite taken, `tSub` the subtitle canvas laid on last). The demo's whiteout eats the red too (there it is a cut); when the take follows the red through it, mask the red out of `uWhite`. Also the reading-check helpers `boxOf`, `meshBoxes`, `skyBoxes`, and `WARP` (slows one stretch of the clock and moves `TEXTS`, `EV` and the subtitles with it).
-- `demo/look.js`: the inks `C` and shared uniforms `U` (`uL` the one light, `uWarm`, `uSun`, `uCam`); `carveMat(scale)` for any faceted solid (fall-line cuts from the face normal: mountains, cliffs, rocks, dunes, roofs); `skyMat` (rows of constant elevation, `uFront` carving the dawn, `uDense` day, `uStars`, and two type plates `tType1/2` with `uRect = (az0, el0, az1, el1)` in radians of absolute direction and `uAmt` the reveal; below the horizon it draws paper); `billboardMat(tex, mode, {fade, warm})`; `toonMat`, `woodMat`, `concreteMat`, `inkMat`, `paperMat`, `hullMat`. `woodMat` and `concreteMat` paint top faces paper (snow) and `concreteMat` has a frozen splash band near the demo's water line: change both for a snowless or dry place.
-- `demo/world.js`: `canvasTex(c, mips)`, `billboards(count, mat, pivotBottom)` and `fillBoards(mesh, [[x, y, z, w, h, tile, rot]], cols, rows)` for instanced sprites; `volcano(cx, cz, h, r, seed, crater)` (a faceted cone, not exported). `demo/textures.js`: `cut()` (the knife stroke for anything drawn on canvas), `mistAtlas`, `sunCanvas`, `moonCanvas`. `demo/props.js`: `skyTypeCanvas(lines)` and the `carvedText` it uses (not exported).
-
-**Demo content (read, don't reuse):** `buildWorld` (the whole valley), the river (`RIVER`, `riverDist`, the mask), `groundMat` (snow cut by the river mask), `waterMat` (needs the river's `aRiv` along/across coordinates, so it draws a channel, not a sea), `bankMat`, `iceMat`, `reflectMat`, `crownMat` and `Flock` (bound to the crane atlas, its `HEAD` table and its poses), `pineAtlas`, `frostTreeAtlas`, `craneAtlas`, the plate, dial and board canvases. `crownMat` shows how to keep a red point at a minimum pixel size (`gl_PointSize = max(px, uMin)`); use the idea for your subject.
-
-**What a new topic writes itself:** its ground and terrain (a heightfield or faceted meshes under `carveMat`), its water if any (a sea or lake in world `xz`, with cuts along the wave crests), its subject and scatter atlases drawn with `cut()`, its red mark, its props with words, its `buildWorld`, camera keys and `TEXTS`. A workable order: style frame of the terrain and sky with the print pass, then the subject and its red, then the camera path, then clearing and near-lens checks, then words.
-
-**Rules for a new material** (the look depends on them):
-- Choose its field first (§2): paper with ink cuts, or ink with paper cuts.
-- Cuts follow the matter: down the fall line on slopes, horizontal in sky, cloud and still water, across the flow in running water, along the crests for waves, along the grain or course for wood and stone, along drifts or furrows on flat ground.
-- Spacing is in metres (or radians for the sky), anchored to world or to the object's own coordinates; moving matter may slide along its own coordinate with time.
-- Light chooses lit or shadow per face from `uL` with a threshold; no gradient inside a face.
-- Fade with distance: once a quarter of a row or more passes in one pixel (`fwidth` of the row coordinate), let the cuts go to the field's value, as `waterMat` does (`k *= 1. - smoothstep(.25, .7, aa)`).
-- Flat ground carries sparse, irregular marks; a regular rhythm reads as a road or a grid.
-- The red never enters a material; it is its own mark on top (§3). The yellow only for light or the one material.
-
-Minimal example, not in the demo: a lighthouse on a headland at night. A copied `volcano(0, -800, 120, 400, 7, .8)` for the headland under `carveMat`, a cylinder under `concreteMat` without its snow and ice lines, one red lamp as a minimum-size point, a new sea material (ink, paper cuts along the swell, fading to solid ink with distance), `skyMat` with `uFront` rising for dawn, all through the copied print pass.
 
 ## 11. Variation space
 

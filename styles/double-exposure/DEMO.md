@@ -2,9 +2,9 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *Mountains and Seas* 《山海》 (50.5 s) · `double-exposure.mp4` · source in [`demo/`](demo/)
+Demo: *Mountains and Seas* 《उदाहरण》 (50.5 s) · `double-exposure.mp4` · source in [`demo/`](demo/)
 
-As night falls, from the mountains to the sea: a stag on a ridge, a wolf in a misty forest, an eagle above the clouds, a salmon in a river, a whale over the night sea. Each animal carries its own place inside its silhouette; at the end the whale settles on the horizon and the harbour inside it lands on the real shore. No people are drawn, nothing has to be explained. Six English lines (Kokoro `af_heart`), Chinese and English subtitles. The photographs and silhouettes are CC0 or public domain ([`demo/CREDITS`](demo/CREDITS)); skies, mist, water, lamps and everything else are drawn in code. No AI-generated images.
+As night falls, from the mountains to the sea: a stag on a ridge, a wolf in a misty forest, an eagle above the clouds, a salmon in a river, a whale over the night sea. Each animal carries its own place inside its silhouette; at the end the whale settles on the horizon and the harbour inside it lands on the real shore. No people are drawn, nothing has to be explained. Six English lines (Kokoro `af_heart`), Hindi and English subtitles. The photographs and silhouettes are CC0 or public domain ([`demo/CREDITS`](demo/CREDITS)); skies, mist, water, lamps and everything else are drawn in code. No AI-generated images.
 
 ## Story & structure
 
@@ -43,16 +43,16 @@ No hard cuts and no white flashes.
 
 Six English lines, one per leg, 46 words, wide gaps; the superimposition and the end card are wordless. Kokoro `af_heart`, speed 0.78, each clip checked with `asr_check.py` (`harbour` carries an `asr` spelling). Subtitles bottom left (the wolf's line bottom right, clear of the wolf), each held at least 0.6 s past its line.
 
-| # | Time | English (spoken) | 中文 |
+| # | Time | English (spoken) | उदाहरण |
 |---|---|---|---|
-| 1 | 0.7–4.4 | Every animal carries a place inside it. | 每只动物，身体里都装着一个地方。 |
-| 2 | 9.5–13.2 | The wolf, a forest with its lamps lit. | 狼装着一片森林，林里的灯都亮着。 |
-| 3 | 15.9–19.5 | The eagle, the snow above the clouds. | 鹰装着云层之上的雪。 |
-| 4 | 23.5–27.2 | The salmon, the river that runs to the sea. | 鲑鱼装着一条流向大海的河。 |
-| 5 | 34.1–37.3 | The whale, a harbour full of light. | 鲸装着一座灯火通明的港湾。 |
-| 6 | 41.9–45.6 | And where the sea ends, that place is home. | 海的尽头，那个地方就是家。 |
+| 1 | 0.7–4.4 | Every animal carries a place inside it. | उदाहरण，उदाहरण。 |
+| 2 | 9.5–13.2 | The wolf, a forest with its lamps lit. | उदाहरण，उदाहरण。 |
+| 3 | 15.9–19.5 | The eagle, the snow above the clouds. | उदाहरण。 |
+| 4 | 23.5–27.2 | The salmon, the river that runs to the sea. | उदाहरण。 |
+| 5 | 34.1–37.3 | The whale, a harbour full of light. | उदाहरण。 |
+| 6 | 41.9–45.6 | And where the sea ends, that place is home. | उदाहरण，उदाहरण。 |
 
-The page draws the subtitles (`SUBS` in `index.html`); `double-exposure.srt` comes from `demo/vo/cues.json`.
+The page draws the subtitles (`SUBS` in `demo/film.py`); `double-exposure.srt` comes from `demo/vo/cues.json`.
 
 ## Score structure
 
@@ -68,15 +68,15 @@ D minor strings throughout (cello, double bass, viola, violins), one harmonic co
 
 ## End card
 
-On the night sky over the shore in register: the vertical Chinese title 山海 on the right; top left the English title *Mountains and Seas* (58 px italic), the style name (Double Exposure 30 px, 双重曝光 34 px), a thin rule, and `LemoLab × Claude Opus 5.5` (32 px). All develop from blur to sharp like a print and take the grade, vignette and grain; the credit is fully sharp for 3.8 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+On the night sky over the shore in register: the vertical Hindi title उदाहरण on the right; top left the English title *Mountains and Seas* (58 px italic), the style name (Double Exposure 30 px, उदाहरण 34 px), a thin rule, and `LemoLab × Claude Opus 5.5` (32 px). All develop from blur to sharp like a print and take the grade, vignette and grain; the credit is fully sharp for 3.8 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
 
 ## Build notes
 
-- `demo/index.html`: the whole film as `window.render(t)`, a pure function of time; five scene shaders (stag, wolf, eagle, salmon/superimposition, whale/register) and the composite; timeline constants (`T_AB0`… `T_CRED`), cameras (`camA`, `cam1`, `cam2`, `camD`, `cam3`), the breach arc (`whaleScreen`, `keys`), `SUBS`, `TEXTS` for readcheck.
-- `demo/audio.py`: score, foley and voice mix → `demo/out/mix.wav` (`core/audio/sampler.py`, `core/audio/sfx.py`).
+- `demo/demo/film.py`: the whole film as `Film.render_frame / Film.cue(t)`, a pure function of time; five scene shaders (stag, wolf, eagle, salmon/superimposition, whale/register) and the composite; timeline constants (`T_AB0`… `T_CRED`), cameras (`camA`, `cam1`, `cam2`, `camD`, `cam3`), the breach arc (`whaleScreen`, `keys`), `SUBS`, `TEXTS` for readcheck.
+- `demo/audio.py`: score, foley and voice mix → `demo/out/mix.wav` (`opus.audio.sampler.py`, `opus.audio.sfx.py`).
 - `demo/vo/`: `lines.json` (script), `cues.json` (subtitles), `dur.json`, `words.json`; the clips `v1.wav`… `v6.wav` are local.
-- `demo/fetch_assets.py` with `demo/sources/photos.jsonl` and `demo/sources/silhouettes.jsonl`: fetches the photographs (Wikimedia Commons, 2560 px wide) and silhouettes (PhyloPic) into `demo/assets/` when missing. `demo/make_fonts.py` subsets Noto Serif SC 600 to the characters in `index.html`.
-- `sh styles/double-exposure/demo/build.sh` from the library root: assets and fonts if missing, voice if missing (`VOICE=1` to regenerate) and the speech check, picture (`WORKERS`, default 2), mix, master, subtitles, readcheck, poster and style frame (38.5 s). On a fresh clone first run `sh tools/fetch.sh voice` and `sh tools/fetch.sh instruments` for `vsco2ce`, `vcsl` and `salamander`.
-- A single frame: `node core/render/still.mjs styles/double-exposure/demo <seconds>`.
+- `demo/fetch_assets.py` with `demo/sources/photos.jsonl` and `demo/sources/silhouettes.jsonl`: fetches the photographs (Wikimedia Commons, 2560 px wide) and silhouettes (PhyloPic) into `demo/assets/` when missing. `demo/make_fonts.py` subsets Noto Sans Devanagari 600 to the characters in `demo/film.py`.
+- `sh styles/double-exposure/demo/demo/film.py` from the library root: assets and fonts if missing, voice if missing (`VOICE=1` to regenerate) and the speech check, picture (`WORKERS`, default 2), mix, master, subtitles, readcheck, poster and style frame (38.5 s). On a fresh clone first run `sh tools/fetch.sh voice` and `sh tools/fetch.sh instruments` for `vsco2ce`, `vcsl` and `salamander`.
+- A single frame: `python demo/film.py demo/film.py --draft|--hd|--still styles/double-exposure/demo <seconds>`.
 - About 30–70 ms a frame at 1080p; 1,515 frames.
 - Checks at the last render: 50.5 s; about −14 LUFS, true peak −1.6 dBTP; no black frames; every voice line transcribes correctly; readcheck passes on the title and credit.

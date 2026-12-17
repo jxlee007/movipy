@@ -46,7 +46,7 @@ In a procedure that removes or changes things rather than adding them (opening, 
 ## 4. Type & subtitles
 
 - On the page only step numbers (a geometric sans, e.g. Inter 700, about 150 px at 1:1, top left of each step's area, printed on the paper and moving with it) and counts in parts boxes ("4×", Inter 600). Everything else is said by drawings and the voice.
-- **Subtitles** bottom left, left-aligned: Chinese (e.g. Noto Sans SC 500, 38 px) over English (Inter 500, 32 px, ink at about 78 %), one line each, an 8 px yellow bar on the left marking the line being spoken. No box, outline or shadow; a soft paper-coloured bed (same colour as the page) keeps them readable over line art. Keep subjects out of that corner.
+- **Subtitles** bottom left, left-aligned: Hindi (e.g. Noto Sans Devanagari 500, 38 px) over English (Inter 500, 32 px, ink at about 78 %), one line each, an 8 px yellow bar on the left marking the line being spoken. No box, outline or shadow; a soft paper-coloured bed (same colour as the page) keeps them readable over line art. Keep subjects out of that corner.
 - A title, if any, is printed on the page like a manual's cover or footer, never a title card over the picture.
 
 ## 5. Motion quality
@@ -114,20 +114,8 @@ Our demo opens on the parts explosion, uses the push through the ✓ cell as its
 
 ## 10. Engine
 
-- `demo/iso.js`: `makeView` (orthographic 45°, depth sort, `flush(g)`), `box` and `cyl` (both take `o.xf`, a rigid transform such as `rotAbout`, to tip a lid or swing a part), `prism`, `blob` (hull of spheres), `poly3`, `planeArrow` (an arrow lying in a world plane), `turnArrow` (an arc around an axis), `dashed`/`dashed3`, `cross`, `tick`, `roundRect`, `clickMark`, `rotAbout`; `setLW`, `setFillOverride` (line-art-first appearing), `setGhost`.
-- `demo/rig.js`: `person(v, pose)`, two-layer body (pelvis carries the weight; chest leans, bends, twists), head frame with `lookAt`, hair and bun in the head frame, two-bone `ik` with knee and elbow hints; `mixPose`, `walkFeet`. `demo/poses.js`: stand, hands on hips, scratch head, read, half-kneel, sit cross-legged, lean on a rail; `lp` places points in a figure's own frame. A pose's `hands` are wrist targets: the palm centre sits 4.3 cm further along `handDir` and the fingertips 8.2 cm (times the figure's scale), so aim the wrist about 4 cm short of what the palm should touch.
-- `demo/hand.js`: `hand(v, o)`, a hand in close-up (relaxed, flat, point, press, grip, pinch; placed by its wrist, its index fingertip `tipAt` or its palm centre `palmAt`), with the sleeve run out to the frame's edge or a magnifier's rim; `index.html?f=hands` shows every pose from the back and the palm side, and a few close-up shots.
-- `demo/crib.js`: the one bed model `crib(v, state, overrides)` with its state table `S`, end panels, rails, base, mattress, bolts, `flipL` (the end turned over).
-- `demo/page.js`: font names and the magnifier circle. `demo/film.js`: the long page, camera keys, the ten steps, footer, subtitles, motion blur, `window.EV` sound cues and `window.TEXTS` for the reading check.
-- Minimal example: a box with a new yellow lid and an arrow.
-  ```js
-  import { PAL, makeView, box, planeArrow } from './iso.js';
-  const v = makeView({ cx: 960, cy: 600, s: 3 });
-  box(v, [0, 0, 0], [60, 30, 40]);                              // white body
-  box(v, [0, 34, 0], [60, 36, 40], PAL.neu);                    // the new part, yellow, above where it lands
-  planeArrow(v, [30, 50, 20], [0, -1, 0], [1, 0, 0], 12, 10);   // down, lying in a vertical plane
-  v.flush(g);
-  ```
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `instruction-manual` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

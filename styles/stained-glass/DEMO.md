@@ -92,19 +92,19 @@ Original story, characters, window design and score. References (see STYLE.md he
 
 ```
 styles/stained-glass/demo/
-  glass.js    pieces, textures, lead, grisaille brushes, lozenges    comp.js   WebGL2 compositor (glass/stone/floor/shafts/bloom)
+  glass.js    pieces, textures, lead, grisaille brushes, lozenges    comp.js   Numba SIMD shaders / ModernGL compositor (glass/stone/floor/shafts/bloom)
   knight.js   glass knight rig + poses + faces                       dragon.js wyvern rig (spine bands, head, folded/open wings, ember)
   window.js   lancets, rose, borders, scenes, stone wall, carving    scene.js  camera, floor projection, shafts, dust -> compositor
   story.js    timeline: light, camera, lancet states, crack, re-lead, events, subtitles
-  subs.js     banderole subtitles     test.js  model sheet / test pages (?test=sheet|knight|dragon)   frames.js  style frames (?frame=...)
-  lines.json  narration   music/score.py  original score   mix.py  foley + mix   subs_export.py  -> .srt   build.sh  one-shot rebuild
+  subs.js     banderole subtitles     test.js  model sheet / test pages (?test=sheet|knight|dragon)   demo/film.py --still  style frames (?frame=...)
+  lines.json  narration   music/score.py  original score   demo/film.py  foley + mix   subs_export.py  -> .srt   demo/film.py  one-shot rebuild
 ```
 
-1. `node core/render/still.mjs styles/stained-glass/demo 36 --q nosub=1`: review stills. `?test=sheet` for the model sheet.
-2. `core/tts/tts.py lines.json voices` → `asr_check.py`.
-3. `node core/render/events.mjs` → `music/score.py` → `mix.py` → `subs_export.py`.
-4. `node core/render/video.mjs styles/stained-glass/demo --fps 24 --workers 3` (1356 frames, about 3–4 min with 3 workers; Canvas2D vector glass plus the WebGL compositor).
-5. `CRF=22 sh demo/tools/mux.sh out/video24.mp4 mix.wav stained-glass.mp4 24 4` (grain 4). Or simply `sh styles/stained-glass/demo/build.sh`.
+1. `python demo/film.py demo/film.py --draft|--hd|--still styles/stained-glass/demo 36 --q nosub=1`: review stills. `?test=sheet` for the model sheet.
+2. `opus.tts.engine (--tts kokoro) lines.json voices` → `asr_check.py`.
+3. `python demo/film.py demo/film.py --draft|--hd|--still` → `music/score.py` → `demo/film.py` → `subs_export.py`.
+4. `python demo/film.py demo/film.py --draft|--hd|--still styles/stained-glass/demo --fps 24 --workers 3` (1356 frames, about 3–4 min with 3 workers; opus.Canvas vector glass plus the Numba SIMD shaders / ModernGL compositor).
+5. `CRF=22 sh demo/tools/opus.film mux out/video24.mp4 mix.wav stained-glass.mp4 24 4` (grain 4). Or simply `sh styles/stained-glass/demo/demo/film.py`.
 
 Pitfalls tied to this demo's props:
 - A folded wing built from the open-wing rig looks like a pile of sticks: draw a dedicated folded silhouette (knuckle up, pleated blade sweeping back), far wing hidden.

@@ -39,7 +39,7 @@ Camera settings used: azimuth 45° by default, elevation **30°** (build), **33�
 - **Silence**: the night section drops to a low pad drone, waves and crickets; the music bus is digital zero for the last half-beat before the climax downbeat.
 - Growth scheduled on the 16th grid: tiles on halves → quarters → eighths.
 - The boat's answering bell sits in a rest of the melody, filling the gap when the beam finds it.
-- **Foley** (`mix.py`): as in STYLE.md §7, plus gulls by day (downward-gliding FM chirps), windmill creak, crickets from dusk; the dock plank knock and lighthouse-ring stone thunk, glass tink for the lamp room, whump + hum on ignition. Floors: second knock 0.21 s after the first.
+- **Foley** (`demo/film.py`): as in STYLE.md §7, plus gulls by day (downward-gliding FM chirps), windmill creak, crickets from dusk; the dock plank knock and lighthouse-ring stone thunk, glass tink for the lamp room, whump + hum on ignition. Floors: second knock 0.21 s after the first.
 - **Voice**: Kokoro `af_sky` (clear, gentle female), speed 0.86–0.92, 5 short lines. "Sea" is heard as "C" in a film about notes, so the narration says "ocean".
 - **Mix**: voice compressed, ~10 dB over the music; music ducked −8 dB under the voice; −14 LUFS; grain 0.
 
@@ -70,15 +70,15 @@ styles/lowpoly-island/demo/
   post.js    ortho post: GTAO → sky/haze + stars → tilt-shift → bloom → grade
   main.js    renderer, lights, cameras per shot, HUD (title, subtitles, end card), EV export
   music/score.py   event-driven score (+ check.py: librosa onset/pitch check vs events)
-  mix.py     foley + ambience + voice + ducking     subs.py  subtitle cues
-  build.sh   one-command rebuild
+  demo/film.py     foley + ambience + voice + ducking     subs.py  subtitle cues
+  demo/film.py   one-command rebuild
 ```
 
-1. `node core/render/still.mjs styles/lowpoly-island/demo --range 0.5:52.5:1` + `core/render/sheet.py` — overview sheets, iterate.
-2. `core/tts/tts.py lines.json voices` → `core/tts/asr_check.py` until all OK.
-3. `node core/render/events.mjs styles/lowpoly-island/demo` → `music/score.py` → `music/check.py` → `mix.py`.
-4. `node core/render/video.mjs styles/lowpoly-island/demo --fps 24 --workers 3` (1272 frames, 2× SSAA + GTAO).
-5. `sh core/render/mux.sh out/video24.mp4 mix.wav lowpoly-island.mp4 24 0`. Or just `sh demo/build.sh`.
+1. `python demo/film.py demo/film.py --draft|--hd|--still styles/lowpoly-island/demo --range 0.5:52.5:1` + `opus.checks.sheet` — overview sheets, iterate.
+2. `opus.tts.engine (--tts kokoro) lines.json voices` → `opus.tts.asr_check` until all OK.
+3. `python demo/film.py demo/film.py --draft|--hd|--still styles/lowpoly-island/demo` → `music/score.py` → `music/check.py` → `demo/film.py`.
+4. `python demo/film.py demo/film.py --draft|--hd|--still styles/lowpoly-island/demo --fps 24 --workers 3` (1272 frames, 2× SSAA + GTAO).
+5. `sh opus.film mux out/video24.mp4 mix.wav lowpoly-island.mp4 24 0`. Or just `sh demo/demo/film.py`.
 
 Pitfalls tied to this demo's props:
 

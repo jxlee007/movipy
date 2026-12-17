@@ -66,7 +66,7 @@ Demo motion numbers: exploded parts leave one every ~0.055 of the progress on ei
   - The catch resolves to G on the downbeat.
   - Rain uses harp and harpsichord arpeggios.
   - A short full cadence lands on the stamp, and the theme returns in augmentation for the end card.
-  - Rendered with `core/audio/sampler.py`: VCSL harpsichord and harp, VSCO 2 CE bassoon, strings and spiccato.
+  - Rendered with `opus.audio.sampler.py`: VCSL harpsichord and harp, VSCO 2 CE bassoon, strings and spiccato.
 - **Foley follows materials**:
   - Paper: roll unroll crackle and slap, T-square wood slide, technical pen scratch (2–6 kHz grain, length = stroke length), lettering (bursts of short strokes), compass squeak, hatching (13 strokes/s).
   - Brass and wood: part clicks (3.1 / 5.2 kHz resonances), escapement ticks, chain rattle, bellows breath, wind-down ticks that slow by ×1.35.
@@ -74,11 +74,11 @@ Demo motion numbers: exploded parts leave one every ~0.055 of the progress on ei
   - Water: soft damped pats per drop plus a light rain bed.
   - Rubber stamp thump, pen cap click at the very end.
 - **Voice**: dry-humoured British engineer reading his own design notes, Kokoro `bm_daniel`, `lang en-gb`, speed 0.9. Five or six short lines. Keep the climax voiceless.
-- **Mix**: music ducks to ~0.36 under voice and foley ducks by half. Whooshes low-passed at 2.5 kHz (unfiltered, they mask "bellows" in whisper). −14 LUFS. `mux.sh` grain 4 (the paper grain is in the image already).
+- **Mix**: music ducks to ~0.36 under voice and foley ducks by half. Whooshes low-passed at 2.5 kHz (unfiltered, they mask "bellows" in whisper). −14 LUFS. `opus.film mux` grain 4 (the paper grain is in the image already).
 
 ## Palette & props
 
-- **Sheet**: 3200 × 2200 units, folded in quarters. The blue is procedural in a WebGL fragment shader in *sheet coordinates*, so it stays crisp at any zoom. Low-frequency fbm between `#18336B` and `#2A58A6`, horizontal coating streaks, a slight left-to-right fade, fibre noise, sparse fibres, fold creases (bright edge, dark edge, worn whitening along the fold), irregular bleached edges and corners, small specks. Outside the sheet: dark drafting cloth `#0D1116` with a drop shadow.
+- **Sheet**: 3200 × 2200 units, folded in quarters. The blue is procedural in a Numba SIMD shaders / ModernGL fragment shader in *sheet coordinates*, so it stays crisp at any zoom. Low-frequency fbm between `#18336B` and `#2A58A6`, horizontal coating streaks, a slight left-to-right fade, fibre noise, sparse fibres, fold creases (bright edge, dark edge, worn whitening along the fold), irregular bleached edges and corners, small specks. Outside the sheet: dark drafting cloth `#0D1116` with a drop shadow.
 - **Lines**: pale blue-white `#E7F0F9`, slightly soft (mipmap bleed), with a faint ink breakup driven by paper grain.
   - Weights in sheet units: outline 3.2, detail 2.0, thin 1.25, hair 0.9.
   - **Screen width = sheet width × zoom^0.65.** Close-ups do not turn into sausages and wides do not vanish.
@@ -113,21 +113,21 @@ Demo motion numbers: exploded parts leave one every ~0.055 of the progress on ei
 
 ```
 styles/blueprint/demo/
-  paper.js    WebGL2 compositor: procedural cyanotype sheet, ink bleed, wet stains, shadows, stamp, roll
+  paper.js    Numba SIMD shaders / ModernGL compositor: procedural cyanotype sheet, ink bleed, wet stains, shadows, stamp, roll
   draw.js     drafting engine: camera, oblique projection, draw-on polylines, solids, hatching, dims, balloons, text
   machine.js  the Cloud Catcher: parts, gear meshing, explode offsets and paths, garden and flower
   sheet.js    border, header, title block, parts list, notes, revision cloud ↔ cloud, rain, hand shadow, stamp
   film.js     the whole timeline (108 BPM grid): cameras, acting, subtitles, sound events
   main.js     page entry (?frame=1|2|3 gate frames, ?nosub, ?poster)
-  mix.py      foley + voice + music ducking       music/score.py  original score (sampler)
-  tools/      subs.mjs (SUBS → subs.json), check_mix.py (whisper on the final mix)
+  demo/film.py      foley + voice + music ducking       music/score.py  original score (sampler)
+  tools/      subs.mjs (SUBS → subs.json), check_demo/film.py (whisper on the final mix)
 ```
 
-1. `node core/render/still.mjs styles/blueprint/demo --range 0:46:1.5` then `sheet.py` to review. Iterate per section.
-2. `.venv/bin/python core/tts/tts.py lines.json voices`, then `asr_check.py` (6/6 OK).
-3. `node core/render/events.mjs`, then `music/score.py`, then `mix.py`, then `tools/check_mix.py`.
-4. `node core/render/video.mjs styles/blueprint/demo --fps 24 --workers 3` (1120 frames, Canvas2D + WebGL, ~30 s).
-5. `sh core/render/mux.sh out/video24.mp4 mix.wav blueprint.mp4 24 4`. Or run everything with `sh styles/blueprint/demo/build.sh`.
+1. `python demo/film.py demo/film.py --draft|--hd|--still styles/blueprint/demo --range 0:46:1.5` then `sheet.py` to review. Iterate per section.
+2. `.venv/bin/python opus.tts.engine (--tts kokoro) lines.json voices`, then `asr_check.py` (6/6 OK).
+3. `python demo/film.py demo/film.py --draft|--hd|--still`, then `music/score.py`, then `demo/film.py`, then `tools/check_demo/film.py`.
+4. `python demo/film.py demo/film.py --draft|--hd|--still styles/blueprint/demo --fps 24 --workers 3` (1120 frames, opus.Canvas + Numba SIMD shaders / ModernGL, ~30 s).
+5. `sh opus.film mux out/video24.mp4 mix.wav blueprint.mp4 24 4`. Or run everything with `sh styles/blueprint/demo/demo/film.py`.
 
 ### Pitfalls
 

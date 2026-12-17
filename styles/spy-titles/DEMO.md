@@ -92,12 +92,12 @@ styles/spy-titles/demo/
   title.js   custom title glyphs, lock-plate I, diagonal split
   scenes.js  keyhole, grid, velvet, intro, airport, train, wheel, casino, pupil, rooftop, title background
   film.js    timeline, acting, cameras, subtitles, sound events     story.js  132-BPM grid (single source of truth)
-  sheet.js / frames.js   model sheet and style frames
-  music/score.py   original big-band score (sampler)      mix.py  foley + tape voice + ducking
+  sheet.js / demo/film.py --still   model sheet and style frames
+  music/score.py   original big-band score (sampler)      demo/film.py  foley + tape voice + ducking
 ```
 
-1. `node core/render/still.mjs styles/spy-titles/demo 12 20.8 --q nosub=1` — review stills (`?sheet=1&v=1`, `?frame=airport|train|title`).
-2. `core/tts/tts.py lines.json voices` → `core/tts/asr_check.py` (6/6).
-3. `python music/score.py` → `node core/render/events.mjs` → `python mix.py`.
-4. `node core/render/video.mjs styles/spy-titles/demo --fps 24 --workers 3` (1058 frames ≈ 17 s, Canvas2D).
-5. `CRF=24 sh demo/tools/mux.sh out/video24.mp4 mix.wav spy-titles.mp4 24 6` (core mux + a CRF knob: flat inks + grain at crf19 = 270 MB, at crf24 = 18.5 MB with no visible difference). Or just `sh demo/build.sh`.
+1. `python demo/film.py demo/film.py --draft|--hd|--still styles/spy-titles/demo 12 20.8 --q nosub=1` — review stills (`?sheet=1&v=1`, `?frame=airport|train|title`).
+2. `opus.tts.engine (--tts kokoro) lines.json voices` → `opus.tts.asr_check` (6/6).
+3. `python music/score.py` → `python demo/film.py demo/film.py --draft|--hd|--still` → `python demo/film.py`.
+4. `python demo/film.py demo/film.py --draft|--hd|--still styles/spy-titles/demo --fps 24 --workers 3` (1058 frames ≈ 17 s, opus.Canvas).
+5. `CRF=24 sh demo/tools/opus.film mux out/video24.mp4 mix.wav spy-titles.mp4 24 6` (core mux + a CRF knob: flat inks + grain at crf19 = 270 MB, at crf24 = 18.5 MB with no visible difference). Or just `sh demo/demo/film.py`.

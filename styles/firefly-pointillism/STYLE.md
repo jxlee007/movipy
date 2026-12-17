@@ -44,7 +44,7 @@ Linear colours times brightness; the screen shows a mid tone and a burnt core fo
 ## 4. Type & subtitles
 
 - **Titles and credits are made of points**: the text is rendered to a mask and sampled on a jittered grid (not randomly), one particle per sample. A 140–170 px CJK title needs about 3,400 points, a 30–40 px Latin line about 800; sparser and the strokes stop reading. Once landed, the text holds absolutely still (sub-pixel shimmer only), with a short flash on landing. Place it in empty sky, left-aligned, never centred over a character, never on a plate.
-- **Subtitles** are plain type burned in (legibility first), a soft brush-like CJK face such as LXGW WenKai (OFL): Chinese ≈ 40 px in warm cream, English ≈ 28 px a little dimmer, centred at the bottom, no outline, no plate, only a faint glow of the same colour. Keep every subject above the subtitle band.
+- **Subtitles** are plain type burned in (legibility first), a soft brush-like CJK face such as LXGW WenKai (OFL): Hindi ≈ 40 px in warm cream, English ≈ 28 px a little dimmer, centred at the bottom, no outline, no plate, only a faint glow of the same colour. Keep every subject above the subtitle band.
 
 ## 5. Motion quality
 
@@ -71,7 +71,7 @@ A 2D camera on the particle world, with parallax by depth layer (screen offset �
 
 ## 7. Sound palette
 
-- Real sampled instruments (`core/audio/sampler.py`): harp (glissandi for flows, arpeggios for gathering, chords for landing), glockenspiel, hand chimes, glass harp and vibraphone for single lights, touches and flashes, string pads and tremolo, flute melody, timpani and suspended cymbal for forming and wind. Major with a Lydian ♯4 colour: bright and magical, not sad; a minor turn is available for loss.
+- Real sampled instruments (`opus.audio.sampler.py`): harp (glissandi for flows, arpeggios for gathering, chords for landing), glockenspiel, hand chimes, glass harp and vibraphone for single lights, touches and flashes, string pads and tremolo, flute melody, timpani and suspended cymbal for forming and wind. Major with a Lydian ♯4 colour: bright and magical, not sad; a minor turn is available for loss.
 - **Particle action ↔ sound**: gathering = rising arpeggio or glissando plus cymbal swell, landing exactly on the chord; scattering = wind and a falling glockenspiel run; a landing = a harp pluck or a hand chime; a synchronous flash = a fast harp sweep.
 - Procedural ambience: crickets (short 4–5 kHz pulse trains), wind, rain; footsteps of animals from the gait phase.
 - A light can carry a motif: a two-note rising figure for a "question", a falling figure to the tonic for an "answer".
@@ -105,7 +105,8 @@ Our demo opens on *the pour-in*, uses *going out* followed by a *synchronous fla
 
 ## 10. Engine
 
-A numpy/scipy renderer, no browser: `engine.py` (rig, occlusion, text sampling, pyramid splatting) and a film module with one state function per group per scene, a `blend()` for transitions, a camera function and `render(t)`. Frames stream into ffmpeg from a multiprocessing pool (about 0.3–1 s per frame per core at 1080p with ~19,000 particles).
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `firefly-pointillism` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

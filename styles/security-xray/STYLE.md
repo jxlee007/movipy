@@ -15,7 +15,7 @@ Not Sci-fi Hologram HUD (no invented glowing chrome: the console is plain, funct
 
 ## 2. Materials & rendering
 
-- **Thickness pass** (three.js): every mesh double-sided, depth test off, additive blending into a float target. A fragment writes `±distance × density × class`, minus for front faces, plus for back faces, so each pixel holds the path length through organic (R), inorganic (G) and metal (B). Hollow objects are an outer solid plus the same shape shrunk with negative density, which gives walls their real thickness.
+- **Thickness pass** (opus.gl3d): every mesh double-sided, depth test off, additive blending into a float target. A fragment writes `±distance × density × class`, minus for front faces, plus for back faces, so each pixel holds the path length through organic (R), inorganic (G) and metal (B). Hollow objects are an outer solid plus the same shape shrunk with negative density, which gives walls their real thickness.
 - **Every solid must be closed.** An open tube or a missing cap leaves a hole that reads as a dark or bright fleck; cap tube ends, keep winding outward, never mirror with a negative scale (it flips the sign).
 - **Dual-energy colouriser** (one full-screen shader): high and low energy attenuation from the three channels; their ratio picks the hue (orange → green → blue), the total sets brightness. Brightness rises with thickness, peaks, then falls towards black, so thick steel is dark blue and a solid block is black. Gradient edge enhancement (the machines' EDGE function), a fine detector grain and scanlines.
 - **Two displays.** The screening image is opaque on a navy belt background (so black can read as black); the CT volume is additive glow on the dark reconstruction field. Both use the same material classes.
@@ -38,11 +38,11 @@ Not Sci-fi Hologram HUD (no invented glowing chrome: the console is plain, funct
 Two voices in type, never mixed:
 
 - **Machine voice**: a monospace (e.g. IBM Plex Mono, OFL), 15–22 px for chrome, 56–64 px for the clock and counter, about 32 px for the status word. **English only**, upper case for states and keys, as a real console would print it: legend (ORGANIC / MIXED / METAL / OPAQUE), status (SCANNING, REVIEW, CLEAR, BAG CHECK, UNCLEAR, STANDBY), view labels, the CT header.
-- **Operator voice** (labels, rules, verdicts): a CJK sans (e.g. Noto Sans SC, OFL, subset to the characters used) at **34–44 px** on screen, bold, with the English line under it in the monospace at 17–22 px. One line per language. A label that cannot hold 34 px Chinese is written in the machine voice instead (English only).
+- **Operator voice** (labels, rules, verdicts): a CJK sans (e.g. Noto Sans Devanagari, OFL, subset to the characters used) at **34–44 px** on screen, bold, with the English line under it in the monospace at 17–22 px. One line per language. A label that cannot hold 34 px Hindi is written in the machine voice instead (English only).
 - Labels attach to the object with a leader line or sit in a panel beside the image; verdicts are stamps (tick or cross, word, English line) that land after the hold.
 - Every image carries its stamp (bag number, time): it keeps the clock visible in tight shots.
 - Nothing the viewer must read under 18 px at 1080p; legends and chrome may go to 15 px. Sizes are on screen: when the outside camera pulls back (scale < 1), anything the viewer must read waits for the push in, or is set larger.
-- **Subtitles** (when there is a voice) are the operator's log: a dark plate fixed to the frame's bottom left (not to the console, so it never moves with the camera), a thin white bar on its left edge, Chinese 36 px over English 24 px in the monospace, one line each. Keep panels, verdict stamps and judged objects out of that corner: panels sit top right of the image, the CT verdict bottom right. Cues less than about 0.6 s apart share one plate (the text changes, the plate resizes), so it never blinks off and on between lines.
+- **Subtitles** (when there is a voice) are the operator's log: a dark plate fixed to the frame's bottom left (not to the console, so it never moves with the camera), a thin white bar on its left edge, Hindi 36 px over English 24 px in the monospace, one line each. Keep panels, verdict stamps and judged objects out of that corner: panels sit top right of the image, the CT verdict bottom right. Cues less than about 0.6 s apart share one plate (the text changes, the plate resizes), so it never blinks off and on between lines.
 - Holds: a judged frame shows object, rule, number and leaves 2.5 s before the verdict; verdicts stay ≥ 1.5 s; labels ≥ characters ÷ 4.5 + 1.5 s.
 
 ## 5. Motion quality
@@ -110,20 +110,12 @@ Our demo opens on the machine's self-test and *the scan curtain* from the wide b
 - **Facts.** Screening rules differ between domestic and international flights and between airlines; quote the exact rule for the route you show, keep FACTS.md with source URLs and wording.
 - **Render state.** Set a render target's viewport and scissor before binding it; a stale viewport squashes the image and makes frames depend on render order.
 - **Brands.** No manufacturer names, logos or real products in the console or on labels.
-- **Chrome in two languages.** Bilingual chrome (a Chinese legend at 20 px) drops under the readable size and clutters the console; keep chrome English and give Chinese only to the operator's labels, at full size.
+- **Chrome in two languages.** Bilingual chrome (a Hindi legend at 20 px) drops under the readable size and clutters the console; keep chrome English and give Hindi only to the operator's labels, at full size.
 
 ## 10. Engine
 
-- `demo/xr.js`: `X(geometry, class, density, parent, opts)` (weave, lump), `boxShell`, `cylShell`, `tube` (capped), `lathe`, `flat`, `instanced`, `spring`; `makeEngine(W, H)` returns `renderView(view, deviceRect, items)` (renders only the visible part of a view, viewport-safe) and `drawView(view, {split, strip, front, hot, side, mode, gain, dim, clipFrom})`, the dual-energy colouriser.
-- `demo/props.js`: the demo's bags and trays at real sizes (your film packs its own; suitcase, laptop, umbrella, sneakers, books, flask, tray of metal items, backpack with power bank, tote with bottle, lunch jar). `demo/crab.js`: the demo's live cargo, a procedural carapace, jointed legs with a pose function, hairy claws, twisted rope.
-- `demo/film.js`: console layout, booth and window, verdict panels, CT shot, time warp, `window.EV` cues; `VO` (voice clip starts) and `SUBS` (bilingual cues) in film time, `subtitles()` for the operator's log plate. `demo/audio.py`: voice, score, console tones and foley from `events.json`.
-- Minimal example of something new: a wrist watch, top view (`item`, `X`, `cylShell` from `xr.js`; `E`, `mainV`, `setTop` as set up in `film.js`).
-  ```js
-  const it = item('watch'); E.scene.add(it);
-  cylShell(0.02, 0.01, 0.0015, MET, 1.2, it);                 // steel case
-  X(new THREE.CylinderGeometry(0.004, 0.004, 0.004, 20), MET, 1.6, it);   // movement
-  setTop(mainV, 0, 0, 3); E.renderView(mainV, rect, [it]); E.drawView(mainV, {});
-  ```
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `security-xray` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

@@ -17,7 +17,7 @@ Not a data-storytelling chart on paper (there is no paper, no pencil: the sheet 
 
 ## 2. Materials & rendering
 
-- **Canvas 2D, one world → screen function.** The sheet is a grid in world units (column widths × row height); the camera is a centre and a zoom. Everything that belongs to the sheet (fills, values, merged cells, reference boxes, the selection) goes through that function; the shell is drawn in screen space on top.
+- **opus.Canvas, one world → screen function.** The sheet is a grid in world units (column widths × row height); the camera is a centre and a zoom. Everything that belongs to the sheet (fills, values, merged cells, reference boxes, the selection) goes through that function; the shell is drawn in screen space on top.
 - **Variable column widths** are part of the model: a hidden column has width 0 and every x position is a prefix sum of widths, so opening or closing columns reflows the whole sheet and the camera rides along.
 - **Grid lines**: white cells get light grey lines (≈ `#dad9d3`); painted cells get thin dark lines (≈ rgba(6,4,18,0.42)), as if "all borders" were applied.
 - **Cell values** at 11 px × zoom; below about 6.5 px they are not drawn, so the far view becomes pure colour instead of grey noise.
@@ -36,9 +36,9 @@ Not a data-storytelling chart on paper (there is no paper, no pencil: the sheet 
 
 ## 4. Type & subtitles
 
-- **One grotesque for the whole interface** (Inter, OFL) and a matching CJK sans (Noto Sans SC, OFL), self-hosted as subsets.
-- Roles: cell values 11 px × zoom (texture), merged-cell labels 14–26 px × zoom, results 26–32 px × zoom (they pop 30 % on Enter), formula bar 26 px fixed (the line of the film), shell 12–13 px fixed. On-screen Chinese ≥ 34 px at the zoom it is read at.
-- **Subtitles are a cell comment**: a pale yellow note with an ink border and a red corner triangle, docked at the lower left, one Chinese line over one English line, never wrapped. Frame the subject above it (the camera's centre sits about 48 px above the viewport's centre).
+- **One grotesque for the whole interface** (Inter, OFL) and a matching CJK sans (Noto Sans Devanagari, OFL), self-hosted as subsets.
+- Roles: cell values 11 px × zoom (texture), merged-cell labels 14–26 px × zoom, results 26–32 px × zoom (they pop 30 % on Enter), formula bar 26 px fixed (the line of the film), shell 12–13 px fixed. On-screen Hindi ≥ 34 px at the zoom it is read at.
+- **Subtitles are a cell comment**: a pale yellow note with an ink border and a red corner triangle, docked at the lower left, one Hindi line over one English line, never wrapped. Frame the subject above it (the camera's centre sits about 48 px above the viewport's centre).
 - Formulas use the real syntax of a spreadsheet (`=AVERAGE(range)`, `=COUNTIF(range, "L")`), names for ranges, and colour the referenced names.
 - Hold every subtitle ≥ max(1.8 s, speech + 0.6 s); a result that a sentence depends on stays in frame until the sentence has used it.
 
@@ -99,15 +99,8 @@ Our demo opens on a *pull out from a formula cell* into a *conditional format sw
 
 ## 10. Engine
 
-All in `demo/index.html` (Canvas 2D, no dependencies):
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `spreadsheet` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
 
-- `layout(t)` builds column widths (hidden columns ease from 0) and prefix sums; `colX(i)`, `colXf(c)` map columns to world x.
-- `camera(t)` interpolates keys `{t, at: [col, row], z, e}` (log zoom, easing), keyed in column units so it follows a column reflow; `setup(t)` adds the scroll clamp. `XC(i)`, `YR(j)` are the world → screen functions.
-- `drawSheet` paints visible cells (data, conditional fills, background scale, flashes) and batches grid lines into two paths; `drawMerged` draws merged ranges via `mrect(key)`; `drawFlying` / `drawPivot` move and place data cells; `drawSelection`, `refBox` draw the hero and reference boxes; `drawHeaders`, `drawChrome` the shell; `drawSubs` the comment note.
-- `typedParts(key, t, a, b)` types a coloured formula; `addKeys` writes a key event per character into `window.EV` for the mix.
-- `demo/mix.py` reads `events.json` and places one sound per event; `demo/timeline.py` turns phrase durations into line starts, subtitle cues and the `.srt`.
-
-Minimal example not in the demo: a monthly sales table; type `=MAX(B2:B13)` into a cell, Enter, then a banded colour scale from that cell outward (the demo's `bloomAt`) and pull out to a 12 × 31 calendar of daily sales.
 
 ## 11. Variation space
 

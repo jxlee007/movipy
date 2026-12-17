@@ -75,12 +75,12 @@ The demo's end card is written under the title in the same hand (`demo/film.js`,
 
 ## Build notes
 
-1. Write the script as short lines (`demo/lines.json`), synthesize with `core/tts/tts.py` (voice `bm_george`, `lang: en-gb`), check with `demo/tools/asr_check.py` (`WM=medium.en`) → `voices/words.json` word times.
+1. Write the script as short lines (`demo/lines.json`), synthesize with `opus.tts.engine (--tts kokoro)` (voice `bm_george`, `lang: en-gb`), check with `demo/tools/asr_check.py` (`WM=medium.en`) → `voices/words.json` word times.
 2. Lay out the board (regions for each idea), then write `demo/film.js`: VO start times, drawings hung on spoken words with `at(id, word)`, pens, camera keys.
-3. `node core/render/events.mjs demo` → `events.json` (every stroke, wipe, magnet, cue anchors).
-4. `music.py` (reads the same events) → `mix.py` (foley generated from events + VO + ducked score).
-5. `node core/render/video.mjs demo --fps 24` → `core/render/mux.sh … 24 2`. Whole film renders in ~30 s.
-6. `demo/build.sh` does steps 3–5 plus subtitles, poster and stills; `--vo` also redoes step 1.
+3. `python demo/film.py demo/film.py --draft|--hd|--still demo` → `events.json` (every stroke, wipe, magnet, cue anchors).
+4. `music.py` (reads the same events) → `demo/film.py` (foley generated from events + VO + ducked score).
+5. `python demo/film.py demo/film.py --draft|--hd|--still demo --fps 24` → `opus.film mux … 24 2`. Whole film renders in ~30 s.
+6. `demo/demo/film.py` does steps 3–5 plus subtitles, poster and stills; `--vo` also redoes step 1.
 
 ### Pitfalls
 
@@ -122,6 +122,6 @@ tl.draw(O, W.text('ready', cx + 190, cy + 150, { h: 60 }), 1.7, { by: 2.4 });
 tl.end();
 const board = new W.Board(tl), cam = new W.Camera([[0, 960, 540, 1]]);
 board.objs.push({ draw: (ctx, t, c) => W.drawMarker(ctx, O, W.penPose(O, t, cam), c, t) });
-window.render = t => board.render(ctx, t, cam);           // ctx = your 1920×1080 canvas 2D context
+Film.render_frame / Film.cue = t => board.render(ctx, t, cam);           // ctx = your 1920×1080 canvas 2D context
 ```
 Single-colour variant: draw everything with the black pen and give only the element that matters `{ color: '#D97757' }`.

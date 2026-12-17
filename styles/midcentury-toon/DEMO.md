@@ -76,7 +76,7 @@ Timeline (built from content): hook 4 bars, each step ≥ 3 bars (from its voice
 - **Ornaments:** 4-point atomic sparkles, 8–18-point starbursts, sunburst rays (30 wedges, 55 % alpha), boomerang and kidney shapes, polka dots.
 - **Type:** Oleo Script Bold for the kicker ("Meet Pip."); Alfa Slab One for titles, numerals and step headers (ink with a cream or colour plate offset 4–7 px); Jost 500/600 for body, details, labels and captions (letter-spaced caps for small labels).
 - **Grain:** light (mux grain 4) plus the paper overlay; the look is print, not film.
-- **Model sheet:** `?test=sheet` (`build.sh` leaves it in `demo/out/still/`): June's turnaround, five expressions, key poses and hands, and the product in its off / on / plan-view / dock states.
+- **Model sheet:** `?test=sheet` (`demo/film.py` leaves it in `demo/out/still/`): June's turnaround, five expressions, key poses and hands, and the product in its off / on / plan-view / dock states.
 
 Demo numbers behind the STYLE.md rules: register offset `(6, 4)` px re-rolled at 12 fps ±1.6 px; walls in plans 6–7 px broken; hands one 6 px outline and 2.4 px finger separations; drop shadow offset (12, 12); sunburst 30 wedges at 55 % alpha; mux grain 4; walls `tint(col, .45)`, floors `shade(col, .16)`; pop-ins 0.24–0.3 s with overshoot 1.9; hand anticipation 20–60 px, recoil 6–10 px; kneel drops the hips 150 units (`kneel: true`, `kneelPose()`); caption card Jost 500 42 px, 60 px above the bottom, fade 0.16 s with a 10 px rise, colour cel offset 5 px, coral 8-point stars; step title Alfa Slab 64 px; detail tags Jost 36 px.
 
@@ -89,12 +89,12 @@ After the lockup, inside the iris circle: film title, style name, `Lemo-Opuscar`
 ## Build notes
 
 1. `demo/content.json` holds every word, number, colour, the voice and the payoff plan. `python3 demo/tools/lines.py` turns it into `lines.json`.
-2. Kokoro (`core/tts/tts.py`) → `voices/` + `dur.json`; `asr_check.py` until every line is OK (step numbers are compared as digits).
+2. Kokoro (`opus.tts.engine (--tts kokoro)`) → `voices/` + `dur.json`; `asr_check.py` until every line is OK (step numbers are compared as digits).
 3. The timeline is built from content (see Shots): hook 4 bars, each step ≥ 3 bars (from its voice length), the last step 2 bars, then payoff 3, tip 2, lockup 3 and end 2 bars at 132 BPM. Three steps = 22 bars = 40.0 s.
 4. The score (`music/score.py`, forked to a sub-agent with the cue map) → `score.wav`, stems and `hits.json`.
-5. `core/render/events.mjs` exports the same event times the pictures use. `tools/cuecheck.py` checks every hit against the half-beat grid and the score (0 off in the demo). `mix.py` builds foley, voice, ducking and the three silences.
-6. `tools/cues.mjs` → `.srt`; render with `core/render/video.mjs` (960 frames ≈ 30 s with 2 workers, through `core/render/slot.mjs`); `mux.sh … 24 4`.
-7. `sh demo/build.sh` does all of it; `sh demo/build.sh stills` renders the content-swap test.
+5. `python demo/film.py --draft|--hd|--still` exports the same event times the pictures use. `tools/cuecheck.py` checks every hit against the half-beat grid and the score (0 off in the demo). `demo/film.py` builds foley, voice, ducking and the three silences.
+6. `tools/cues.mjs` → `.srt`; render with `python demo/film.py --draft|--hd|--still` (960 frames ≈ 30 s with 2 workers, through `core/render/slot.mjs`); `opus.film mux … 24 4`.
+7. `sh demo/demo/film.py` does all of it; `sh demo/demo/film.py stills` renders the content-swap test.
 
 Pitfalls tied to this demo's props (the general rules are in STYLE.md):
 
@@ -134,7 +134,7 @@ Everything readable and every colour comes from `demo/content.json`. The page re
 | `voice` | object | Kokoro `id`, `speed` | — |
 | `film` | object | `name, style, credits` | End card |
 
-**Steps to swap (technical check):** edit `content.json` → `sh demo/build.sh` (it rebuilds lines, voice + whisper check, events, mix, captions, video). The score is written for 22 bars; if your step count changes the length, rerun the music sub-agent with the new section table, or keep 3 steps.
+**Steps to swap (technical check):** edit `content.json` → `sh demo/demo/film.py` (it rebuilds lines, voice + whisper check, events, mix, captions, video). The score is written for 22 bars; if your step count changes the length, rerun the music sub-agent with the new section table, or keep 3 steps.
 
 **Minimal example** (only what changes):
 ```json
@@ -150,11 +150,11 @@ Everything readable and every colour comes from `demo/content.json`. The page re
 ```
 `demo/content_alt.json` is the full version of that example (a 4-step robot mower on a garden plan); its stills are in `demo/stills/alt_*.jpg`.
 
-Swapping this file and running `build.sh` checks that the engine re-flows; it is not how a user's film is made.
+Swapping this file and running `demo/film.py` checks that the engine re-flows; it is not how a user's film is made.
 
 ## Engine reference
 
-`demo/engine/toon.js` (the style), `demo/engine/chars.js` (the presenter, hands and product), `demo/engine/icons.js` (18 icons). All functions draw in the current canvas transform.
+`opus/toon.js` (the style), `opus/chars.js` (the presenter, hands and product), `opus/icons.js` (18 icons). All functions draw in the current canvas transform.
 
 | Function | What it draws | Key params |
 |---|---|---|

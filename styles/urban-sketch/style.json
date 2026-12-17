@@ -2,18 +2,18 @@
  "slug": "urban-sketch",
  "num": "12",
  "en": "Urban Sketch · Pen & Wash",
- "cn": "钢笔淡彩",
  "category_en": "Painting & Illustration",
- "category_cn": "绘画插画",
  "film": "Where the Wind Went",
- "film_cn": "风去了哪里",
  "line": "A park that is only a pen sketch; wherever the wind carries her straw hat, colour follows.",
- "line_cn": "公园只是一张钢笔速写，风把草帽吹到哪里，哪里才有颜色。",
  "uses": [
   "City & travel",
   "Architecture",
   "Lifestyle brands"
  ],
  "frame_sec": 16.2,
- "dur": 33.4
+ "dur": 33.4,
+ "hi": "अर्बन स्केच · पेन और वॉश",
+ "category_hi": "चित्रकला और इलस्ट्रेशन",
+ "film_hi": "हवा जिधर चली",
+ "line_hi": "स्याही की त्वरित रेखाओं पर हल्के जलरंग के धब्बे और यात्रा डायरी का अहसास।"
 }

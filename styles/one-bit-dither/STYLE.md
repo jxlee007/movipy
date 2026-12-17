@@ -84,7 +84,7 @@ Our demo opens on a low glide over frost, uses *print it line by line* and *fall
 
 - **Swimming pattern** when the threshold is screen-locked: anchor it to objects and choose octaves per axis.
 - **Octave rings on large grazing planes** (fields, floors, roofs seen far off): the octave switch draws concentric bands. Put those planes on a screen-locked threshold layer; they carry no texture, so nothing swims.
-- **Stencil bridges on CJK**: cutting bridges through hanzi changes the character (图 reads as 圖). Stencil Latin only, or not at all.
+- **Stencil bridges on CJK**: cutting bridges through hanzi changes the character (उदाहरण reads as उदाहरण). Stencil Latin only, or not at all.
 - **Moiré on thin repeating structure**: thicken, reduce the count, or keep it in silhouette; check adjacent frames, not single stills.
 - **Grey text**: thin strokes average to paper when minified and vanish; draw text bold or stroked, bias the threshold towards ink, check at 1080p.
 - **Emissive or specular lift on ink**: any emissive term or specular highlight on printed paper turns black letters into grey dots; use diffuse-only paper materials with no emission.
@@ -96,14 +96,8 @@ Our demo opens on a low glide over frost, uses *print it line by line* and *fall
 
 ## 10. Engine
 
-- `pipe.js` — `Pipe(renderer, w, h).render(scene, camera, target, opts)`: shading, anchored G-buffer, 1-bit pass. `opts`: `exp, lo, hi, gam, cell` (coarse resolve), `edge, edgeK, lineLum, farEdge`, `focus, ap, maxCoc` (depth of field), `screenT`. `Present.draw(a, b, mix, invert, mode, block)`: mode 0 ordered dissolve, 1 block dissolve, 2 fax-scan wipe; inversion. Layers: `L_EDGE` gets outlines, `L_FLAT` does not, `L_SCREEN` gets outlines and a screen-locked threshold (large plain planes).
-- `kit.js` — `printMat(tex, {bias, text})` printed paper; `halftoneMat(tex, cells)` newspaper screen; `paperCanvas(w, h, draw)` text canvases that also return each line's rectangle for reading checks; `atkinson()` error diffusion; `screenBox()` projects a text rectangle to screen pixels.
-- `prints.js` — renders a set from a fixed camera at load, reads back the tone, and turns it into prints at a chosen dot pitch (stretched or true).
-- `tools/render.mjs` — lossless render: PNG screenshots → FFV1 segments → one master; `build.sh` makes the single H.264 encode.
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `one-bit-dither` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
 
-All of these are in [`demo/`](demo/).
-
-Minimal example (not in the demo): a lighthouse on a cliff at night, the beam a cone of `L_FLAT` glow, rocks with `MeshStandardMaterial`, a moving key light; `pipe.render(scene, cam, rt, {lo: 0.06, hi: 0.8})` then `present.draw(rt)` — the rocks keep their dots while the beam sweeps.
 
 ## 11. Variation space
 

@@ -16,7 +16,7 @@ Not Whiteboard Explainer (no hand drawing the frame, no marker texture), not Pic
 ## 2. Materials & rendering
 
 - **Paper**: one flat warm off-white with a very fine matte grain (± 3 levels of value), drawn once and reused. No vignette, no fibres, no shadows.
-- **Figures**: Canvas 2D strokes with round caps and joins. A skeleton (hip, curved spine, two-bone arms, IK legs, a head that rotates about the neck) drives quadratic curves: each limb runs from its root to its tip with the joint as control point (`k ≈ .8`: the curve bends towards the joint without passing through it). The head is a filled paper disc with an ink ring; an accented figure has a solid accent head.
+- **Figures**: opus.Canvas strokes with round caps and joins. A skeleton (hip, curved spine, two-bone arms, IK legs, a head that rotates about the neck) drives quadratic curves: each limb runs from its root to its tip with the joint as control point (`k ≈ .8`: the curve bends towards the joint without passing through it). The head is a filled paper disc with an ink ring; an accented figure has a solid accent head.
 - **Line weight**: one weight per figure (≈ 8 px for a figure 380 px tall). In a still scene, scale it with √(height/380), clamped 0.6–1.05; when the camera changes scale across orders of magnitude (fractal pull-backs, a whole globe), scale it in proportion to the figure so it reads the same on screen.
 - **Joined hands**: both hands travel to a clasp point (between the two shoulders, 0.17 × height towards the feet when hanging, above the shoulders when lifted). Once clasped, the two control points are rotated onto one line through the clasp (tangent continuity), so the two arms draw as one hose. Each half keeps its owner's colour.
 - **The accent run**: a stroke in the accent colour drawn along the joined arms' path up to a length that grows with time (round front, like liquid in a tube). Nodes on the ground line fill as it passes.
@@ -34,11 +34,11 @@ Example (our demo): paper #F3F0EA, ink #24242C, mute #9C978C, tint #E2DDD2, acce
 
 ## 4. Type & subtitles
 
-- **One geometric sans** for everything Latin (e.g. Jost, OFL): titles 600 at 84–92 px with tight tracking (−2), big numbers 600 at 44–150 px, small caps labels 500 at 20–22 px with +3 tracking. A CJK sans (e.g. Noto Sans SC, OFL, subset to the characters used) for Chinese, ≥ 34 px on screen.
+- **One geometric sans** for everything Latin (e.g. Jost, OFL): titles 600 at 84–92 px with tight tracking (−2), big numbers 600 at 44–150 px, small caps labels 500 at 20–22 px with +3 tracking. A CJK sans (e.g. Noto Sans Devanagari, OFL, subset to the characters used) for Hindi, ≥ 34 px on screen.
 - **Left-aligned**, flush to a 124 px margin; no header bars, no centred stacks. The one exception is type inside a closed shape (a ring, a globe), which centres in it.
 - **Hierarchy**: one big statement or number, one line saying what it means, one small source line. A question can sit left and its answer right on the same baseline.
 - **Arrival**: type slides up 12–22 px while fading in over ~0.4 s, staggered by line; it leaves by fading. Big numbers slide further.
-- **Subtitles** belong to the page: bottom-left, a 4 px accent bar at the margin, one Chinese line (36 px, ink) over one English line (25 px, mute), no box. Keep every subject above y ≈ 920 so subtitles never cover it. Hold ≥ max(1.8 s, speech + 0.6 s); a verdict or comparison frame stays fully visible ≥ 2.5 s.
+- **Subtitles** belong to the page: bottom-left, a 4 px accent bar at the margin, one Hindi line (36 px, ink) over one English line (25 px, mute), no box. Keep every subject above y ≈ 920 so subtitles never cover it. Hold ≥ max(1.8 s, speech + 0.6 s); a verdict or comparison frame stays fully visible ≥ 2.5 s.
 
 ## 5. Motion quality
 
@@ -97,9 +97,8 @@ Our demo opens on *the chain* between two ends of a line, uses *rings* under a f
 
 ## 10. Engine
 
-- `demo/index.html`: paper, the skeleton (`joints`), the figure drawer (`figure`, `FIGS` A/B/C weights), springs (`simulate`, `rowTarget`), the ground line with a pulse (`wire`), the hook chain (`S1`, `s1Target`, `linkGeo`), and three style frames (`?scene=f1|f2|f3`).
-- `demo/full.js`: the general engine: rotatable people (`wJ`), general handshakes with reach, clasp, lift, release and accent runs (`linkGeoW`, `drawGroup`), envelopes carried along joined arms, the world camera with log zoom and anchored dives, rings and the globe, HUD type (`hud`), subtitles (`drawSubs`), sound events.
-- Minimal example of something not in the demo: put 12 people on a circle (`rot = θ`, feet on radius R), add links i → i+1 with `sag: T => .17`, and stagger their clasp times around the circle; call `drawGroup` each frame. That is a round dance; give one link a `rel` time and it breaks.
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `stick-explainer` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

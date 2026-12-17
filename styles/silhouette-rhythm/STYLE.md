@@ -36,7 +36,7 @@ Example (our demo): figure #090307, sun #FFF6DC, gold #FFB347, coral #FC4D2B, ma
 
 ## 4. Type & subtitles
 
-- **Roles**: a heavy condensed sans for the title (120–150 px, e.g. Anton), a condensed sans for small lines (30–40 px, e.g. Barlow Condensed), a bold CJK sans for Chinese (≥ 34 px, e.g. Noto Sans SC). OFL, self-hosted, subset to the characters used.
+- **Roles**: a heavy condensed sans for the title (120–150 px, e.g. Anton), a condensed sans for small lines (30–40 px, e.g. Barlow Condensed), a bold CJK sans for Hindi (≥ 34 px, e.g. Noto Sans Devanagari). OFL, self-hosted, subset to the characters used.
 - Cream on the dark lower water, left-aligned in the lower third, never inside the sun, never centred, no shadow or stroke.
 - **Type lands on the beat**: one word per beat, each landing with a small ripple on the water under it. One word may land late or early on purpose.
 - Subtitles, when the film speaks: one line per language on the water at the bottom left, the same cream, clear of the figures; hold ≥ max(1.8 s, speech + 0.6 s).
@@ -97,20 +97,8 @@ Our demo opens on *the beat in unison* in telephoto against the sun, uses *the b
 
 ## 10. Engine
 
-- `demo/sky.js` — `SKY.make(canvas)` returns `draw(P, [silhouettes, reflections, waterLight])`: the sky, sun, water, rays, rim and halo shader. Parameters: `hor`, `fpx`, `yaw`, `cx`, `ch` (camera), `sun`, `sunR`, `ph` (colour phase 0 → 1), `vs` (gradient compression for long lenses), `pulse` (beat glow), `flash`, `rays`, `T` (noise time; hold it to freeze).
-- `demo/shapes.js` — parametric silhouettes in local metres (the demo's cast; your film builds its own): `flamingo(ctx, P, seed)` (standing and walking: body spline, Bézier neck tube, head with bent bill, two-bone legs; `juv` for a young bird), `flyer(ctx, P, seed)` (flight, run and take-off: wing elevation `phi`, `sweep`, neck angle, trailing legs or planted `feet` with IK), `fluffEdge`, plus `palm`, `reeds`, `gull`, `boat`.
-- `demo/film.js` — the camera (`project`, `place`, `both`: a shape into the silhouette layer and, mirrored and clipped at the waterline, into the reflection layer); beat-snapped poses (`poseAt`, `yawAt`); planted walking (`gait`, `stepEvents`); running and take-off (`makeRunner`, `runnerState`, `drawRunner`); `flapPhi` (top of the stroke on the beat); water light (`ring`, `ripple`, `runwayRing`, `droplets`, `fallDrops`, `crown`); `motionBlur`; the end card.
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `silhouette-rhythm` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
 
-A minimal frame that is not in the demo, a palm and three gulls in front of a low sun (inside `film.js`, where these helpers live):
-
-```js
-clear();
-const cam = { f: 3.2, hor: .62, ch: .8, cx: 0, cz: 0, yaw: 0 };
-both(cam, -2, 0, 30, 1, 1, ctx => SHAPES.palm(ctx, 4, 0, 6));
-for (let i = 0; i < 3; i++) { const p = project(cam, 1 + i * 1.2, 6 + i * .4, 40);
-  fctx.setTransform(-12, 0, 0, -12, p[0], p[1]); SHAPES.gull(fctx, i * 2); }
-draw({ T: 0, hor: cam.hor * H, fpx: cam.f * H, yaw: 0, cx: 0, ch: cam.ch, sun: [.04, .01], sunR: .05, ph: .3, pulse: 0, flash: 0, rays: 1, vs: 1.6 }, [LF, LR, LX]);
-```
 
 ## 11. Variation space
 

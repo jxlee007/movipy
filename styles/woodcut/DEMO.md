@@ -47,7 +47,7 @@ Demo action timings: hammer lean-back 4 frames → strike 2 frames → settle + 
 
 ## Score structure
 
-- **Grid first**: 60 BPM, switching to 90 BPM through a 3:2 metric modulation (60's triplet eighth = 90's eighth) for the forge. `timeline.json` is the single source of truth. `tools/cuecheck.py` checks score cues against picture events and both silences (demo: 25 cues, max offset 0 ms).
+- **Grid first**: 60 BPM, switching to 90 BPM through a 3:2 metric modulation (60's triplet eighth = 90's eighth) for the forge. `demo/film.pyon` is the single source of truth. `tools/cuecheck.py` checks score cues against picture events and both silences (demo: 25 cues, max offset 0 ms).
 - **Score**: low strings only (contrabass, cellos, spiccato, pizz; violas only after the bell) + wood and skin (log drum, woodblock, frame drum) + gran cassa / timpani + one tam-tam + a **synthesised anvil** (modal numpy: 3–5 inharmonic partials + hammer transient). **No bell timbre anywhere before the bell rings**: the village "has no voice", so the first bell is the climax. D minor, turning to D major in the bell's decay.
 - **Foley of this film**, all synthesised: knife into wood, chips, brayer tack, paper air, baren rasp, the wet peel; brass by size (pot = low, wide; keys and ring = high, pure); clay scrape and smash; bellows leather + air; molten bubbles, pour roar, hiss into the mould; the bell as a modal model (hum 0.5, prime 1, tierce 1.2, quint 1.5, nominal 2, 2.5, 3, 4 with their own decays and beating) + two valley echoes.
 - **Two real silences**: 29.7–32.3 s (−40 dB distant wind only; the first sound after it is the compass lid's *click*) and 44.3–47.3 s (**digital silence**, measured −91 dB; the first sound after it is the bell, the loudest moment of the film).
@@ -70,17 +70,17 @@ Title carved *mirrored* into the block (IM Fell English SC), readable only once 
 ```
 styles/woodcut/demo/
   engine/        index.js (shape, cutAlong, flecks, rays, plate…), knife.js (strokes), hatch.js (regions, streamline hatching),
-                 print.js (WebGL2 print/block compositor), filter.js (image → woodcut)
+                 print.js (Numba SIMD shaders / ModernGL print/block compositor), filter.js (image → woodcut)
   stage.js       print frame, camera, caption          world.js   the valley (mountains, village, tower, snow)
   chars.js rig.js views.js   founder & apprentice (parts rig, poses, expressions)   hands.js   height-field sculpts → filter
   interior.js fx.js          workshop, crucible, pour, sparks, mould; bell, bellows, gifts, villagers, sound rings
   trans.js       paper curl / peel        shots.js shots2.js   the 17 shots        film.js main.js   assembly, captions, events
-  timeline.json  tempo grid + every cue   music/score.py   original score   mix.py   foley + ambience + voice + ducking + bell
-  tools/         cuecheck.py subs.py final_asr.py mux.sh      test.js   ?test=char|hands|pour|village|sheetA|sheetB|filter|spark
+  demo/film.pyon  tempo grid + every cue   music/score.py   original score   demo/film.py   foley + ambience + voice + ducking + bell
+  tools/         cuecheck.py subs.py final_asr.py opus.film mux      test.js   ?test=char|hands|pour|village|sheetA|sheetB|filter|spark
 ```
-1. Write `timeline.json` (grid + cue keys) and the cue table first; hand them to a music sub-agent; draw in parallel.
+1. Write `demo/film.pyon` (grid + cue keys) and the cue table first; hand them to a music sub-agent; draw in parallel.
 2. Build the engine and one style frame before any story. Get the carve + print look right on a still.
-3. `sh demo/build.sh` rebuilds everything: TTS → whisper → score → events → cue check → mix → srt → render (4 workers ≈ 45 s for 1404 frames) → mux (−14 LUFS, grain 6, CRF 28) → whisper on the film → styleframe / poster / engine example.
+3. `sh demo/demo/film.py` rebuilds everything: TTS → whisper → score → events → cue check → mix → srt → render (4 workers ≈ 45 s for 1404 frames) → mux (−14 LUFS, grain 6, CRF 28) → whisper on the film → styleframe / poster / engine example.
 4. Review twice with 1–2 fps contact sheets from the film itself, plus full-size frames of every key action (peel, smash, crack, rays, bell pull-back, end card).
 
 Pitfalls tied to this demo's props:
@@ -97,7 +97,7 @@ Pitfalls tied to this demo's props:
 ## Engine reference
 
 
-`demo/engine/index.js` is self-contained (it only imports `/core/lib.js`). It draws **any path or shape** as a carved relief and prints it. You always work on two canvases: a **mask** (fill black = uncut block; draw white = cut away) and an optional **colour plate** (alpha = plate density), then call the printer.
+`opus/index.js` is self-contained (it only imports `/opus.math`). It draws **any path or shape** as a carved relief and prints it. You always work on two canvases: a **mask** (fill black = uncut block; draw white = cut away) and an optional **colour plate** (alpha = plate density), then call the printer.
 
 | Function | What it does | Key options |
 |---|---|---|
@@ -110,7 +110,7 @@ Pitfalls tied to this demo's props:
 | `drawStrokes(g, strokes, {t, color})` | Draws strokes onto the mask at time `t` (a reveal-timed stroke is carved progressively, knife tip and all). `color:'#000'` re-inks. | |
 | `plate(c, polys, a)` | Paints the **one colour** plate. It shows only where the mask is cut white. | |
 | `woodcutFilter(img, o)` | **Image / video frame → woodcut.** Luminance sets cut width, the structure tensor sets cut direction; returns strokes with reveal times. | `rect:[x,y,w,h]`, `sp`, `black/white/gamma` levels, `res`, `region`, `reveal:{t0,t1,mode:'light'|'radial'|'down'|fn,speed}` |
-| `makePrinter(W,H).render(mask, plate, o)` | WebGL2 compositor → canvas. | `mode:'print'|'block'`, `seed` (paper), `inkSeed` (per impression), `plate:'#hex'` (the one colour), `ink`, `paper`, `reg:[dx,dy]` misregistration, `edge` burr, `sheen`, `wetX` |
+| `makePrinter(W,H).render(mask, plate, o)` | Numba SIMD shaders / ModernGL compositor → canvas. | `mode:'print'|'block'`, `seed` (paper), `inkSeed` (per impression), `plate:'#hex'` (the one colour), `ink`, `paper`, `reg:[dx,dy]` misregistration, `edge` burr, `sheen`, `wetX` |
 | `light(x,y,z)`, `Region(polys | drawFn, {res,bbox})`, `mkStroke`, `spline`, `offsetPoly`, `ellipse`, `rect` | helpers | |
 
 Demo-level, reusable: `demo/trans.js` `curl(g, front, back, xf, r)` + `peelState(u)` (the paper peel); `demo/hands.js` `Sculpt` (capsule / blob / plank / creases → `shade(light)`) for close-ups.

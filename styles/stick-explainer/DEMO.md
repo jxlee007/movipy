@@ -30,7 +30,7 @@ The signature move escalates each time: one handshake → a chain → four chain
 | → | 37.15–37.75 | The rings sweep outward; your red head glides to the centre and fills the frame | dive through the head (anchor-preserving zoom ×5000) | through a shape |
 | S4 | 37.75–44.3 | The red shrinks to the head of "you" in the 1967 row; three chains build: ≈6, 4.74, 3.57 steps; each value lands as its chain completes; all three held ≥ 2.5 s | pull out from the head, slow push 1 → 1.025 | the bar chart of people |
 | → | 44.3–45.65 | Two rows fade; the 2016 row's base line bends into an arc and its people turn radial | match transform + push in | — |
-| S5 | 45.65–52 | 17 people grow down each side of the globe and clasp; the circle closes at the bottom (47.02); the globe fills; the accent runs both ways from you; everyone lifts; "Closer than / you think." and 比你想的更近 in the globe; end card from 48.65 | pull back to the whole globe (1.35× → 0.48×), then a slow push to the end | the whole shape |
+| S5 | 45.65–52 | 17 people grow down each side of the globe and clasp; the circle closes at the bottom (47.02); the globe fills; the accent runs both ways from you; everyone lifts; "Closer than / you think." and उदाहरण in the globe; end card from 48.65 | pull back to the whole globe (1.35× → 0.48×), then a slow push to the end | the whole shape |
 
 Three style frames from the same engine (`?scene=f1|f2|f3`) show other uses: a title over a ripple row ([frame_1](demo/stills/frame_1.jpg)), a phantom traffic jam in three time slices ([frame_2](demo/stills/frame_2.jpg)), a bank run as a grid of people with a threshold bar ([frame_3](demo/stills/frame_3.jpg)).
 
@@ -38,7 +38,7 @@ Three style frames from the same engine (`?scene=f1|f2|f3`) show other uses: a t
 
 D major, 120 bpm, 2 s bars, on the film clock; the voice owns the mids.
 
-- **S1**: pizzicato bass and a soft marimba broken chord (D – Bm – G – A); a kalimba note per handshake, climbing D E F♯ A B D; glockenspiel on each node as the accent passes; a harp strum on the lift; the landing on D at 8 s with vibraphone and cellos.
+- **S1**: pizzicato bass and a soft marimba broken chord (D – Bm – G – A); a kalimba note per handshake, climbing D E F♯ A B D; glockenspiel on each python demo/film.py the accent passes; a harp strum on the lift; the landing on D at 8 s with vibraphone and cellos.
 - **S2**: a walking pizzicato bass; a soft kalimba for every hand-off; a dropped letter falls a minor third on marimba with a low thud; a vibraphone chord when ours arrives; glockenspiel 1–5.
 - **S3**: a string pad that thickens ring by ring; a harp sweep per ring; marimba per tally; a full chord with horn when the count passes Earth; a reversed cymbal swell into the dive and a soft low hit on the red frame.
 - **S4**: lighter again; a kalimba tick per handshake, one vibraphone note per value.
@@ -52,15 +52,15 @@ Voice: Kokoro `af_heart`, speed 0.78–0.8, ten lines (`demo/voice/lines.json`),
 - Paper #F3F0EA, ink #24242C, mute #9C978C, tint #E2DDD2, accent #EB4A2A, globe fill #E9E4DA.
 - Figures: A "even hose" weight (8 px at 380 px tall, head ring 7.5 px); "you" and anyone reached have a solid accent head.
 - Props: the system line with nodes, envelopes (paper fill, ink outline, a V flap; grey when dropped), rings, the globe.
-- Type: Jost (titles, numbers, labels), Noto Sans SC (Chinese, subset).
+- Type: Jost (titles, numbers, labels), Noto Sans Devanagari (Hindi, subset).
 
 ## End card
 
-Inside the globe, under "Closer than you think." (which moves up 46 px from 48.65 s): "Six Hands Away 隔着几只手", "Stick-figure Explainer 火柴人讲解", "LemoLab × Claude Opus 5.5" (30 px), arriving 48.8–49.4 s and fully visible until 52.0 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Inside the globe, under "Closer than you think." (which moves up 46 px from 48.65 s): "Six Hands Away उदाहरण", "Stick-figure Explainer उदाहरण", "LemoLab × Claude Opus 5.5" (30 px), arriving 48.8–49.4 s and fully visible until 52.0 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
 
 ## Build notes
 
-- `sh styles/stick-explainer/demo/build.sh` (from anywhere; `WORKERS=2` by default): fonts if missing (Jost and Noto Sans SC from google/fonts, the Chinese face cut to `tools/zh-chars.txt`), voice if missing (Kokoro) and the speech check, `events.json`, picture at 60 fps (~2.5 min with 2–3 workers), `mix.py`, `tools/srt.py`, `mux.sh`, `readcheck`, poster and stills.
-- `demo/index.html`: rig, springs, figure drawer, hook chain, style frames. `demo/full.js`: the film (five shots, four worlds, camera, subtitles, events). `demo/mix.py`: score + foley + voice. `demo/tools/png.mjs`: PNG stills of any scene. Sources and facts: `demo/CREDITS`, `demo/FACTS.md`.
-- Render a slice: `node core/render/video.mjs styles/stick-explainer/demo --q 'scene=full&from=48.6&to=52' …`; the page draws film second `from + t`, so a slice joins the full render frame-exactly.
+- `sh styles/stick-explainer/demo/demo/film.py` (from anywhere; `WORKERS=2` by default): fonts if missing (Jost and Noto Sans Devanagari from google/fonts, the Hindi face cut to `tools/zh-chars.txt`), voice if missing (Kokoro) and the speech check, `events.json`, picture at 60 fps (~2.5 min with 2–3 workers), `demo/film.py`, `tools/srt.py`, `opus.film mux`, `readcheck`, poster and stills.
+- `demo/demo/film.py`: rig, springs, figure drawer, hook chain, style frames. `demo/full.js`: the film (five shots, four worlds, camera, subtitles, events). `demo/demo/film.py`: score + foley + voice. `demo/tools/png.mjs`: PNG stills of any scene. Sources and facts: `demo/CREDITS`, `demo/FACTS.md`.
+- Render a slice: `python demo/film.py demo/film.py --draft|--hd|--still styles/stick-explainer/demo --q 'scene=full&from=48.6&to=52' …`; the page draws film second `from + t`, so a slice joins the full render frame-exactly.
 - Pitfalls of this demo's props: envelopes sit in front of the chest (on the shoulder they cover the head); camera dives must keep the target's screen position continuous (interpolating centres while zoom changes by ×5000 throws the target off screen); outer rings pop in only once the camera has nearly framed them, or their arms cross the count column.

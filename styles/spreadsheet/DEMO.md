@@ -2,9 +2,9 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *The Hidden Column* 《藏起来的那一列》 (52.0 s) · `spreadsheet.mp4` · source in [`demo/`](demo/)
+Demo: *The Hidden Column* 《उदाहरण》 (52.0 s) · `spreadsheet.mp4` · source in [`demo/`](demo/)
 
-Simpson's paradox told in one sheet, on the real data of a 1986 kidney-stone study: 700 patients, one cell each. English narration, bilingual subtitles (one Chinese line, one English line), English on screen with a Chinese title. Every number and its source is in [`demo/FACTS.md`](demo/FACTS.md).
+Simpson's paradox told in one sheet, on the real data of a 1986 kidney-stone study: 700 patients, one cell each. English narration, bilingual subtitles (one Hindi line, one English line), English on screen with a Hindi title. Every number and its source is in [`demo/FACTS.md`](demo/FACTS.md).
 
 ## Story & structure
 
@@ -31,7 +31,7 @@ Times in seconds; zoom is the sheet's zoom (shell fixed).
 | 9 | 24.8–29.15 | `=PIVOTBY(size, treatment, outcome, AVERAGE)`, Enter at 26.45; 700 cells lift and hop into four bars in two rooms, successes at the bottom, failures on top | follow the cells down, 48 % → 74 % | cells that move |
 | 10 | 29.15–33.9 | small-stone room: 93 % (A) at 31.8, 87 % (B) at 32.9, A's cell painted "▲ A wins" | push in to 110 % | verdict 1 |
 | 11 | 33.9–38.5 | large-stone room: 73 % at 36.4, 69 % at 37.6, A wins | track right | verdict 2 |
-| 12 | 38.5–44.95 | four bars, four rates and "All 700 patients, together: A 78 %, B 83 % (B wins)" in one frame; A's weighted average typed with blue and purple reference boxes on A's narrow and wide bars; at 43.75 the title "Simpson's paradox 辛普森悖论" turns amber | pull back to 75 %, held 6 s | the paradox held still |
+| 12 | 38.5–44.95 | four bars, four rates and "All 700 patients, together: A 78 %, B 83 % (B wins)" in one frame; A's weighted average typed with blue and purple reference boxes on A's narrow and wide bars; at 43.75 the title "Simpson's paradox उदाहरण" turns amber | pull back to 75 %, held 6 s | the paradox held still |
 | 13 | 44.95–47.55 | a six-step pastel colour scale floods every empty cell outward from the title | **farthest pull-out**, 76 % → 36 % | the whole sheet becomes the picture |
 | 14 | 47.55–52.0 | the end-card range merges open from its centre and is typed into; the home chord rings out | drop and land at 100 % | merged cell as stage |
 
@@ -63,13 +63,13 @@ Narration: Kokoro `af_bella`, speed 0.86, 13 lines in 20 phrases with 0.3 s brea
 
 ## End card
 
-A 26 × 14 merged range in the sheet: "The Hidden Column" typed in 76 px, "藏起来的那一列", a rule of nine coloured cells, and at the right "Spreadsheet Film · 表格动画" and "LemoLab × Claude Opus 5.5". It opens at 47.75 s, is typed from 48.6 s and holds to 52.0 s. The sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+A 26 × 14 merged range in the sheet: "The Hidden Column" typed in 76 px, "उदाहरण", a rule of nine coloured cells, and at the right "Spreadsheet Film · उदाहरण" and "LemoLab × Claude Opus 5.5". It opens at 47.75 s, is typed from 48.6 s and holds to 52.0 s. The sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
 
 ## Build notes
 
 - A fresh clone first needs the core and voice tiers (`sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice`) and three sample libraries: `sh tools/fetch.sh instruments freepats`, `… vcsl`, `… salamander`. Set `LIB` to another library folder to borrow its environment.
-- `sh demo/build.sh`: fonts (downloaded from google/fonts and subset by `tools/fonts.py` if missing), voice (Kokoro, only when the WAVs are missing) and the speech-to-text check, `timeline.py` (line starts → `tl.js`, `timeline.json`, `../spreadsheet.srt`), events, picture (`--workers 2`, about 30–40 s on Apple silicon), `mix.py`, master, readcheck, poster and style frame. `sh demo/build.sh cut 20 30` renders any slice of the same timeline.
-- `index.html` reads `?from=&to=` (a slice of the timeline) and `?nosub=1` (no subtitle note, for the poster).
-- `window.TEXTS` reports the texts the viewer is meant to read (merged cells, the comment, the end card); cell values, the shell and the subtitle note are left out. Four pieces are shorter than the reading rule on their first appearance: 78 % (0.4 s before the camera follows the selection to B), 83 % (1.1 s), the patient comment (3.2 s of 4.6 s) and the end card's style line (3.2 s of 3.5 s). The two results return in shots 3–4 and 12 for several seconds.
+- `sh demo/demo/film.py`: fonts (downloaded from google/fonts and subset by `tools/fonts.py` if missing), voice (Kokoro, only when the WAVs are missing) and the speech-to-text check, `timeline.py` (line starts → `tl.js`, `demo/film.pyon`, `../spreadsheet.srt`), events, picture (`--workers 2`, about 30–40 s on Apple silicon), `demo/film.py`, master, readcheck, poster and style frame. `sh demo/demo/film.py cut 20 30` renders any slice of the same timeline.
+- `demo/film.py` reads `?from=&to=` (a slice of the timeline) and `?nosub=1` (no subtitle note, for the poster).
+- `Film.render_frame / Film.cue` reports the texts the viewer is meant to read (merged cells, the comment, the end card); cell values, the shell and the subtitle note are left out. Four pieces are shorter than the reading rule on their first appearance: 78 % (0.4 s before the camera follows the selection to B), 83 % (1.1 s), the patient comment (3.2 s of 4.6 s) and the end card's style line (3.2 s of 3.5 s). The two results return in shots 3–4 and 12 for several seconds.
 - Picture is fully deterministic (seeded patient order, seed 1986). Changing the voice changes the line starts through `tl.js`; the picture keys its actions to those starts.
 - Prop pitfalls: the 4-cell-wide bars are too narrow for "A wins", so they show only the arrow; the far shots below 55 % zoom draw no cell values.

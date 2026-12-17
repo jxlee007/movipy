@@ -2,14 +2,14 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *AI进化节拍 · Rhythm of AI 1997 → 2026* (148.8 s, 1920×1080, 30 fps) · `game-show.mp4` · source in [`demo/`](demo/) · engine: plain SVG DOM with a pure `render(t)`, screenshotted by Playwright + Chrome Headless Shell; original score synthesized in numpy from the picture's own `events.json`.
+Demo: *AIउदाहरण · Rhythm of AI 1997 → 2026* (148.8 s, 1920×1080, 30 fps) · `game-show.mp4` · source in [`demo/`](demo/) · engine: plain SVG DOM with a pure `render(t)`, screenshotted by Playwright + Chrome Headless Shell; original score synthesized in numpy from the picture's own `events.json`.
 
 
-**Language note.** All on-screen text in the demo is **Chinese** (level names, year banners, labels, the report card, the credit card). The only audio words are short **English shouts** ("Game over.", "Hey!", "Question!"). There is **no narration**. To make an English version, see "Switching the text to English" below.
+**Language note.** All on-screen text in the demo is **Hindi** (level names, year banners, labels, the report card, the credit card). The only audio words are short **English shouts** ("Game over.", "Hey!", "Question!"). There is **no narration**. To make an English version, see "Switching the text to English" below.
 
 ## Story & structure
 
-The history of AI from 1997 to 2026 staged as a **game show made of rhythm levels**. The film opens on a title set where the whole cast drops in on the beat and counts "One! Two! Three! Four!". Then comes a run of **levels**. Each level is **one bar of title card** (GAME N + name + years, flying in on a brass jingle) followed by **eight bars of play**: a pattern is set up in the first half, answered or escalated in the second, and the last beat (bar 7, beat 3) is a **slam + "Perfect!"** judgement. A **remix** level near the end piles every recent event onto one set, with a month timeline across the top and shrunken thumbnails of each finished bit parked along the bottom. The ending hatches a new character from an egg, types out a **report card** ("AI 进化史 · 成绩单") with an Encore! star, and closes on a **credit card**.
+The history of AI from 1997 to 2026 staged as a **game show made of rhythm levels**. The film opens on a title set where the whole cast drops in on the beat and counts "One! Two! Three! Four!". Then comes a run of **levels**. Each level is **one bar of title card** (GAME N + name + years, flying in on a brass jingle) followed by **eight bars of play**: a pattern is set up in the first half, answered or escalated in the second, and the last beat (bar 7, beat 3) is a **slam + "Perfect!"** judgement. A **remix** level near the end piles every recent event onto one set, with a month timeline across the top and shrunken thumbnails of each finished bit parked along the bottom. The ending hatches a new character from an egg, types out a **report card** ("AI उदाहरण · उदाहरण") with an Encore! star, and closes on a **credit card**.
 
 This is an unofficial fan piece about the history of AI. The companies and products named on screen (among them OpenAI, Google, Anthropic, Meta, DeepSeek, xAI, Mistral, IBM, Alibaba's Qwen, Moonshot's Kimi and Midjourney) did not make or endorse it. Every factual claim on screen and in the shouts is listed with its source in `demo/FACTS.md` (checked 2026-11-07); a film about real products needs the same.
 
@@ -19,7 +19,7 @@ How the demo spent the native moves:
 |---|---|
 | **Levels with years** | Chess and Go (1997–2016), quiz show (2011), attention factory (2017–2020), AI art studio (2021–2024), chat chorus (2022–2023), thinking + price war (2024–2025), agent pipeline (2025), then a 2026 remix. |
 | **Call-and-response** | Human move / machine move (chess), question / buzzer (quiz), lead "Hey!" / crowd "Hey!" (chorus), task drops / stamp DONE (agents). Go stones on eighth notes after chess on quarter notes. |
-| **Judgement words** | "Perfect!", "第 37 手！", "翻倍！", price tags getting hammered, "9.9 ✓" thought bubbles. |
+| **Judgement words** | "Perfect!", "उदाहरण 37 उदाहरण！", "उदाहरण！", price tags getting hammered, "9.9 ✓" thought bubbles. |
 | **Stats as game UI** | Podium dollar scores, a users counter racing to 1,000,000, parameter counts, price tags ($60 → $2.19), a bar chart that grows by beat. |
 | **Remix / thumbnails** | One set, a month ribbon, each item gets 2 bars centre stage and then shrinks (×0.27) into a slot at the bottom. In the finale all thumbnails bounce together under a giant year. |
 | **Egg → report card → credit** | A "next level" tease (NEXT egg hatches a "???" baby bot), then a typewriter recap of three lines, then the credit card. |
@@ -34,7 +34,7 @@ No camera travel anywhere in the demo: a frontal, symmetrical proscenium through
 
 | Section | Bars | Camera / cut | Note |
 |---|---|---|---|
-| Cold open + title | 0–3 | locked wide, punches on each count | "AI 进化节拍" 200 px, white with a 26 px ink stroke, glyphs popping 0.06 s apart; subtitle "RHYTHM OF AI · 1997 → 2026" in Fredoka; the cast drops in behind it one per half-beat, each with a pitched pip |
+| Cold open + title | 0–3 | locked wide, punches on each count | "AI उदाहरण" 200 px, white with a 26 px ink stroke, glyphs popping 0.06 s apart; subtitle "RHYTHM OF AI · 1997 → 2026" in Fredoka; the cast drops in behind it one per half-beat, each with a pitched pip |
 | Levels 1–7 | 4–66 | hard cut + 0.08 s white flash on each card bar; punches 0.008 (ticks), 0.02 (hits), 0.03–0.05 (slams) | card bar, then 8 bars of play, slam + "Perfect!" on bar 7 beat 3 |
 | REMIX card + remix | 67–83 | locked wide, thumbnails shrink into bottom slots | month ribbon across the top |
 | Ending | 84–92 | hard cuts on bar lines; the only fade: last 0.8 s to navy | egg → "Hi!" → report card (typewriter, one character per 1/8 beat, key click per 2 characters) → credit card |
@@ -43,9 +43,9 @@ No camera travel anywhere in the demo: a frontal, symmetrical proscenium through
 
 - **Score (`music.py` + `synth_lib.py`)**: 150 BPM, a four-chord loop F–G–Em–Am (the J-pop "royal road", one chord per bar, `CH`), two 8-note melodies `MA` / `MB`. Instruments: tanh-shaped sine kick, band-passed noise snare and clap, hats, slap bass (`slap`, patterns funk/drive/pump/soft), detuned-saw **brass stabs** with a closing filter, square lead with vibrato, pluck (marimba), bell (music box), triangle pad, square arp, cowbell.
 - Each bar gets a mode in `PLAN` (`main`, `count`, `funk`, `quiz`, `electro`, `dream`, `film`, `pop`, `popBig`, `think`, `heavy`, `agent`, `agentFast`, `fill`, `future`, `futureBig`, `egg`, `calm`, `fanfare`, `end`), one flavour per level. Level cards get a **jingle** (crash + kick + rising brass arpeggio + snare roll into the level). The 2026 remix transposes up 2 semitones.
-- **Event-driven SFX**: `node render.mjs events` exports every `ev()` from the picture to `events.json` (474 events in the demo). `music.py` maps each event name to a sound: `tock`/`bleep` (chess), `stone` (Go), `ding`/`boop`/`buzz` (quiz), `land` (plop + boing), `pip` (pitched pop, uses `f`), `slam`/`bigslam`, `stamp`, `type`, `crack`/`hatch`, `servo`, `liftoff`, `swish`, `clap`, `drop`, `blip`, `kickhit`, `splat`, `denoise`, `cheer`. Unknown names are silently ignored.
-- **Shouts**: `v:<name>` events play `voices/<name>.wav`. The 40 calls are Kokoro voices (`core/tts/`, Apache-2.0, offline) listed in `voices/shouts.json` (id, text, Kokoro voice, speed, pitch, fx) and made by `make_voices.py`: each starts after 40 ms of silence and is pitch-shifted ×0.96–1.28 without changing length (`asetrate` + `atempo`); machine lines ("Game over.", "Move thirty seven.", "Attention!") get a light metallic ring (`fx: "robot"`). Hosts are `af_bella` / `am_puck`. The crowd "Hey!" is six different voices stacked 5–6 ms apart and panned −0.6…+0.6 (`v:crowd`, `v:heyAll`, `v:heyBig`); `v:heyVar` picks one voice per contestant. Shouts are placed 20–30 ms *before* the beat. Every call passes Whisper `small.en` (`build.sh` step 2).
-- **Mix**: voices + SFX go to their own bus; the music is ducked by up to 40 % from a 12 Hz envelope of that bus; last 0.8 s fades; peak-normalize to 1.5 then `tanh` soft-clip ×0.9 → `music.wav` (44.1 kHz). `finish.sh` hands it to `core/render/mux.sh`: two-pass loudnorm to **−14 LUFS**, true peak at or under **−1 dBTP**, 48 kHz AAC 256k.
+- **Event-driven SFX**: `python demo/film.py events` exports every `ev()` from the picture to `events.json` (474 events in the demo). `music.py` maps each event name to a sound: `tock`/`bleep` (chess), `stone` (Go), `ding`/`boop`/`buzz` (quiz), `land` (plop + boing), `pip` (pitched pop, uses `f`), `slam`/`bigslam`, `stamp`, `type`, `crack`/`hatch`, `servo`, `liftoff`, `swish`, `clap`, `drop`, `blip`, `kickhit`, `splat`, `denoise`, `cheer`. Unknown names are silently ignored.
+- **Shouts**: `v:<name>` events play `voices/<name>.wav`. The 40 calls are Kokoro voices (`core/tts/`, Apache-2.0, offline) listed in `voices/shouts.json` (id, text, Kokoro voice, speed, pitch, fx) and made by `make_voices.py`: each starts after 40 ms of silence and is pitch-shifted ×0.96–1.28 without changing length (`asetrate` + `atempo`); machine lines ("Game over.", "Move thirty seven.", "Attention!") get a light metallic ring (`fx: "robot"`). Hosts are `af_bella` / `am_puck`. The crowd "Hey!" is six different voices stacked 5–6 ms apart and panned −0.6…+0.6 (`v:crowd`, `v:heyAll`, `v:heyBig`); `v:heyVar` picks one voice per contestant. Shouts are placed 20–30 ms *before* the beat. Every call passes Whisper `small.en` (`demo/film.py` step 2).
+- **Mix**: voices + SFX go to their own bus; the music is ducked by up to 40 % from a 12 Hz envelope of that bus; last 0.8 s fades; peak-normalize to 1.5 then `tanh` soft-clip ×0.9 → `music.wav` (44.1 kHz). `finish.sh` hands it to `opus.film mux`: two-pass loudnorm to **−14 LUFS**, true peak at or under **−1 dBTP**, 48 kHz AAC 256k.
 
 ## Palette & props
 
@@ -62,7 +62,7 @@ No camera travel anywhere in the demo: a frontal, symmetrical proscenium through
 
 Sets use `stripes()` (diagonal bands, often slowly scrolling), `dots()` (offset polka dots at 18–25 % white) or `raysEl()` (a rotating sunburst). Floor band at y = 860–900 with an 8 px ink line on top.
 
-**Type:** Chinese = **Noto Sans SC 900** (`F.sans`) everywhere; Latin display = **Fredoka 700** (`F.round`: GAME N, years, "Perfect!", name tags, numbers); **ZCOOL KuaiLe** (`F.cute`) only for hand-written props. Big words use `gtext()`; title text uses `chars()`.
+**Type:** Hindi = **Noto Sans Devanagari 900** (`F.sans`) everywhere; Latin display = **Fredoka 700** (`F.round`: GAME N, years, "Perfect!", name tags, numbers); **Noto Sans Devanagari** (`F.cute`) only for hand-written props. Big words use `gtext()`; title text uses `chars()`.
 
 **Characters (`bean()` in `main_b.js`):** a rounded bean body (160 px wide, 172 px tall at scale 1), two stubby arms with white mitten hands, two foot ovals, oval eyes with a white catch-light, pink blush, a small curved mouth that swaps to an open red mouth. Identity = body colour + belly patch + **one** head mark (antenna ball, heart, "?", moon, bolt, cloud, sprout, brush, beret, captain hat, llama wool, magnifier) + an ink name-tag pill under the feet. Gemini is two half-size beans (`twins()`). Humans (`human()`) have a shirt, a round head, hair cap, optional glasses and a sweat drop. Machines of the 1990s–2010s are boxier robots (`robotDB`, `robotAG`, `robotT`, `robotW`).
 
@@ -78,23 +78,23 @@ Motion numbers: `hopY(t, h)` h 8–30 px; `hitSq` 30 rad/s for 0.35 s; downbeat 
 
 ## End card
 
-The demo's last card carries **"LemoLab × Claude Opus 5.5"** (× is U+00D7). It is the first line of the credit card that pops in at bar 90 (144.0 s): a cream 1440×360 card (r 40, 8 px ink outline, −1.5° tilt, back-ease pop over 0.3 s) with three centred lines: `LemoLab × Claude Opus 5.5` in Fredoka 700 66 px ink (y −80), `本片由 Claude Opus 5.5 全程代码生成` in Noto Sans SC 900 60 px (y 30), `下一关：正在训练中……` 50 px in `K.claude` (y 118). It holds 4 s and fades to navy with the film. Code: the `credit` block in the ending scene of `main_b.js`. This sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card (take the `credit` block out when reusing the code).
+The demo's last card carries **"LemoLab × Claude Opus 5.5"** (× is U+00D7). It is the first line of the credit card that pops in at bar 90 (144.0 s): a cream 1440×360 card (r 40, 8 px ink outline, −1.5° tilt, back-ease pop over 0.3 s) with three centred lines: `LemoLab × Claude Opus 5.5` in Fredoka 700 66 px ink (y −80), `उदाहरण Claude Opus 5.5 उदाहरण` in Noto Sans Devanagari 900 60 px (y 30), `उदाहरण：उदाहरण……` 50 px in `K.claude` (y 118). It holds 4 s and fades to navy with the film. Code: the `credit` block in the ending scene of `main_b.js`. This sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card (take the `credit` block out when reusing the code).
 
 ## Rights & facts
 
 - **Facts are sourced in `demo/FACTS.md`**: every claim on screen and in the shouts, with the source's own words and a verdict (checked 2026-11-07). Where the record is thin, the film says less: the chess shout is "Game over." (Game 6 of 1997 ended in resignation, not mate); the 9.11 desks are generic bots (no record says which models answered 9.11); the price tags are labelled as output prices per 1M tokens; the 2026 bar chart is Gemini 3.1 Pro's ARC-AGI-2 score from Google DeepMind's own model page; the WAIC disc is the fair's own "300+ world premieres".
 - **Facts date fast.** The 2026 remix (Sonnet 5 as default, WAIC 2026, DeepSeek V4-Pro, GPT-6 Astra, Gemini versions) states them as current news. Re-check every figure and name before reusing any of it.
-- **Real brands:** the contestants stand for real AI products (GPT, Claude, Gemini, DeepSeek, Kimi, Grok, Midjourney…): names only on name tags, original mascots, loose colour nods; never official logos, wordmarks or product UI (DeepSeek is a blue bean with a magnifier, not the company's whale). Real people (Kasparov, Lee Sedol, the KEN / BRAD podiums) appear only as generic cartoon stand-ins in factual banners; the quiz machine is a generic screen-faced bot, not IBM's Watson avatar. Ken Jennings's real 2011 line "I for one welcome our new computer overlords" (itself a *Simpsons* quote) is on his sign, in Chinese.
-- **Genre, not a game.** The film borrows the grammar of rhythm-action party games (call-and-response cues, "Perfect!" judgements, a remix level) and names no game: the G7 task note says "做一个节拍游戏风格的视频" ("make a video in a rhythm-game style"), and the report card's grade is "Encore!".
+- **Real brands:** the contestants stand for real AI products (GPT, Claude, Gemini, DeepSeek, Kimi, Grok, Midjourney…): names only on name tags, original mascots, loose colour nods; never official logos, wordmarks or product UI (DeepSeek is a blue bean with a magnifier, not the company's whale). Real people (Kasparov, Lee Sedol, the KEN / BRAD podiums) appear only as generic cartoon stand-ins in factual banners; the quiz machine is a generic screen-faced bot, not IBM's Watson avatar. Ken Jennings's real 2011 line "I for one welcome our new computer overlords" (itself a *Simpsons* quote) is on his sign, in Hindi.
+- **Genre, not a game.** The film borrows the grammar of rhythm-action party games (call-and-response cues, "Perfect!" judgements, a remix level) and names no game: the G7 task note says "उदाहरण" ("make a video in a rhythm-game style"), and the report card's grade is "Encore!".
 
 ## Switching the text to English
 
 All strings are literals in `main_b.js` (and three in `main_v1.js`):
 1. Level cards: `card(SECT.gN, 'GAME N', '<name>', '<years>', …)`; the name auto-shrinks to 720 px.
 2. Year banners: `banner(g, '<year>', '<name>', '<subtitle>', col)`; widths auto-measure.
-3. Remix: `item(i, m0, m1, '<label>', …)`, `plate(p, '<text>')`, the month ribbon `` `${m}月` `` and the finale label `'2026 · 未完待续'`, `'还没唱完 →'`.
-4. Props: quiz `QA` pairs, Ken's sign, the "9.11 和 9.9" chalkboard, the task note, the users counter label `'用户'`, report card title + `lines`, the credit text, the title `chars()` strings. In `main_v1.js`: the robot chest label `'注意力'` (`robotT`) and the sentence tokens in G3.
-5. Prefer `F.round` (Fredoka) for Latin headings and keep `F.sans` for body; `init()` preloads fonts from the page's own text, so no font list changes are needed. English runs ~1.6× wider than Chinese: check banners and plates with stills.
+3. Remix: `item(i, m0, m1, '<label>', …)`, `plate(p, '<text>')`, the month ribbon `` `${m}उदाहरण` `` and the finale label `'2026 · उदाहरण'`, `'उदाहरण →'`.
+4. Props: quiz `QA` pairs, Ken's sign, the "9.11 उदाहरण 9.9" chalkboard, the task note, the users counter label `'उदाहरण'`, report card title + `lines`, the credit text, the title `chars()` strings. In `main_v1.js`: the robot chest label `'उदाहरण'` (`robotT`) and the sentence tokens in G3.
+5. Prefer `F.round` (Fredoka) for Latin headings and keep `F.sans` for body; `init()` preloads fonts from the page's own text, so no font list changes are needed. English runs ~1.6× wider than Hindi: check banners and plates with stills.
 6. Re-run `make_srt.py` if shouts change; the shouts are already English.
 
 ## Build notes
@@ -105,33 +105,33 @@ styles/game-show/demo/
   main_b.js      main source: bean characters + CAST, human, podium, stage (scene/card), props, ALL scenes (buildAll), render(t), init()
   assemble.py    main_v1.js[0:109] (BPM→150, END_BAR→93) + main_v1 robotDB…stage + main_b.js  →  main.js
   frame_head.html  HTML/SVG frame + base helpers (el, txt, tf, op, E, chars, charsPop, measure, bg …)
-  build.py       frame_head.html + main.js  →  index.html
+  build.py       frame_head.html + main.js  →  demo/film.py
   render.mjs     events | stills | video (Playwright + Chrome Headless Shell, PNG → ffmpeg x264 crf 12 per worker)
   music.py       score + events.json → SFX + shouts → ducked mix → music.wav      synth_lib.py  instruments & SFX
   voices/        shouts.json (id|text|Kokoro voice|speed|pitch|fx) → 40 shout wavs (gitignored)   make_voices.py  make them
-  build.sh       one command: page, shouts + speech check, events, mix, subtitles, picture, master
-  finish.sh      concat segments + core/render/mux.sh (−14 LUFS, ≤ −1 dBTP) → ../game-show.mp4   make_srt.py  → ../game-show.srt
-  fonts/ fonts.css   Noto Sans SC, Fredoka, ZCOOL KuaiLe (woff2 subsets)
+  demo/film.py       one command: page, shouts + speech check, events, mix, subtitles, picture, master
+  finish.sh      concat segments + opus.film mux (−14 LUFS, ≤ −1 dBTP) → ../game-show.mp4   make_srt.py  → ../game-show.srt
+  fonts/ fonts.css   Noto Sans Devanagari, Fredoka, Noto Sans Devanagari (woff2 subsets)
   main.js        generated (do not edit by hand)
 ```
 
 All commands from `styles/game-show/demo/` (the scripts also `chdir` there themselves). `PY=../../../.venv/bin/python`.
 
 1. **Plan on the grid.** Fill `SECT` (first bar of each level card) in `main_b.js`, set `END_BAR` via the replace in `assemble.py`, add the card bars to `CUTS`, and write a cue list: which beats get which `ev()`.
-2. **Shouts:** add entries to `voices/shouts.json`, then `$PY make_voices.py <id> …` (Kokoro + ffmpeg), listen, check with `core/tts/asr_check.py` (`WHISPER_MODEL=small.en`), add the ids to `VO` in `music.py`.
+2. **Shouts:** add entries to `voices/shouts.json`, then `$PY make_voices.py <id> …` (Kokoro + ffmpeg), listen, check with `opus.tts.asr_check` (`WHISPER_MODEL=small.en`), add the ids to `VO` in `music.py`.
 3. **Build the page:** `$PY assemble.py && $PY build.py`.
-4. **Look at it:** `STILLS_DIR=out/check node render.mjs stills 5.5 20.4 45 78.3 116.5 145` (≈1 s for six frames). Or open `index.html?t=78.3` in a browser.
-5. **Events:** `node render.mjs events` → `events.json` (demo: 474 events, `dur 148.80`).
+4. **Look at it:** `STILLS_DIR=out/check python demo/film.py stills 5.5 20.4 45 78.3 116.5 145` (≈1 s for six frames). Or open `demo/film.py?t=78.3` in a browser.
+5. **Events:** `python demo/film.py events` → `events.json` (demo: 474 events, `dur 148.80`).
 6. **Score + mix:** `$PY music.py` → `music.wav` (≈2 s; deterministic, seed 7). `$PY music.py out/test.wav` writes elsewhere.
-7. **Render:** `node render.mjs video 2` → `out/seg_0..1.mp4` + `out/list.txt`. 6 workers take 120 s in total; on a shared machine keep 2 (≈3–4 min). `SEGS=5 node render.mjs video 6` re-renders only one of 6 equal segments.
-8. **Finish:** `sh finish.sh out/test.mp4` (concat → `core/render/mux.sh`: loudnorm, true-peak guard, x264 slow crf 19 + AAC 256k 48 kHz). With no argument it writes `../game-show.mp4` and **overwrites the library film** (back it up first). `AUDIO_FROM=old.mp4 sh finish.sh …` skips the remix and copies the old film's audio track unchanged (for a picture-only re-render).
+7. **Render:** `python demo/film.py video 2` → `out/seg_0..1.mp4` + `out/list.txt`. 6 workers take 120 s in total; on a shared machine keep 2 (≈3–4 min). `SEGS=5 python demo/film.py video 6` re-renders only one of 6 equal segments.
+8. **Finish:** `sh finish.sh out/test.mp4` (concat → `opus.film mux`: loudnorm, true-peak guard, x264 slow crf 19 + AAC 256k 48 kHz). With no argument it writes `../game-show.mp4` and **overwrites the library film** (back it up first). `AUDIO_FROM=old.mp4 sh finish.sh …` skips the remix and copies the old film's audio track unchanged (for a picture-only re-render).
 9. **Subtitles:** `$PY make_srt.py` → `../game-show.srt`.
 10. **Review:** `ffmpeg -i out/test.mp4 -vf fps=1/4,scale=384:-1,tile=6x7 -frames:v 1 out/sheet.jpg` plus stills around every slam.
 
 ### Pitfalls
 
 - **`render(t)` must be a pure function of `t`.** `main_b.js` recomputes each remix thumbnail at `t1 − 0.001` every frame. A thumbnail that only updates while `t < t1 + 0.01` gets a final pose that depends on having rendered the frames before: the 6-worker render starts worker 5 cold at 124.0 s, so the bottom thumbnails (robot arm stack, dancing robots, bar chart, Gemini card) would show their *initial* state from 124.0 s to 131.2 s.
-- **`main.js` and `index.html` are generated.** Edit `main_v1.js` (palette, beat helpers, banner/judge/burst, 1990s robots) or `main_b.js` (characters v2, stage, all scenes, render/init), then run `assemble.py` → `build.py`. Edits made straight into `main.js` are overwritten.
+- **`main.js` and `demo/film.py` are generated.** Edit `main_v1.js` (palette, beat helpers, banner/judge/burst, 1990s robots) or `main_b.js` (characters v2, stage, all scenes, render/init), then run `assemble.py` → `build.py`. Edits made straight into `main.js` are overwritten.
 - **`BPM` and `END_BAR` are patched by string replace** in `assemble.py` (`'const BPM = 140,'` → 150, `'const END_BAR = 61;'` → 93). If you edit those lines in `main_v1.js` the replace silently stops matching. Change the replace targets instead.
 - **Add every new shout in two places**: an entry in `voices/shouts.json` (so `make_voices.py` makes the `.wav` and `make_srt.py` finds its text) and the `VO` list at the top of `music.py` (otherwise `KeyError`).
 - **Level card bars must also be listed** in `CUTS` (`init()` in `main_b.js`: the flash) and in the `jingle()` loop + `PLAN` spans of `music.py`. They are three separate lists.
@@ -174,7 +174,7 @@ All commands from `styles/game-show/demo/` (the scripts also `chdir` there thems
 
 ```js
 { const b0 = SECT.g8 + 1, T = (bar, bt = 0) => at(b0 + bar, bt);
-  card(SECT.g8, 'GAME 8', '开源接力', '2026', K.orange, '#FF9E5E',
+  card(SECT.g8, 'GAME 8', 'उदाहरण', '2026', K.orange, '#FF9E5E',
        (p) => { const w = el('g', { transform: 'scale(2)' }, p); pawn(w, K.white); });
   scene(T(0), T(8), (g, s) => {
     bg(g, '#FFB870'); stripes(g, '#FFA85A', 50, -20);
@@ -183,7 +183,7 @@ All commands from `styles/game-show/demo/` (the scripts also `chdir` there thems
     const calls = [T(0, 0), T(0, 1), T(1, 0), T(1, 1)], answers = [T(0, 2), T(0, 3), T(1, 2), T(1, 3)];
     calls.forEach(t0 => { ev(t0, 'v:hey'); punch(t0, 0.015); });
     answers.forEach(t0 => { ev(t0, 'pop', { f: 900 }); s.fx.push(burst(g, 960, 420, t0, K.yellow, 0.8)); });
-    const b1 = banner(g, '2026', '开源接力', '一拍一棒，接住就赢', K.orange);
+    const b1 = banner(g, '2026', 'उदाहरण', 'उदाहरण，उदाहरण', K.orange);
     s.fx.push(judge(g, 'Perfect!', 960, 300, T(7, 3), K.pink, 0.8));
     ev(T(7, 3), 'slam'); punch(T(7, 3), 0.05);
     return (t) => {

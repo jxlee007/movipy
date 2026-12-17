@@ -2,7 +2,7 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *The Lampbearer* (76.5 s, 1920×1080, 60 fps) · `hd-2d.mp4` (the **tilt-shift cut**) · source in [`demo/`](demo/) · engine: three.js r170 scenes + procedural pixel textures + custom physical DOF / tilt-shift post (`demo/post_ts.js`) + Canvas2D overlay UI, rendered frame-by-frame with `core/render/video.mjs`.
+Demo: *The Lampbearer* (76.5 s, 1920×1080, 60 fps) · `hd-2d.mp4` (the **tilt-shift cut**) · source in [`demo/`](demo/) · engine: opus.gl3d r170 scenes + procedural pixel textures + custom physical DOF / tilt-shift post (`demo/post_ts.js`) + opus.Canvas overlay UI, rendered frame-by-frame with `python demo/film.py --draft|--hd|--still`.
 
 
 ## Story & structure
@@ -38,10 +38,10 @@ Rules: always look *down* on the world (never eye level); every camera path is a
 
 ## Score structure
 
-- **Voices (Kokoro via `core/tts/tts.py`)**: narrator `af_heart`, speed .82–.90 (slow, storybook); the quest-giver `bm_george`, speed .84, low-passed at 7 kHz in the mix so he sits "in the world". 7 narrated lines + 1 dialogue line, each 1–5.4 s. Check with `core/tts/asr_check.py`; put invented names in the `asr` field (`Graywater`, `Ren`, `whisper would`), otherwise whisper flags them.
+- **Voices (Kokoro via `opus.tts.engine (--tts kokoro)`)**: narrator `af_heart`, speed .82–.90 (slow, storybook); the quest-giver `bm_george`, speed .84, low-passed at 7 kHz in the mix so he sits "in the world". 7 narrated lines + 1 dialogue line, each 1–5.4 s. Check with `opus.tts.asr_check`; put invented names in the `asr` field (`Graywater`, `Ren`, `whisper would`), otherwise whisper flags them.
 - **Music**: one licensed track, edited to picture: Scott Buckley, *Precipice* (CC BY 4.0), cut by `music/edit.py` into five sections (intro pad → **0.8 s breath when the lighthouse dies** → continuous build through forest and storm → **hard stop into a reverb tail at 42.0 when the flame nearly dies**, only the intro pad under it → the composer's own build → **its D→G♭ key-change downbeat placed at 53.500 s = ignition**, located automatically by the steepest < 250 Hz onset (error < 5 ms) → jump to the final E♭ arrival for the title). All cut points are in `music/CUES.md`. Pick one piece whose own arc matches the story; cut inside it rather than stitching tracks.
-- **Ambience & foley (`mix.py`, synthesized with `core/audio/sfx.py`)**: per-set beds with crossfaded gain curves (harbour waves + rope creaks, brazier crackle, forest crickets + leaves, storm rain + wind with a gust swell), and events: lamp-out "fwoomp" 12.3, match strike 16.15, UI chime on the dialogue box 17.3, footsteps from `sfx_events.json` (wood / dirt / stone), thunder 0.25 s after each flash, wind whoosh at the gust, two heartbeats in the silence, the ignition boom (42 Hz drop + air + high shimmer) at 53.5, six small bells as the ships light up.
-- **Mix**: each voice line compressed and RMS-matched; buses levelled to voice −17, music −21, ambience −30, foley −27 dB RMS; music ducks ~2.2 dB under voice, then a **per-line auto-duck** pulls music + ambience to ≈10 dB under each line (only down, never up; the script prints the achieved gap per line, 7–14 dB in the demo); `tanh` soft-clip; final loudness by `core/render/mux.sh` (two-pass loudnorm −14 LUFS, TP −1.2).
+- **Ambience & foley (`demo/film.py`, synthesized with `opus.audio.sfx.py`)**: per-set beds with crossfaded gain curves (harbour waves + rope creaks, brazier crackle, forest crickets + leaves, storm rain + wind with a gust swell), and events: lamp-out "fwoomp" 12.3, match strike 16.15, UI chime on the dialogue box 17.3, footsteps from `sfx_events.json` (wood / dirt / stone), thunder 0.25 s after each flash, wind whoosh at the gust, two heartbeats in the silence, the ignition boom (42 Hz drop + air + high shimmer) at 53.5, six small bells as the ships light up.
+- **Mix**: each voice line compressed and RMS-matched; buses levelled to voice −17, music −21, ambience −30, foley −27 dB RMS; music ducks ~2.2 dB under voice, then a **per-line auto-duck** pulls music + ambience to ≈10 dB under each line (only down, never up; the script prints the achieved gap per line, 7–14 dB in the demo); `tanh` soft-clip; final loudness by `opus.film mux` (two-pass loudnorm −14 LUFS, TP −1.2).
 
 ## Palette & props
 
@@ -82,19 +82,19 @@ Motion as built:
 
 ```
 styles/hd-2d/demo/
-  index.html  main.js     page, renderer (ACES, PCF soft shadows), shot → set routing, tilt-shift driver (?tilt=1)
+  demo/film.py  main.js     page, renderer (ACES, PCF soft shadows), shot → set routing, tilt-shift driver (?tilt=1)
   story.js                DUR, SHOTS, event times T, VO lines (single source of truth)
   px.js                   PX pixel canvas, ramps + Bayer, surface textures, billboard / glow / blob
   kit.js                  worldUV, mat/mesh/box, cached materials, house, crate, barrel, pixel fire, windows, ridges
   fx.js                   sky, stars, pixel sea shader, particles, rain, shaft, beamCard, flick
   chars.js                procedural pixel characters (Wren, Old Keeper), pose tables, atlas, makeChar
   harbor.js forest.js(+forest_art.js) cliff.js   the three sets; each exports build*() → { scene, update }
-  ui.js                   Canvas2D overlay: chapter card, dialogue box, subtitles, title, fades, credits
+  ui.js                   opus.Canvas overlay: chapter card, dialogue box, subtitles, title, fades, credits
   post_ts.js              makePost: DOF + tilt-shift + bloom + grade (local copy of core/three/post.js)
   lines.json vo_times.json sfx_events.json   TTS lines, voice start times, foley timestamps
   music/edit.py src/      score edit of "Precipice" → music/score.wav, CUES.md, measure.json
-  mix.py                  ambience + foley + voices + ducking → mix.wav
-  tools/srt.py  tools/render_range.mjs  tools/sheet/index.html   srt export, partial re-render, sprite sheet page
+  demo/film.py                  ambience + foley + voices + ducking → mix.wav
+  tools/srt.py  tools/render_range.mjs  tools/sheet/demo/film.py   srt export, partial re-render, sprite sheet page
 ```
 
 All commands from the repo root. `.venv` is the shared Python env (kokoro-onnx, faster-whisper, librosa).
@@ -106,41 +106,41 @@ PY=.venv/bin/python; D=styles/hd-2d/demo
 curl -L -o $D/music/src/sb_precipice.mp3 https://www.scottbuckley.com.au/library/wp-content/uploads/2021/01/sb_precipice.mp3
 
 # 1. voices (Kokoro) + whisper check → voices/*.wav, dur.json, words.json
-$PY core/tts/tts.py $D/lines.json $D/voices
-$PY core/tts/asr_check.py $D/lines.json $D/voices      # demo: 1 expected DIFF (n1 "Graywater" → "gray water")
+$PY opus.tts.engine (--tts kokoro) $D/lines.json $D/voices
+$PY opus.tts.asr_check $D/lines.json $D/voices      # demo: 1 expected DIFF (n1 "Graywater" → "gray water")
 
 # 2. score edit → music/score.wav (+ CUES.md, measure.json); set OUT_DIR=... to write elsewhere
 (cd $D/music && ../../../../.venv/bin/python edit.py)
 
 # 3. mix → demo/mix.wav (optional arg: another output path)
-$PY $D/mix.py
+$PY $D/demo/film.py
 
 # 4. subtitles → styles/hd-2d/hd-2d.srt
 $PY $D/tools/srt.py
 
 # 5. review stills of the tilt-shift cut (≈0.1–0.2 s per frame)
-node core/render/still.mjs $D 8 16.9 30.5 42.8 53.8 62 71 --q tilt=1 --out $D/out/review
+python demo/film.py demo/film.py --draft|--hd|--still $D 8 16.9 30.5 42.8 53.8 62 71 --q tilt=1 --out $D/out/review
 
 # 6. render the TILT-SHIFT CUT (the version in the library): 4590 frames at 60 fps
 #    26–37 fps with 2 workers (≈2.5 min)
-node core/render/video.mjs $D --fps 60 --workers 2 --q tilt=1 --out $D/out/video_tilt.mp4
+python demo/film.py demo/film.py --draft|--hd|--still $D --fps 60 --workers 2 --q tilt=1 --out $D/out/video_tilt.mp4
 
 # 7. mux: loudnorm −14 LUFS, grain 0 (pixel art: no film grain)
-sh core/render/mux.sh $D/out/video_tilt.mp4 $D/mix.wav styles/hd-2d/hd-2d.mp4 60 0
+sh opus.film mux $D/out/video_tilt.mp4 $D/mix.wav styles/hd-2d/hd-2d.mp4 60 0
 ```
 
 `?tilt=1` is what makes the tilt-shift cut: it is a **render-time post effect** inside `post_ts.js` (not a second pass over a finished video). Without it you get the plain DOF version. Other page switches: `ss=1` (no supersampling, faster previews), `only=harbor|forest|cliff` (build one set), `nobloom`, `nodof`, `noglow`, `nocredit=1` (hide the end credit line).
 
 **Partial re-render** (e.g. after changing the title card): render only the tail and splice it onto the existing `out/video_tilt.mp4` (frames 0–4019 are untouched by title-card changes), then mux again. Back up the current film first (`hd-2d_v1.mp4`). Audio is untouched (same `mix.wav` → bit-identical decoded audio).
 ```sh
-node $D/tools/render_range.mjs 67 76.5 --workers 2 --q tilt=1 --out $D/out/tail.mp4          # 570 frames ≈ 15 s
+python demo/film.py 67 76.5 --workers 2 --q tilt=1 --out $D/out/tail.mp4          # 570 frames ≈ 15 s
 ffmpeg -y -i $D/out/video_tilt.mp4 -i $D/out/tail.mp4 -filter_complex \
   "[0:v]trim=end_frame=4020,setpts=PTS-STARTPTS[a];[1:v]setpts=PTS-STARTPTS[b];[a][b]concat=n=2:v=1:a=0[v]" \
   -map "[v]" -c:v libx264 -preset medium -crf 14 -pix_fmt yuv420p $D/out/video_tilt_new.mp4   # 25–150 s (CPU-bound, slower when other renders run)
-sh core/render/mux.sh $D/out/video_tilt_new.mp4 $D/mix.wav styles/hd-2d/hd-2d.mp4 60 0          # 35–245 s, same caveat
+sh opus.film mux $D/out/video_tilt_new.mp4 $D/mix.wav styles/hd-2d/hd-2d.mp4 60 0          # 35–245 s, same caveat
 ```
 
-When you change the story: edit `story.js` first, then copy the voice start times into `vo_times.json` (mix.py reads that file, not story.js), keep `sfx_events.json` footsteps in step with the sets' walk frames, and move the cue constants at the top of `music/edit.py` (`T_CAESURA`, `T_SILENCE`, `T_HIT`, `NARRATION`).
+When you change the story: edit `story.js` first, then copy the voice start times into `vo_times.json` (demo/film.py reads that file, not story.js), keep `sfx_events.json` footsteps in step with the sets' walk frames, and move the cue constants at the top of `music/edit.py` (`T_CAESURA`, `T_SILENCE`, `T_HIT`, `NARRATION`).
 
 Pitfalls, with the demo's props and numbers:
 
@@ -159,7 +159,7 @@ Pitfalls, with the demo's props and numbers:
 ## Engine reference
 
 ### Page contract (`main.js`)
-`window.render(t)` picks the shot (`shotAt(t)`), maps it to a set (`SET_OF`), points the DOF pass at that set's scene, resets post defaults (bloom .55/.85, exposure 1.15, warm .1, sat 1.05, vignette .62), calls `set.update(t, shot, camera, post, renderer)`, applies tilt-shift if `?tilt`, renders the composer, then draws the overlay (`drawOverlay(t, shot)`). One `PerspectiveCamera(32, 16/9, .3, 2000)` is shared by all sets; each set sets fov/position/lookAt every frame.
+`Film.render_frame / Film.cue(t)` picks the shot (`shotAt(t)`), maps it to a set (`SET_OF`), points the DOF pass at that set's scene, resets post defaults (bloom .55/.85, exposure 1.15, warm .1, sat 1.05, vignette .62), calls `set.update(t, shot, camera, post, renderer)`, applies tilt-shift if `?tilt`, renders the composer, then draws the overlay (`drawOverlay(t, shot)`). One `PerspectiveCamera(32, 16/9, .3, 2000)` is shared by all sets; each set sets fov/position/lookAt every frame.
 
 ### Modules and key functions
 | Module | Function | What / key params |
@@ -183,7 +183,7 @@ Pitfalls, with the demo's props and numbers:
 | `chars.js` | `makeChar('wren'|'keeper', extraPoses)` → `{root, mesh, frame(name), face(cam, flip), lanternPos(name, flip)}` | 34×50 px atlas + emissive atlas (lantern glass); `root.userData.char` is what the tilt tracker looks for |
 | `post_ts.js` | `makePost(renderer, scene, cam, w, h, {ssaa, ao})` → `{composer, dof, bloom, vig}` | `dof.focus` (m), `dof.aper` (px·m), `dof.maxCoc` (px), `dof.tiltAmt/tiltC/tiltW/tiltF`; `vig.uniforms.amt/warm/sat/contrast/fade` |
 | `ui.js` | `drawOverlay(t, shot)` · `overlayReady()` | reads `story.js` `VO` and `voices/dur.json` |
-| `/core/lib.js` | `track(keys)` · `monotone` · `seg` · `ss` · `eio` · `eo` · `lerp` · `clamp` | camera paths and easing |
+| `/opus.math` | `track(keys)` · `monotone` · `seg` · `ss` · `eio` · `eo` · `lerp` · `clamp` | camera paths and easing |
 
 ### Minimal new set
 ```js
@@ -193,19 +193,19 @@ import { cobbles, glow } from './px.js';
 import { mat, mesh, house } from './kit.js';
 import { sky, particles, flick } from './fx.js';
 import { makeChar } from './chars.js';
-import { track, seg, ss } from '/core/lib.js';
+import { track, seg, ss } from '/opus.math';
 
 export function buildAlley() {
-  const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2('#16223a', .03);
+  const scene = new opus.gl3dScene(); scene.fog = new opus.gl3dFogExp2('#16223a', .03);
   const SK = sky(); scene.add(SK.mesh);
-  const moon = new THREE.DirectionalLight('#8fa8e0', 1.1); moon.position.set(-20, 30, -20); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
-  scene.add(moon, new THREE.HemisphereLight('#3a4c7a', '#0a0a12', .9));
-  scene.add(mesh(new THREE.BoxGeometry(30, .4, 12).translate(0, -.2, 0), mat(cobbles(96, 96))));
+  const moon = new opus.gl3dDirectionalLight('#8fa8e0', 1.1); moon.position.set(-20, 30, -20); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
+  scene.add(moon, new opus.gl3dHemisphereLight('#3a4c7a', '#0a0a12', .9));
+  scene.add(mesh(new opus.gl3dBoxGeometry(30, .4, 12).translate(0, -.2, 0), mat(cobbles(96, 96))));
   scene.add(house({ x: -4, z: -5, w: 6, d: 5, h: 4.5, door: 1.2 }), house({ x: 4, z: -5, w: 5, d: 5, h: 5, wall: 'wall3', roof: 'roof2' }));
   const hero = makeChar('wren'); scene.add(hero.root);
-  const lamp = new THREE.PointLight('#ffb050', 3, 10, 2); lamp.castShadow = true; lamp.shadow.bias = -.004; scene.add(lamp);
+  const lamp = new opus.gl3dPointLight('#ffb050', 3, 10, 2); lamp.castShadow = true; lamp.shadow.bias = -.004; scene.add(lamp);
   const halo = glow('#ffc070', 1.1, 1.2); scene.add(halo);
-  const fill = new THREE.PointLight('#9fb2e8', 1.5, 7, 2); scene.add(fill);                 // cool front fill: never skip
+  const fill = new opus.gl3dPointLight('#9fb2e8', 1.5, 7, 2); scene.add(fill);                 // cool front fill: never skip
   const dust = particles(80, (i, t, o) => { o.x = (i * 7.3 % 20) - 10 + t * .1; o.y = (i * 3.1 % 4); o.z = (i * 5.7 % 6) - 3; o.a = .3; o.s = .05; o.r = .7; o.g = .8; o.b = 1; }, { soft: 1 });
   scene.add(dust);
   const camP = track([[0, [-2, 5.5, 10]], [8, [2, 5, 9]]]), camL = track([[0, [-1, .8, 0]], [8, [2, .8, 0]]]);
@@ -224,4 +224,4 @@ export function buildAlley() {
   return { scene, update };
 }
 ```
-Then check it with `node core/render/still.mjs styles/hd-2d/demo <t> --q 'tilt=1&only=alley'` (add `alley` to the `ONLY` switch in `main.js`).
+Then check it with `python demo/film.py demo/film.py --draft|--hd|--still styles/hd-2d/demo <t> --q 'tilt=1&only=alley'` (add `alley` to the `ONLY` switch in `main.js`).

@@ -36,7 +36,7 @@ Example (our demo): black #16161C, sepia #763C1A, grey #686662 (70 %), red #CC22
 ## 4. Type & subtitles
 
 - **Roles**: single-line sans for figures and Latin labels (2.5–10 mm on the sheet; 40–50 mm for a hero number); hairline CJK labels 3–5 mm; a hatched serif for the sheet title. All OFL, subset to the characters used; letters are baked into stroke data, the page loads no font.
-- **Labels live on the sheet**: next to what they name, one language per line (Chinese line, then English line, then the value), never in screen space.
+- **Labels live on the sheet**: next to what they name, one language per line (Hindi line, then English line, then the value), never in screen space.
 - **Weight by retracing**: titles and key values drawn two or three times with a 0.2–0.3 mm offset.
 - **Legibility**: anything to be read must reach ≥ 30 px cap height at 1080p when the camera holds on it; small legend text may stay unread.
 - Hold readable text ≥ CJK characters ÷ 4.5 + other characters ÷ 15 + 1.5 s, measured from when its last stroke is drawn.
@@ -95,10 +95,8 @@ Our demo opens on a pen chosen from the rack in macro, builds on *contours growi
 
 ## 10. Engine
 
-- `demo/plot.js`: `buildProgram(data)` (stroke list → machine ops with kinematics, pen changes, marks), `plotState(G, P)` (pen position, holder height, gripper, strokes done at machine time P), `drawStroke()` (ink on a canvas window, partial strokes), `RACK()`.
-- `demo/main.js`: `WARP` (film time → machine time stretches with jumps), `makeSheet()` (paper canvas + patches, incremental redraw), the gantry/holder/gripper/rack rig, the lifted-line layer (`LineSegments2`), camera per shot, `window.TEXTS` from text blocks, the end card plotted in screen space.
-- `demo/tools/textlib.py`: single-line SVG font paths, hairline CJK outlines, hatched titles, `layout()` → strokes. `make_plot.py`: marching-squares contours, hillshade hatching, route and profile, every label, the plotting order → `plot.json`. `fetch_dem.py`, `crop_dem.py`, `route.py`: NASADEM download, crop, least-cost route.
-- Minimal example: a list of polylines for a bar chart → `buildProgram({strokes})` → render the sheet at `plotState(G, t)`; the machine and timing come for free.
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `pen-plotter` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

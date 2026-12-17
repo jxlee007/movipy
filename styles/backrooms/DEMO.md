@@ -41,7 +41,7 @@ How the topic is framed (the same trick works for others): turn the topic into *
 | Breaking a rule | Turn a corner to the red EXIT; hold still in total silence; push in; door opens on its own |
 | Ending | Final notice in focus ≥3 s → REC off: freeze, tear, black |
 
-**The "thing"** is never a close-up: a 2.4 m silhouette (a colleague who is wrong by 15–40 %: small head, long tilted neck, narrow high shoulders, arms to the knee), drawn as an organic Canvas2D silhouette on a camera-facing billboard, ~33 m away in a stretch of dead lights with only dim light far behind it. Slow small wave (3.6 s cycle). Target: *you can tell it is waving, you cannot count fingers.* Exclude the billboard from the GTAO pre-pass (`mesh.isPoints = true`) or it stamps a dark rectangle.
+**The "thing"** is never a close-up: a 2.4 m silhouette (a colleague who is wrong by 15–40 %: small head, long tilted neck, narrow high shoulders, arms to the knee), drawn as an organic opus.Canvas silhouette on a camera-facing billboard, ~33 m away in a stretch of dead lights with only dim light far behind it. Slow small wave (3.6 s cycle). Target: *you can tell it is waving, you cannot count fingers.* Exclude the billboard from the GTAO pre-pass (`mesh.isPoints = true`) or it stamps a dark rectangle.
 
 Demo motion numbers: 0.72 m stride, head bob 3 cm, sway 1.8 cm, roll ±0.8°, breathing 0.27 Hz, tremor at 1, 3.5 and 9 Hz; looking down at pitch ≈ −1.2 rad with the camera pushed 0.2 m forward; zoom FOV 52° → 27° with aperture ×5; three 0.1 s blackouts per flicker, AE lag ~0.45 s; doors open in 1.3 s. The motion rules:
 
@@ -100,11 +100,11 @@ styles/backrooms/demo/
   osd.js      5×7 bitmap font, REC/battery/clock, title generator      subs.js  608 captions
   main.js     renderer, post chain (core/three/post.js GTAO+DOF+bloom → VHS), handheld rig, events
   sheet.js    silhouette design sheet (?sheet=1)      music/muzak.py  original hold music (sampler)
-  mix.py      all sound → mix.wav        tools/mux.sh  core mux with CRF parameter        build.sh
+  demo/film.py      all sound → mix.wav        tools/opus.film mux  core mux with CRF parameter        demo/film.py
 ```
 
-1. `node core/render/still.mjs styles/backrooms/demo <t…> [--q nosub=1|raw=1|sheet=1]` — review stills.
-2. `sh styles/backrooms/demo/build.sh` — TTS → whisper → music → events → mix → whisper on processed voices → render (1433 frames ≈ 80 s with 3 workers) → mux (−14 LUFS) → SRT → poster/styleframe.
+1. `python demo/film.py demo/film.py --draft|--hd|--still styles/backrooms/demo <t…> [--q nosub=1|raw=1|sheet=1]` — review stills.
+2. `sh styles/backrooms/demo/demo/film.py` — TTS → whisper → music → events → mix → whisper on processed voices → render (1433 frames ≈ 80 s with 3 workers) → mux (−14 LUFS) → SRT → poster/styleframe.
 
 ### Pitfalls
 

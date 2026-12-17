@@ -17,7 +17,7 @@ Not Whiteboard Explainer: that is a glossy board with ghost marks, floating mark
 
 ## 2. Materials & rendering
 
-- Canvas 2D. Each stroke is a filled ribbon (bullet nib, width ≈ constant, ±3 % noise, a 0.86→1 ramp over the first 3 widths, a 10 % lift over the last 2) built from a resampled, Chaikin-smoothed polyline with a slow arm wobble and a little finger tremor along the normal.
+- opus.Canvas. Each stroke is a filled ribbon (bullet nib, width ≈ constant, ±3 % noise, a 0.86→1 ramp over the first 3 widths, a 10 % lift over the last 2) built from a resampled, Chaikin-smoothed polyline with a slow arm wobble and a little finger tremor along the normal.
 - **Drawn up to a length**: a stroke in progress is cut at its head with a round cap; a letter in progress is revealed by a fat mask along its glyph's centre line (stroke order from a thinned skeleton), so letters keep the real font's outlines.
 - **Ink density, not alpha**: every stroke or letter adds one unit to its colour's density layer (`lighter`). Compose per pixel by transmittance: one unit = the palette colour at its opacity; n units = that transmittance to the power 1 + 0.6 (n − 1). Touch-down and sharp corners (found on the un-wobbled path, so they never flicker) add 0.3 of a unit inside the stroke.
 - **Paper**: warm white, sub-2-level grain, faint cloudy formation, a few hundred 1-px fibres, one lamp's falloff of about 3 levels from top-left. Baked once per sheet, drawn through the camera.
@@ -34,11 +34,11 @@ Not Whiteboard Explainer: that is a glossy board with ghost marks, floating mark
 
 ## 4. Type & subtitles
 
-- Latin: Kalam (OFL) — Bold for questions, labels, answers; Regular for small notes. Chinese: LXGW Marker Gothic 霞鹜漫黑 (OFL), one short line under an English question.
-- Sizes at full frame: question 92–112 px; answer 100–120 px; labels 40–60 px; notes 30–40 px; Chinese on the sheet ≥ 34 px. Each glyph gets a fixed tiny tilt, baseline and size drift (±1.3°, ±1.7 %, ±2 %); no stroke, outline, shadow or double print.
+- Latin: Kalam (OFL) — Bold for questions, labels, answers; Regular for small notes. Hindi: LXGW Marker Gothic उदाहरण (OFL), one short line under an English question.
+- Sizes at full frame: question 92–112 px; answer 100–120 px; labels 40–60 px; notes 30–40 px; Hindi on the sheet ≥ 34 px. Each glyph gets a fixed tiny tilt, baseline and size drift (±1.3°, ±1.7 %, ±2 %); no stroke, outline, shadow or double print.
 - Letters are written, not faded: questions ≈ 12 characters/s, labels 8–10/s. Written letters never boil.
 - Algebra is written in the drawing's colours, piece by piece (`v = d ÷ t`): the colour tells the viewer which line in the picture each term is.
-- **Subtitles** sit on a torn slip of the same paper laid over the bottom of the frame (straight top and bottom, torn ends, 96 % opaque, 1-px hairline, no shadow): Chinese 38 px over English 31 px at 78 % ink, one line each, never wrapped. The slip is screen space and does not move with the camera. Keep sheet content above y ≈ 940 while a slip is up. Hold ≥ max(1.8 s, speech + 0.6 s).
+- **Subtitles** sit on a torn slip of the same paper laid over the bottom of the frame (straight top and bottom, torn ends, 96 % opaque, 1-px hairline, no shadow): Hindi 38 px over English 31 px at 78 % ink, one line each, never wrapped. The slip is screen space and does not move with the camera. Keep sheet content above y ≈ 940 while a slip is up. Hold ≥ max(1.8 s, speech + 0.6 s).
 
 ## 5. Motion quality
 
@@ -95,10 +95,8 @@ Our demo opens by following the pen as it draws the situation, then *the unknown
 
 ## 10. Engine
 
-- `demo/pen.js`: `Stroke` (resample, smooth, wobble, boil, corners), shapes (`line`, `poly`, `curve`, `arc`, `circle`, `rect`, `arrow`, `arrow2`, `wavy`, `dashed`, `hatch`), `Ink` (`stroke(s, upTo)`, `layout()` / `write(T, upTo)` for skeleton handwriting, `setCamera(M)`), `makePaper`, `paperCanvas`, `composeOn` (density → transmittance).
-- `demo/film.js`: the sheet/element timeline (`E(t0, t1, kind, items)`), camera keys and `matrix()`, the push-through match cut, the peel compositor, the subtitle slip, `window.EV` for foley and `window.TEXTS` for the reading check.
-- `demo/tools/skeleton.py`: glyph centre lines for any OFL font and character list; `demo/mix.py`: felt-marker foley from pen-down events.
-- Minimal use, not in the demo: three blue dashed lines of a triangle with red `x = ?` on one side, then a black scribble over a wrong `x = 3` and a red `x = 5`, circled: `E(0, .4, 'line', poly(...))`, `E(.5, .9, 'write', T('x = 3', ...))`, `E(1.0, 1.2, 'line', curve(zigzag))`, `E(1.3, 1.7, 'write', T('x = 5', ..., { color: 'red' }))`, `E(1.8, 2.2, 'line', circle(..., { color: 'red' }))`.
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `marker-paper` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

@@ -28,7 +28,7 @@ Native moves spent: the page writes itself (throughout), one colour as the threa
 |---|---|---|---|---|
 | 1 | 0.0–4.6 | spoon, ONE BEE, / ONE LIFETIME, the drop falls in | 3.3×, slow pull | the page writes itself |
 | 2 | 4.6–7.7 | "= 1/12" large, "teaspoon", a yellow swash | 2.5×, drift right | |
-| 3 | 7.7–10.1 | the title banner, title, Chinese line | whip up the empty page to 1.6× | whip |
+| 3 | 7.7–10.1 | the title banner, title, Hindi line | whip up the empty page to 1.6× | whip |
 | 4 | 10.1–14.4 | 1 SIP: box, banner, flower, NECTAR, droplets | tilt down, 1.75–1.85× slow push | |
 | 5 | 14.4–15.6 | the flower's yellow centre | push to 8× | |
 | 6 | 15.6–19.9 | the honey stomach alone, the bee drawn round it, 2 CARRY | cut to the same screen size, pull back to 2.1× | shape match cut |
@@ -65,24 +65,24 @@ Native moves spent: the page writes itself (throughout), one colour as the threa
   - an open cell and a wax-capped cell;
   - a row of tiny flowers;
   - the takeaway box "NECTAR + ENZYMES − WATER = HONEY".
-- Page text: English, plus one Chinese line under the title.
+- Page text: English, plus one Hindi line under the title.
 
 ## End card
 
-The footer of the page, written by the pen at 47.6–48.35 s and held to 51.0 s: a dashed rule, "How Bees Make Honey · Sketchnote 视觉笔记" on the left, "LemoLab × Claude Opus 5.5" on the right (Kalam Bold, ≈ 29 px on screen). The final framing (0.84×) leaves the footer above the subtitle slip. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+The footer of the page, written by the pen at 47.6–48.35 s and held to 51.0 s: a dashed rule, "How Bees Make Honey · Sketchnote उदाहरण" on the left, "LemoLab × Claude Opus 5.5" on the right (Kalam Bold, ≈ 29 px on screen). The final framing (0.84×) leaves the footer above the subtitle slip. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
 
 ## Build notes
 
-- **One command**: `sh styles/sketchnote/demo/build.sh` (`WORKERS=2` by default). It runs:
-  1. the sample libraries the score plays, downloaded if missing (`core/audio/sampler.py --need mix.py`), then fonts if missing (`tools/fonts.sh`);
+- **One command**: `sh styles/sketchnote/demo/demo/film.py` (`WORKERS=2` by default). It runs:
+  1. the sample libraries the score plays, downloaded if missing (`opus.audio.sampler.py --need demo/film.py`), then fonts if missing (`tools/fonts.sh`);
   2. glyph skeletons if missing (`tools/skeleton.py`);
   3. voice (Kokoro, `voice/lines.json` → `voice/out/`) and `asr_check.py`;
-  4. `timeline.py` (line starts, subtitle cues, `timeline.json`, `sketchnote.srt`);
-  5. events, picture, `mix.py`, `mux.sh`;
+  4. `timeline.py` (line starts, subtitle cues, `demo/film.pyon`, `sketchnote.srt`);
+  5. events, picture, `demo/film.py`, `opus.film mux`;
   6. readcheck (written to `demo/out/readcheck.txt`);
-  7. style frame: the finished page at 47.5 s (before the footer), rendered without the subtitle slip (`index.html?nosub=1`); poster: the film's frame at 48.7 s (`frame_sec` in `style.json`).
-- **Files**: `index.html` (engine, the page, camera, subtitles); `glyphs.json` (skeletons for Kalam Bold, Patrick Hand, ZCOOL KuaiLe); `timeline.py` (the narration starts and both subtitle languages); `mix.py` (foley, score, balance); `voice/lines.json` (the phrases; the `asr` field on the invertase line holds what the small Whisper model writes for that word).
-- **Re-render a few seconds**: `index.html?from=a&to=b` renders only [a, b) of the film.
+  7. style frame: the finished page at 47.5 s (before the footer), rendered without the subtitle slip (`demo/film.py?nosub=1`); poster: the film's frame at 48.7 s (`frame_sec` in `style.json`).
+- **Files**: `demo/film.py` (engine, the page, camera, subtitles); `glyphs.json` (skeletons for Kalam Bold, Patrick Hand, Noto Sans Devanagari); `timeline.py` (the narration starts and both subtitle languages); `demo/film.py` (foley, score, balance); `voice/lines.json` (the phrases; the `asr` field on the invertase line holds what the small Whisper model writes for that word).
+- **Re-render a few seconds**: `demo/film.py?from=a&to=b` renders only [a, b) of the film.
 - **Reading check**: readcheck lists the notes the camera passes before they have been on screen for their full reading time. They are all on screen again, whole, in the final page hold, and the voice-over or the subtitles carry the same point while they are written.
 - **Picture timing**: the picture is timed to the line starts in `timeline.py`; if the voice changes, check each line still ends before the next start.
 - **Facts on screen and in the voice**: [`demo/FACTS.md`](demo/FACTS.md).

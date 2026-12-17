@@ -2,9 +2,9 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *How a Flattened City Grew Back* 《被炸平的城市怎样长回来》 (40.0 s) · `white-model.mp4` · source in [`demo/`](demo/)
+Demo: *How a Flattened City Grew Back* 《उदाहरण》 (40.0 s) · `white-model.mp4` · source in [`demo/`](demo/)
 
-Rotterdam's centre as a 1:1000 white model (2.3 × 2.6 km: 3,887 buildings, 8,860 roof parts, 108 bridge decks). Chinese on screen, English narration, bilingual subtitles (Chinese line above, English line below). This is an unofficial film made from open data (3DBAG, Kadaster BAG, BGT); 3DGI, TU Delft, Kadaster and the City of Rotterdam did not make or endorse it.
+Rotterdam's centre as a 1:1000 white model (2.3 × 2.6 km: 3,887 buildings, 8,860 roof parts, 108 bridge decks). Hindi on screen, English narration, bilingual subtitles (Hindi line above, English line below). This is an unofficial film made from open data (3DBAG, Kadaster BAG, BGT); 3DGI, TU Delft, Kadaster and the City of Rotterdam did not make or endorse it.
 
 ## Story & structure
 
@@ -50,7 +50,7 @@ One continuous take. Camera = target, azimuth (0 = south of the target looking n
 | Shadow | 27.0–31.2 | F minor floor (contrabass, cellos, soft organ), timpani heartbeat every two beats, a click per 100 m, timpani + bell when the line lands; one glass note per roof (G5 pre-war, C6 newer) | |
 | Coda / lights | 31.2–40.0 | D♭ → E♭ held; at the lights a C major chord (horns, bowed vibraphone), relays, fan settling; tubular bell C5 and two glass notes on the end card | |
 
-Mix (`demo/mix.py`): music balanced to sit 10 dB under the voice while it speaks and ducked 40 %; hits ducked 20 %, uncompressed; bus compression on music, foley and beds only; a 38 Hz high-pass (46 Hz, 4th order on hits) and a −5 dB shelf below 62 Hz on everything but the voice; master at −14.4 LUFS with a true-peak limiter at −4.6 dBTP; `mux.sh` measures the film at −13.8 LUFS, LRA 6.1 LU. `demo/tools/impactcheck.py`: the date is the loudest momentary moment, the sun −0.7 dB under it; each follows a dip of −20 and −28 dB; the silence sits 16 dB under the median program.
+Mix (`demo/demo/film.py`): music balanced to sit 10 dB under the voice while it speaks and ducked 40 %; hits ducked 20 %, uncompressed; bus compression on music, foley and beds only; a 38 Hz high-pass (46 Hz, 4th order on hits) and a −5 dB shelf below 62 Hz on everything but the voice; master at −14.4 LUFS with a true-peak limiter at −4.6 dBTP; `opus.film mux` measures the film at −13.8 LUFS, LRA 6.1 LU. `demo/tools/impactcheck.py`: the date is the loudest momentary moment, the sun −0.7 dB under it; each follows a dip of −20 and −28 dB; the silence sits 16 dB under the median program.
 
 ## Palette & props
 
@@ -62,19 +62,19 @@ Mix (`demo/mix.py`): music balanced to sit 10 dB under the voice while it speaks
 
 ## End card
 
-Over the white model as the house lights return, a left block: 被炸平的城市怎样长回来 (Noto Sans SC 500, 64 px), *How a Flattened City Grew Back* (Inter Tight 200), an amber rule, `白模投影 · PROJECTION ON WHITE MODEL`, `3DBAG · BAG · BGT · 鹿特丹市档案馆`, the 3DBAG licence credit in fine print (3DGI and the 3D geoinformation research group, TU Delft, CC BY 4.0), `LemoLab × Claude Opus 5.5`. 35.7–40.0 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Over the white model as the house lights return, a left block: उदाहरण (Noto Sans Devanagari 500, 64 px), *How a Flattened City Grew Back* (Inter Tight 200), an amber rule, `उदाहरण · PROJECTION ON WHITE MODEL`, `3DBAG · BAG · BGT · उदाहरण`, the 3DBAG licence credit in fine print (3DGI and the 3D geoinformation research group, TU Delft, CC BY 4.0), `LemoLab × Claude Opus 5.5`. 35.7–40.0 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
 
 ## Build notes
 
 ```
 demo/
-  build.sh       one command: data (if missing) → voice → speech check → cues → events → video → mix → master → .srt → checks → poster
-  index.html     WebGL canvas + 2D overlay canvas, fonts
-  main.js        render(t): camera keys, projection state per layer, overlay, window.EV, SUBCHECK
+  demo/film.py       one command: data (if missing) → voice → speech check → cues → events → video → mix → master → .srt → checks → poster
+  demo/film.py     Numba SIMD shaders / ModernGL canvas + 2D overlay canvas, fonts
+  main.js        render(t): camera keys, projection state per layer, overlay, Film.render_frame / Film.cue, SUBCHECK
   studio.js      renderer, post, room, projection material (projLight / roofGlow), model mesh, plate, plinth, lights
   overlay.js     readouts, pins, range line, subtitle strip, end card, text registry for readcheck
-  timeline.js    beats, layers, sun clock, narration (single source; tools/export.mjs → timeline.json, voice/lines.json, cues.json)
-  mix.py         score, foley, beds, voice, mix → out/mix.wav + out/stems/
+  demo/film.py    beats, layers, sun clock, narration (single source; tools/export.mjs → demo/film.pyon, voice/lines.json, cues.json)
+  demo/film.py         score, foley, beds, voice, mix → out/mix.wav + out/stems/
   tools/         prep.py (data → model, masks, stats), rd.py (RD ↔ WGS84), sun.py (solar position), fonts.py (CJK subset);
                  export.mjs (voice/cues); cuecheck.py, subcheck.mjs, motioncheck.py, impactcheck.py, finalasr.py (checks)
   data/          model.json, water.png, zshadow.png, stats.json (generated)
@@ -82,6 +82,6 @@ demo/
   FACTS.md, CREDITS, stills/styleframe.jpg
 ```
 
-- `sh demo/build.sh` takes about 4 minutes on Apple silicon (picture ~60 s with 4 workers; TTS and the Whisper check most of the rest). `FETCH=1` re-downloads the data (~55 MB).
-- Checks it runs: `asr_check.py` with `small.en` (British spellings "centre", "metres" set in the `asr` fields), cue grid, single-line subtitle widths with the real fonts (widest 618 px against 1500 px), `readcheck.mjs`, motion per second (no flat stretch; the jumps at 2.0, 2.6 and 35.6 s are the lights and the lamp), the impact ranking. `tools/finalasr.py` checks every narration line on the final mix.
+- `sh demo/demo/film.py` takes about 4 minutes on Apple silicon (picture ~60 s with 4 workers; TTS and the Whisper check most of the rest). `FETCH=1` re-downloads the data (~55 MB).
+- Checks it runs: `asr_check.py` with `small.en` (British spellings "centre", "metres" set in the `asr` fields), cue grid, single-line subtitle widths with the real fonts (widest 618 px against 1500 px), `python demo/film.py --check`, motion per second (no flat stretch; the jumps at 2.0, 2.6 and 35.6 s are the lights and the lamp), the impact ranking. `tools/finalasr.py` checks every narration line on the final mix.
 - Demo-specific pitfalls: the 3DBAG WFS returns all LOD1.3 parts in one request at `count=20000` for this box (13,345 features); parts are kept only when fully inside the crop, which leaves a clean street margin at the plate edge. The heightfield shadow counts a roof as shaded when its tallest part's centroid cell is under the tower's shadow height (2 m grid); the 16 roofs are listed in `stats.json` with distances 262–734 m. Zalmhaven's 3DBAG roof (203.0 m above ground, 70th percentile of the highest part) matches the published roof height; the 12 m mast is not in the model. GTAO is faded out after the lamp strikes because it bands on the wide grazing views.

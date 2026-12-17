@@ -54,7 +54,7 @@ Adapting any topic: find the object that escapes, the person it should end up wi
 
 ## Palette & props
 
-- **House style = tonal painting + Redraw.** Scenes are painted in grey values only (print densities: ink 0.07, dark cloth 0.15–0.3, mid wood 0.45–0.6, skin 0.8, shirts and aprons 0.9–0.95), with soft light gradients and a thin separation line. The **Redraw** pass (WebGL2) then inks the whole frame: difference-of-Gaussians contours on the dark side of every edge, the luminance posterised into five soft wash steps, and 45° hatching (then crossed) in the darks that is re-drawn every two frames like hand-redrawn animation. Real video frames go through the same pass ("redraw mode", see `stills/frame_redraw.jpg`), so footage and drawing share one hand.
+- **House style = tonal painting + Redraw.** Scenes are painted in grey values only (print densities: ink 0.07, dark cloth 0.15–0.3, mid wood 0.45–0.6, skin 0.8, shirts and aprons 0.9–0.95), with soft light gradients and a thin separation line. The **Redraw** pass (Numba SIMD shaders / ModernGL) then inks the whole frame: difference-of-Gaussians contours on the dark side of every edge, the luminance posterised into five soft wash steps, and 45° hatching (then crossed) in the darks that is re-drawn every two frames like hand-redrawn animation. Real video frames go through the same pass ("redraw mode", see `stills/frame_redraw.jpg`), so footage and drawing share one hand.
 - **Print** (`FilmPost`): silver tone with 0.10–0.36 sepia, print black 0.055 / white 0.93, S-curve, halation on highlights, uneven density, flicker, gate weave with the occasional perforation jump, broken vertical scratches (white = scraped emulsion, dark = dirt on the negative), brown burn creeping from the edges, vignette, two-octave silver grain. Then `damage()` adds dust, a hair in the gate and the rare blotch.
 - **Frame**: 1440×1080 in the centre of 1920×1080, rounded 22 px aperture with a soft dark rim; the sides are the theatre — velvet drapes lit by the screen's spill and by footlights. The curtains part at the start and close at the end.
 - **Characters**: realistic 7.5-head adults and a 5-head child on a 2.5D rig (joints solved in 3D, projected with a yaw), silent-era make-up (pale skin, dark lids and lips). Silhouette marks of the demo hero: a pleated baker's cap, a dark waistcoat over a white shirt, a long white apron.
@@ -87,21 +87,21 @@ Adapting any topic: find the object that escapes, the person it should end up wi
 
 ```
 styles/silent-film/demo/
-  timeline.js    cue-sheet sections (bpm, beats) + named hits — the single source of truth → tools/dump_timeline.mjs → timeline.json
-  engine/        ink.js (tonal forms, ink line, wash, hatch, drawShape) · redraw.js (Redraw: frame → ink drawing, WebGL2)
+  demo/film.py    cue-sheet sections (bpm, beats) + named hits — the single source of truth → tools/dump_timeline.mjs → demo/film.pyon
+  engine/        ink.js (tonal forms, ink line, wash, hatch, drawShape) · redraw.js (Redraw: frame → ink drawing, Numba SIMD shaders / ModernGL)
                  film.js (FilmPost print + damage) · cards.js (intertitles, deco borders, iris, theatre) · figure.js + heads.js (2.5D rig)
   chars.js poses.js sets.js   the cast, key poses, town set pieces
   shots.js       one function per section: bakery · chase · market · roll · sil · tender · irisShot (tonal paintings)
   film.js        assembly: shot → Redraw → iris → FilmPost → gate + curtains; per-section look (damage, sepia, sampling fps, crank)
-  cardspecs.js   the intertitles        frames.js   model sheet, card sheet, redraw sample, one-colour example
+  cardspecs.js   the intertitles        demo/film.py --still   model sheet, card sheet, redraw sample, one-colour example
   sheets.js      rig check scenes, not in the film: ?scene=sheets.test (turnaround + run pose) · heads · redrawFig · armTest · loafTest
   stage.js       the small scene → FilmPost → gate helper that sheets.js draws through
-  music/score.py  photoplay score from timeline.json      mix.py   score + projector
+  music/score.py  photoplay score from demo/film.pyon      demo/film.py   score + projector
   tools/         cuecheck.py · subs.py · dump_timeline.mjs
 ```
-1. Write the cue sheet (`timeline.js`) first: sections, tempi, and every gag beat as a named hit. The score is generated from the same file, so every hit lands (0 ms).
+1. Write the cue sheet (`demo/film.py`) first: sections, tempi, and every gag beat as a named hit. The score is generated from the same file, so every hit lands (0 ms).
 2. Paint each shot in greys (`?scene=` stills for review), then look at it through the whole pipeline — the Redraw pass changes what reads.
-3. `sh demo/build.sh`: timeline → score → cue check → mix → srt → render (≈ 55 s with 2 workers for 1301 frames) → mux (−14 LUFS) → grain re-encode → stills. About 2.5 minutes.
+3. `sh demo/demo/film.py`: timeline → score → cue check → mix → srt → render (≈ 55 s with 2 workers for 1301 frames) → mux (−14 LUFS) → grain re-encode → stills. About 2.5 minutes.
 4. Review 1 frame per second, then frame strips for every gag at 0.1–0.2 s.
 
 ## Engine reference

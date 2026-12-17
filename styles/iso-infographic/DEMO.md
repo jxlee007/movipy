@@ -68,7 +68,7 @@ Frame so the subject is at least 1/3 of the frame height at key moments (the han
 
 ## Score structure
 
-- **Music first.** `demo/timeline.js` is the only source of truth for times. The score, the foley events and the checks all read it (`tools/cuecheck.py`: 68 cue points, 0 ms offset).
+- **Music first.** `demo/demo/film.py` is the only source of truth for times. The score, the foley events and the checks all read it (`tools/cuecheck.py`: 68 cue points, 0 ms offset).
 - **Score:** original **acoustic world groove**, about 100 BPM. Nylon guitar fingerpicking (D–A–Bm–G) and kalimba, then shaker, bongo, cajon backbeat and conga, plus upright bass (`jazz_bass`) at the port and at sea. The fast-forward takes a B-minor colour. No piano, no string pads. A three-note **bean motif** on kalimba (A4–F#4–D4) plays on the first landing, on the final tag and in the station arpeggio at the end. The café section slows from 100 to about 70 BPM and stops; after the silence one guitar restarts at 80 BPM.
 - **Two real silences:** the dive (30.0–33.6 s; only the line and a −66 dB hull creak) and before the first drop of coffee (45.3–45.9 s; digital zero). The first sound after each is one of the most important in the film: **the ship's horn** (about 10 dB above everything else; a D2 saw stack with detune and a 2.8 s tail) and **one drop into an empty cup**.
 - **Three layers:**
@@ -123,22 +123,22 @@ Frame so the subject is at least 1/3 of the frame height at key moments (the han
 
 ```
 styles/iso-infographic/demo/
-  timeline.js   tempo grid, cue times, subtitles, km numbers (single source of truth)
+  demo/film.py   tempo grid, cue times, subtitles, km numbers (single source of truth)
   engine.js     the style: projection, camera, 3-tone solids, labels, insets, cutaways, Isotype, people, any-shape extrusion
   world.js      the board: coasts, terraced hill, beds, roads, ports, ship, cranes, city, cutaway buildings, hold/containers/sacks
   hero.js       close-ups: palm, picking fingers, branch, cherry, cup, km tag
   film.js       camera path, story state, stations, overlays, subtitles, title/end card, sound events
-  music/score.py   original score (sampler)      mix.py   ambience + foley + voice + ducking
+  music/score.py   original score (sampler)      demo/film.py   ambience + foley + voice + ducking
   tools/        cuecheck.py subs.py final_asr.py review.sh      tests.js   hero + any-shape test scenes
 ```
-1. Write `timeline.js` and the cue map first. Draw the board as a square in world units (S = 240). Lay out the Z route, then the stations.
+1. Write `demo/film.py` and the cue map first. Draw the board as a square in world units (S = 240). Lay out the Z route, then the stations.
 2. Build the station scenes, reviewing each at its zoom with `?k=…&cx=…&cy=…` stills. Render the two hero close-ups on their own (`?test=hero`, `?test=hero&end=1`) until they match.
-3. `sh demo/build.sh` rebuilds everything in about 2 minutes: TTS → whisper → score → events → cue check → mix → srt → render (1,411 frames in about 35 s with 2 workers) → mux (−14 LUFS, grain 0) → final whisper → stills.
+3. `sh demo/demo/film.py` rebuilds everything in about 2 minutes: TTS → whisper → score → events → cue check → mix → srt → render (1,411 frames in about 35 s with 2 workers) → mux (−14 LUFS, grain 0) → final whisper → stills.
 4. Review with `bash demo/tools/review.sh out/revN 6 $(seq 0.3 1 58.3)` at least twice, plus frame strips of the dive, the snap-out, the landing and the pour taken from the muxed mp4.
 
 ## Engine reference
 
-`demo/engine.js` is dependency-free ES module code for Canvas 2D. Everything is queued and depth-sorted until `flush()`.
+`demo/engine.js` is dependency-free ES module code for opus.Canvas. Everything is queued and depth-sorted until `flush()`.
 
 | API | What it does |
 |---|---|

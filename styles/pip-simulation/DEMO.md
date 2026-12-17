@@ -2,9 +2,9 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *Is Faster Better?* 《跑得快，就更好吗？》 (52.0 s) · `pip-simulation.mp4` · source in [`demo/`](demo/)
+Demo: *Is Faster Better?* 《उदाहरण，उदाहरण？》 (52.0 s) · `pip-simulation.mp4` · source in [`demo/`](demo/)
 
-160 Pips, each born with its own speed, race for beans on a lab board. Eat one bean and you live; eat two and you leave a copy; but running costs speed² energy every second. We follow one fast Pip that eats first and runs dry first, hand the story to a slow one that keeps going, judge the first night, then run 20 generations until the board has turned blue and the Pips line up into the answer: the mean speed falls from 1.25 to 0.73. Narrated in English (Kokoro `bm_george`) with Chinese and English subtitles. Every number is an output of the simulation in [`demo/filmsim.js`](demo/filmsim.js); see [`demo/FACTS.md`](demo/FACTS.md).
+160 Pips, each born with its own speed, race for beans on a lab board. Eat one bean and you live; eat two and you leave a copy; but running costs speed² energy every second. We follow one fast Pip that eats first and runs dry first, hand the story to a slow one that keeps going, judge the first night, then run 20 generations until the board has turned blue and the Pips line up into the answer: the mean speed falls from 1.25 to 0.73. Narrated in English (Kokoro `bm_george`) with Hindi and English subtitles. Every number is an output of the simulation in [`demo/filmsim.js`](demo/filmsim.js); see [`demo/FACTS.md`](demo/FACTS.md).
 
 ## Story & structure
 
@@ -29,28 +29,28 @@ Film time (`CUE` and `SHOTS` in `demo/film.js`).
 | S4→S5 | 27.0–28.3 | | rise to overhead | |
 | S5 | 28.4–37.3 | Generations 2–20: a mint wave sweeps the board each morning, the old sink, the new pop up; left column on a light plate: big generation number, head count, mean speed, a large chart whose dot drops in on each wave | overhead tilting down and orbiting; 32.0–34.4 hard cut to a low close-up in generation 9 (one of 20 fast Pips left, the slow ones turning to look at it); hard cut back to the other side | the morning wave; waves speed up from 0.44 s to 0.25 s |
 | S6 | 37.5–45.4 | The bars and the axis are printed onto the board; generation 20 walks into its slots; counts appear; "1.25 → 0.73" upper right with a mint underline | tilt down from overhead to oblique, slow push, still from 45.4 | Pips into the chart |
-| End | 45.4–52.0 | "Rules in, results out. / 规则写进去，结果跑出来。" lower right until 48.8; 48.9–49.4 the end card is printed on the board in front of the histogram, held to 52.0 | locked | |
+| End | 45.4–52.0 | "Rules in, results out. / उदाहरण，उदाहरण。" lower right until 48.8; 48.9–49.4 the end card is printed on the board in front of the histogram, held to 52.0 | locked | |
 
 ## Narration and subtitles
 
 Kokoro `bm_george`, speed 0.9 (about 2.5 words per second), ten lines in `demo/voice/lines.json`, each checked with `asr_check.py` (line 3's "there" is a homophone of "their"; its `asr` field says so). Numbers are spelled out in the voice text and written as digits in the subtitles. Subtitles are burned in (`SUBS` in `film.js`) and exported to `pip-simulation.srt`; each cue holds at least the line plus 0.6 s (shortest cue 3.0 s).
 
-| Start (s) | English | Chinese |
+| Start (s) | English | Hindi |
 |---|---|---|
-| 0.4 | 160 Pips. Each one is born with its own speed. | 160 只小人，每只天生一个速度。 |
-| 6.0 | One bean keeps you alive. Two beans make a copy. | 吃到一颗能活下来，吃到两颗多生一只。 |
-| 10.65 | The fast ones get there first. | 跑得快的，先抢到豆子。 |
-| 13.75 | But speed burns energy, and they run dry. | 可速度很耗体力，它们很快就跑不动了。 |
-| 17.8 | The slow ones just keep going. | 慢的，一直在走。 |
-| 22.0 | By nightfall, the slow ones have left three times as many children. | 天黑时，慢的留下的后代是快的三倍。 |
-| 27.3 | Now run it again. 20 generations. | 再跑一次，跑 20 代。 |
-| 31.4 | Every morning, there is a little more blue on the board. | 每天早上，台面上的蓝色都多一点。 |
-| 38.0 | The average speed falls from 1.25 to 0.73. | 平均速度从 1.25 降到 0.73。 |
-| 45.0 | Faster wasn't better. Under these rules, the slow ones win. | 跑得快不一定更好。在这套规则下，慢的赢了。 |
+| 0.4 | 160 Pips. Each one is born with its own speed. | 160 उदाहरण，उदाहरण。 |
+| 6.0 | One bean keeps you alive. Two beans make a copy. | उदाहरण，उदाहरण。 |
+| 10.65 | The fast ones get there first. | उदाहरण，उदाहरण。 |
+| 13.75 | But speed burns energy, and they run dry. | उदाहरण，उदाहरण。 |
+| 17.8 | The slow ones just keep going. | उदाहरण，उदाहरण。 |
+| 22.0 | By nightfall, the slow ones have left three times as many children. | उदाहरण，उदाहरण。 |
+| 27.3 | Now run it again. 20 generations. | उदाहरण，उदाहरण 20 उदाहरण。 |
+| 31.4 | Every morning, there is a little more blue on the board. | उदाहरण，उदाहरण。 |
+| 38.0 | The average speed falls from 1.25 to 0.73. | उदाहरण 1.25 उदाहरण 0.73。 |
+| 45.0 | Faster wasn't better. Under these rules, the slow ones win. | उदाहरण。उदाहरण，उदाहरण。 |
 
 ## Score
 
-120 bpm, G major (`demo/mix.py`, events from the page).
+120 bpm, G major (`demo/demo/film.py`, events from the page).
 
 | Section | Music | Foley |
 |---|---|---|
@@ -65,7 +65,7 @@ Kokoro `bm_george`, speed 0.9 (about 2.5 words per second), ten lines in `demo/v
 | 37.5–43.4 | thinner groove; a soft xylophone note per Pip landing in its slot (pitch = its speed) | |
 | 43.5–52 | harp sweep, vibraphone, bowed vibraphone G chord, hang; at 48.9 a hang, harp and glockenspiel tail rings out to the end | a soft stamp as the end card prints |
 
-The voice is compressed and set about 10 dB above the bed by RMS; the music is cut about 5 dB at 300 Hz–4 kHz and ducks about 5 dB more under the voice. Mastered by `core/render/mux.sh` to −14 LUFS.
+The voice is compressed and set about 10 dB above the bed by RMS; the music is cut about 5 dB at 300 Hz–4 kHz and ducks about 5 dB more under the voice. Mastered by `opus.film mux` to −14 LUFS.
 
 ## Palette & props
 
@@ -73,34 +73,34 @@ The style palette (STYLE.md §3) with speed as the ramp: cobalt (slowest, 0.7) �
 
 ## End card
 
-Printed on the board in front of the histogram (lower right of the last shot), from 48.9 s (fully printed at 49.4 s) to 52.0 s: *Is faster better?* / 跑得快，就更好吗？ / BLOB SIMULATION · 小人模拟实验 / **LemoLab × Claude Opus 5.5**. Its rectangle is cast from the screen onto the board and the type is pre-stretched against the perspective so it reads at normal proportions.
+Printed on the board in front of the histogram (lower right of the last shot), from 48.9 s (fully printed at 49.4 s) to 52.0 s: *Is faster better?* / उदाहरण，उदाहरण？ / BLOB SIMULATION · उदाहरण / **LemoLab × Claude Opus 5.5**. Its rectangle is cast from the screen onto the board and the type is pre-stretched against the perspective so it reads at normal proportions.
 
 ## Build & code
 
 New clone: `sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments freepats`, `sh tools/fetch.sh instruments vsco2ce`, `sh tools/fetch.sh instruments vcsl`. Then from the library root:
 
 ```sh
-sh styles/pip-simulation/demo/build.sh     # fonts and voice if missing, speech check, events, picture (2 workers), mix, master, subtitles, readcheck, poster
+sh styles/pip-simulation/demo/demo/film.py     # fonts and voice if missing, speech check, events, picture (2 workers), mix, master, subtitles, readcheck, poster
 ```
 
 | File | What it is |
 |---|---|
-| `demo/index.html`, `demo/main.js` | the page; `?a=&b=` renders a stretch of the film |
-| `demo/film.js` | the whole film: cues, shots and cameras, Pip acting, generations and waves, the histogram, the end card, type and subtitles, sound events, `window.TEXTS` |
+| `demo/demo/film.py`, `demo/main.js` | the page; `?a=&b=` renders a stretch of the film |
+| `demo/film.js` | the whole film: cues, shots and cameras, Pip acting, generations and waves, the histogram, the end card, type and subtitles, sound events, `Film.render_frame / Film.cue` |
 | `demo/filmsim.js` | the simulation (rules, seed 11, k = 0.7); records day 1 step by step and every generation's morning |
 | `demo/blob.js` | the Pip: lathe body, tuft, feet, expressions, flock material, instanced crowd |
 | `demo/stage.js`, `demo/post.js` | renderer, lights, the shader-gridded board, printed decals; post (copy of `core/three/post.js`) |
 | `demo/palette.js` | the only place colours are defined |
-| `demo/mix.py` | narration, score and foley from `out/events.json` |
+| `demo/demo/film.py` | narration, score and foley from `out/events.json` |
 | `demo/subs.mjs`, `demo/make_fonts.py` | subtitle export; font preparation |
 
 Picked by code, not by hand: the fast and the slow Pip (ids 149 and 126 in the run), the azimuths of the opening and tracking cameras (clear line of sight), the generation-9 close-up subject.
 
-Reading-time check (`node core/render/readcheck.mjs styles/pip-simulation/demo`; `window.TEXTS` reports every type element except the subtitles, which are checked through the `.srt`). It does not pass; the picture is left as it is:
+Reading-time check (`python demo/film.py demo/film.py --check styles/pip-simulation/demo`; `Film.render_frame / Film.cue` reports every type element except the subtitles, which are checked through the `.srt`). It does not pass; the picture is left as it is:
 
 - Counters that change with the simulation never hold one value long: the head count and its −gone / +born line in the verdict, the generation number and its "pips · mean speed" line, the bar counts as they appear.
 - S2 rules: "Running costs energy:" / "speed² every second" (2.2 s), "→ one more" (1.96 s), "COLOUR = SPEED" and the ramp ends "slow 0.6" / "1.9 fast" (1.6–1.7 s), each shorter than its reading time.
 - Generation 9 close-up tag: "one of 20 fast pips left" (1.84 s), "generation 1 had 41" (1.76 s).
-- End line "规则写进去，结果跑出来。" (3.36 s against 3.86 s).
+- End line "उदाहरण，उदाहरण。" (3.36 s against 3.86 s).
 - End card: held 2.56 s; read as one block of 66 characters it would need 7.9 s.
 - The small "SPEED" axis label sits outside the frame in the final framing (it is never seen).

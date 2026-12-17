@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lemo-opuscar"
+version = "3.0.0"
+description = "Pure-Python filmmaking engine (Hindi + English) for coding agents and low-RAM CPU systems"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=1.26",
+    "numba>=0.60",
+    "pillow>=11.0",
+    "scipy>=1.13",
+    "soundfile>=0.12",
+    "soxr>=0.4",
+    "fonttools>=4.50",
+    "imageio-ffmpeg>=0.5",
+    "moderngl>=5.10",
+    "skia-python>=130.0",
+]
+
+[project.optional-dependencies]
+voice = [
+    "edge-tts>=6.1",
+    "kokoro-onnx>=0.4",
+    "faster-whisper>=1.0",
+    "av<19",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+opus = "opus.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["opus*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = [".venv", "out", "public"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501", "E741"]
+

@@ -38,12 +38,12 @@ Example (our demo): deep sea #0E2230, shallows #1F5A5C, sand highlight #E8D2A6, 
 
 ## 4. Type & subtitles
 
-- **A condensed grotesk** for everything Latin (e.g. Barlow Condensed, OFL): country names 600 at ~30 px with wide tracking (≈ 0.3 em); sea names 500 at ~21 px, pale blue; island and port names 15 px; data numbers 600 at 70–96 px with a small unit and a smaller source line beside or under them. A CJK sans (e.g. Noto Sans SC, OFL, subset to the characters used) for Chinese, ≥ 34 px.
+- **A condensed grotesk** for everything Latin (e.g. Barlow Condensed, OFL): country names 600 at ~30 px with wide tracking (≈ 0.3 em); sea names 500 at ~21 px, pale blue; island and port names 15 px; data numbers 600 at 70–96 px with a small unit and a smaller source line beside or under them. A CJK sans (e.g. Noto Sans Devanagari, OFL, subset to the characters used) for Hindi, ≥ 34 px.
 - **Labels sit on the map** where the thing is, and fade with the camera's height: a far set (countries, seas) hands over to a near set (islands, ports). A label the frame would cut fades out instead.
 - **Measurements are drawn, then labelled**: a line grows from its middle to both ends, end ticks snap on, then the label appears beside the line, never on the data.
 - **A cross-section is labelled like an engineering drawing**: a small caption and a headline in the upper left, the exaggeration factors under them, a depth scale on the side, dashed soundings from the surface to the floor with their value.
-- **Title**: a pin on the place, a ring pulse, a leader line to the title set in empty space (sea, sky); English with one short Chinese line under it.
-- **Subtitles** (when the film is spoken): a map-legend shelf at the bottom left, an amber vertical rule, one Chinese line over one English line, never wrapped, on a soft dark gradient floor; map labels keep out of that area.
+- **Title**: a pin on the place, a ring pulse, a leader line to the title set in empty space (sea, sky); English with one short Hindi line under it.
+- **Subtitles** (when the film is spoken): a map-legend shelf at the bottom left, an amber vertical rule, one Hindi line over one English line, never wrapped, on a soft dark gradient floor; map labels keep out of that area.
 - **Sources**: one small line in a corner for the whole film (data, imagery licence, OSM ODbL if used, "routes schematic", the vertical exaggeration).
 
 ## 5. Motion quality
@@ -104,10 +104,8 @@ Our demo opens on *the dive from orbit*, uses *cut the map open* and *quantities
 
 ## 10. Engine
 
-- `demo/index.html`: the demo's whole film on one timeline (its strait, ships and pipelines are the demo's subject; your film maps its own): terrain meshes with baked shadows, the ribbon shader, ships, the cross-section wall, pillars, pipelines, the globe and its routes, both camera tracks and the globe ↔ map conversion, the 2D overlay (labels, measurements, rulers, subtitles, end card).
-- `demo/post.js`: physical depth of field, bloom, grade (a copy of `core/three/post.js`).
-- `demo/tools/`: `fetch.py`, `fetch_wide.py`, `fetch_world.py` (tiles), `prep.py`, `prep_wide.py` (height grids, graded albedo, depth-shaded sea, water masks), `bake.py` (low-sun shadows), `fonts.py`, `cues.py`.
-- **Extra packages**: none; the data tools use the standard library, numpy, SciPy and Pillow from the library's venv.
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `map-explainer` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

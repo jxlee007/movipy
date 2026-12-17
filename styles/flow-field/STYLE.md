@@ -1,4 +1,4 @@
-# Flow-field Wind Lines 流场风线 — Style Prompt
+# Flow-field Wind Lines उदाहरण — Style Prompt
 
 > An invisible field — wind, current, traffic, any flow — made visible as thousands of thin ink streamlines engraved on warm paper, with darker strokes running along them at the local speed. The lines are computed from data or a physical model, never drawn by hand; they bend round coasts, mountains and objects, change colour as the magnitude crosses meaningful thresholds, and the camera travels over the printed world beneath them.
 > References (grammar only): meteorological streamline charts and wind-flow maps (lines that follow the field, colour by magnitude); 19th-century engraved sea charts (hatching, double coastlines, italic water names, cartouches); line-integral and evenly spaced streamline visualisation in scientific graphics. Copy none of their layouts, colour ramps, typefaces or icons, and never name them in the film.
@@ -21,7 +21,7 @@ Not a particle effect (no glowing dots, no additive light, no bloom), not Data S
 - **Static fields** may instead use evenly spaced streamlines (Jobard–Lefer) computed once and frozen; moving obstacles then deform the frozen lines continuously (r → √(r² + k²) in the obstacle's frame).
 - **Strokes:** a phase along each line's time of flight (∫ ds / f(|v|), f compressive, e.g. v^0.6) compared with one global flow clock Φ(t); a comet profile, bright head, fading tail. Lines fade at both ends (sin^0.8 taper) and inside calm cores (an eye clears by fading, not by cutting).
 - **Batching:** quantise alpha (1/40) and width (1/6 px) into buckets per colour; draw runs as polylines, round joins. Thousands of lines and tens of thousands of strokes render in well under a second.
-- **The printed world:** in perspective, a WebGL pass intersects each pixel's ray with the ground plane and prints paper, depth tint, land wash with hill shading and world-anchored hatching (LOD-blended octaves so it never crawls); vector layers (coast as a double line, dotted depth contours, relief contours, graticule) are projected per frame. Paper fibre and vignette are screen-space overlays.
+- **The printed world:** in perspective, a Numba SIMD shaders / ModernGL pass intersects each pixel's ray with the ground plane and prints paper, depth tint, land wash with hill shading and world-anchored hatching (LOD-blended octaves so it never crawls); vector layers (coast as a double line, dotted depth contours, relief contours, graticule) are projected per frame. Paper fibre and vignette are screen-space overlays.
 - **Haze:** toward the horizon the ground fades into paper; the camera never shows a hard horizon line.
 
 ## 3. Colour logic
@@ -36,10 +36,10 @@ Example (our demo): grade ramp #262C38, #2C3A4A, #3E525C, #705C3A, #9E6828, #C46
 
 ## 4. Type & subtitles
 
-- **Roles:** a CJK serif for names and headings (e.g. Noto Serif SC, 600–700); a book serif with a true italic for English and water names (e.g. Newsreader); a monospace for readings, dates and units (e.g. IBM Plex Mono Medium). All OFL, self-hosted, CJK subset to the characters used.
+- **Roles:** a CJK serif for names and headings (e.g. Noto Sans Devanagari, 600–700); a book serif with a true italic for English and water names (e.g. Newsreader); a monospace for readings, dates and units (e.g. IBM Plex Mono Medium). All OFL, self-hosted, CJK subset to the characters used.
 - **Text lives in the world:** names of seas and regions are printed on the ground plane (italic, letter-spaced); places are pinned with a small ring and a label; readings sit at the end of a leader from the thing measured; legends, curves and the title block are printed cartouches (paper fill, double rule).
-- Bilingual: one language per line, Chinese above English. Chinese printed on screen is at least 34 px at 1080p, Latin at least 20 px; printed text is sized in world units for the shot where it is read. A crowded table loses a column before its type shrinks.
-- **Subtitles** (when there is narration) are printed at the foot of the chart on a soft paper wash, an elliptical fade rather than a box, no outline or shadow: Chinese (CJK serif 600, ~38 px) over English (book italic, ~29 px), centred. Compose every shot so cartouches, readings and labels end above ~900 px and the wash never covers the subject.
+- Bilingual: one language per line, Hindi (Devanagari) above English. Hindi printed on screen is at least 34 px at 1080p, Latin at least 20 px; printed text is sized in world units for the shot where it is read. A crowded table loses a column before its type shrinks.
+- **Subtitles** (when there is narration) are printed at the foot of the chart on a soft paper wash, an elliptical fade rather than a box, no outline or shadow: Hindi (CJK serif 600, ~38 px) over English (book italic, ~29 px), centred. Compose every shot so cartouches, readings and labels end above ~900 px and the wash never covers the subject.
 - Hold every readable block ≥ CJK ÷ 4.5 + other ÷ 15 + 1.5 s after it is fully in frame. A rolling reading is not reported for reading until it lands.
 - Keep printed text off the strongest part of the field, or give it a paper halo.
 
@@ -98,21 +98,14 @@ Our demo opens on a high oblique push over a calm field, uses *the printed verdi
 - **Rainbow ramps and glow** turn the engraving into a weather app. One warm ramp, flat ink.
 - **Horizon:** a low camera shows the end of the world; haze it into paper and cap the footprint there.
 - **Text over the strongest lines** gets lost; place it beside the feature with a leader, or give it a paper halo.
-- **Maps of China follow the national standard map:** the South China Sea islands (Dongsha, Xisha, Zhongsha with Huangyan Dao, Nansha) are drawn and named with their standard Chinese names (pinyin in English: Xisha Islands, not Paracel), the dashed line is printed in the chart's own ink whenever its waters are in frame, the Diaoyu Islands are drawn, Taiwan carries the same land treatment as the mainland and no country name, and land boundaries are left out unless their course is certain. Island marks are symbols scaled up to stay legible; positions come from published base points or open gazetteers, cited next to the film.
-- **A view that shows the South China Sea but not its southern part carries a 南海诸岛 inset**, as published maps of China do: a small cartouche in the chart's paper, ink and type, the whole sea from about 2°N to 23°N with the dashed line, the four island groups and Zengmu Ansha. Place it over empty sea or land away from the subject, the other cartouches and the subtitles. Names never sit on the dashed line or a coastline: move the label, not the line.
+- **Maps of China follow the national standard map:** the South China Sea islands (Dongsha, Xisha, Zhongsha with Huangyan Dao, Nansha) are drawn and named with their standard Hindi names (pinyin in English: Xisha Islands, not Paracel), the dashed line is printed in the chart's own ink whenever its waters are in frame, the Diaoyu Islands are drawn, Taiwan carries the same land treatment as the mainland and no country name, and land boundaries are left out unless their course is certain. Island marks are symbols scaled up to stay legible; positions come from published base points or open gazetteers, cited next to the film.
+- **A view that shows the South China Sea but not its southern part carries a उदाहरण inset**, as published maps of China do: a small cartouche in the chart's paper, ink and type, the whole sea from about 2°N to 23°N with the dashed line, the four island groups and Zengmu Ansha. Place it over empty sea or land away from the subject, the other cartouches and the subtitles. Names never sit on the dashed line or a coastline: move the label, not the line.
 - **Wide shots hide what matters under cartouches:** a legend or curve placed over open water may cover islands; place it where the chart is truly empty.
 
 ## 10. Engine
 
-- `demo/field.js`: Mercator kilometres (`toXY`, `toLL`), `makeStorm(track)` (spline track, monotone intensity, Holland B, Rmax, translation), `wind(X, Y, S)` (vortex, inflow, background, land and terrain), `buildTerrainGrid` for fast slope and land lookups.
-- `demo/wind.js`: `drawWind(g, cam, S, o)`, the streamline engine (levels, fixed-step RK2, time-of-flight strokes, buckets); `GRADES` (thresholds and ramp).
-- `demo/camera.js`: `makeCam({tx, ty, dist, tilt, head, fov, lift})` with `project`, `ray`, `footprint`, `rowAt`.
-- `demo/chartgl.js`: the printed ground in WebGL2 (height grids, land wash, hatching LOD, focus fade).
-- `demo/overlay.js`: printing on the plane (`plane`, `ptext`), pinned screen text (`stext`), the `window.TEXTS` registry.
-- `demo/tools/prep_dem.py`: ETOPO1 → coastlines, contours and grids (marching squares, Douglas–Peucker).
-- `demo/tools/make_scs.py` → `demo/scs.js`: South China Sea islands and reefs, the dashed line and the Diaoyu Islands as lon/lat data; `film.js` prints them with the coast (dashes) and above the lines (islands).
-- `demo/tools/timeline.py` → `demo/timeline.js`: narration starts, captions and a monotone map from film time to the chart's story time, so a narrated cut can stretch or tighten shots without rewriting them; the flow clock is integrated in film time, so strokes keep their screen speed.
-- Minimal new use: replace `wind()` with an ocean-current grid sampler (bilinear in time between two dated grids), keep `drawWind`, set `GRADES` to current speeds in knots; the engine draws a Gulf Stream with no other change.
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `flow-field` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

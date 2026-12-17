@@ -2,18 +2,18 @@
  "slug": "transit-map",
  "num": "97",
  "en": "Transit Map",
- "cn": "地铁线路图",
  "category_en": "Data & Maps",
- "category_cn": "数据地图",
  "film": "6 Kilometres",
- "film_cn": "6 公里",
  "line": "A printed metro map grows from one 6 km line in 1993 to 21 lines and 906 km.",
- "line_cn": "一张纸上的线路图，从 1993 年的 6 公里长到 21 条线、906 公里。",
  "uses": [
   "Transport",
   "Growth over time",
   "Networks"
  ],
  "frame_sec": 36.2,
- "dur": 47.0
+ "dur": 47.0,
+ "hi": "मेट्रो रूट मानचित्र",
+ "category_hi": "डेटा और मानचित्र",
+ "film_hi": "रेखा और जंक्शन",
+ "line_hi": "चमकती रंगीन मार्ग रेखाएं और क्रम से जुड़ते स्टेशन।"
 }

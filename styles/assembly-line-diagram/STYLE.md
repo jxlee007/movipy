@@ -6,7 +6,7 @@
 ## 1. Essence, and what it is not
 
 - **One line, one direction.** The subject is a process that turns one thing into another in steps. The film is a single continuous production line the cargo travels; every shot is a station on it, in order.
-- **Metaphor per station, said straight.** Each step is one machine everyone can read (a press, a sieve, a weighing scale, a crane, a loading dock, a paint booth). The plaque gives both names: the machine's in English, the real thing's in Chinese (`SIEVE | 沉砂池`). The humour comes from the metaphor being literal, never from cartoon faces.
+- **Metaphor per station, said straight.** Each step is one machine everyone can read (a press, a sieve, a weighing scale, a crane, a loading dock, a paint booth). The plaque gives both names: the machine's in English, the real thing's in Hindi (`SIEVE | उदाहरण`). The humour comes from the metaphor being literal, never from cartoon faces.
 - **Colour is the legend.** Each kind of output gets one spot colour; its pipe, its parts and its legend tag carry that colour for the rest of the film, so the viewer follows a colour instead of reading a label twice.
 - **The cut-away is the frame.** Rooms sit inside a silhouette on a dark ground; the gap of dark between the rooms and the outer wall is what makes the silhouette read (a person, a machine) at every scale.
 - **Workers are scale and action.** Tiny, faceless figures, each doing one legible thing (turning a valve, holding a sign, pushing a cart, dozing). They give the factory its size and the beats their comedy.
@@ -32,13 +32,13 @@ Not Isometric Infographic (no isometric or perspective view: everything is a fla
 
 ## 4. Type & subtitles
 
-- **Three faces, three jobs** (all OFL): a condensed industrial display face for plaques, legend tags and the title (Big Shoulders Display 800–900, like letters painted on a factory wall); a grotesque for small labels, subtitles and credits (Archivo 600–800); a CJK sans for the one short Chinese line on each sign (Noto Sans SC 700, at least 34 px).
-- **Plaques**: cream board, 2.6 px ink frame, 3 px corners, flat shadow; `[number circle] [ENGLISH METAPHOR | 中文名]`, stuck on the room's top edge or on the machine, never on a leader line.
-- **Legend tags** hang above their line: a colour chip, then the English and Chinese name (`GLASS 玻璃`).
+- **Three faces, three jobs** (all OFL): a condensed industrial display face for plaques, legend tags and the title (Big Shoulders Display 800–900, like letters painted on a factory wall); a grotesque for small labels, subtitles and credits (Archivo 600–800); a CJK sans for the one short Hindi line on each sign (Noto Sans Devanagari 700, at least 34 px).
+- **Plaques**: cream board, 2.6 px ink frame, 3 px corners, flat shadow; `[number circle] [ENGLISH METAPHOR | उदाहरण]`, stuck on the room's top edge or on the machine, never on a leader line.
+- **Legend tags** hang above their line: a colour chip, then the Hindi and English name (`GLASS उदाहरण`).
 - **Leaders** (Holmes): dot → vertical → right angle → bold words, only for a moving hero, at most one per frame.
 - **At most about seven pieces of text in a frame**, two to four words each.
 - **The title is an object in the picture** (a gantry sign over the infeed, a machine's nameplate) hung on the thing it names, never in a page margin, never centred, never a header. The end card is the same object: a nameplate standing on the ground line.
-- **Subtitles are work tickets**: a cream ticket with an ink frame, a stub on its left showing the current station number (a clock when there is none), Chinese 34 px over English 28–30 px, one line each, bottom left; move them bottom right in shots where the title or the end card holds the left. Compose every shot with that corner free.
+- **Subtitles are work tickets**: a cream ticket with an ink frame, a stub on its left showing the current station number (a clock when there is none), Hindi 34 px over English 28–30 px, one line each, bottom left; move them bottom right in shots where the title or the end card holds the left. Compose every shot with that corner free.
 
 ## 5. Motion quality
 
@@ -101,17 +101,8 @@ Our demo opens on an ordinary factory with the title sign dropping over the infe
 
 ## 10. Engine
 
-- `demo/lib.js`: palettes (`PALS`, `C`), misregistration per plate, `shape`, `txt` (with the far-camera cut-off), `pipe` (ink, colour, masked highlight, rounded polyline), `flange`, `num` (station circle), `plaque` (`[n] ENGLISH | 中文`), `tag` (legend chip), `callout` (Holmes leader), `worker` (faceless figure: arm angles, cap or coat, sit, walk, prop callback), `gear`, `gauge`, `lamp`, `slab`, `room`, `belt`, `trestle`, `sandwich` (the demo's cargo); easing and key interpolation (`steps`, `monotone`). `KS` scales ink width with the camera, `ZL` is the camera scale that hides small things.
-- `demo/body.js`: the demo's cut-away world (its body wall, rooms per floor, pipes, sorting floor, warehouse, furnace room, limbs; your film builds its own silhouette and stations), `numOn` / `plaqueN` for stations that light up, `detail(lo, hi, fn)` to fade a group in by camera scale, `inView` culling.
-- `demo/runner.js`: the demo's schematic running figure for its pull-back (two-bone IK legs, ground-locked support foot, arm swing, miniature stations inside).
-- `demo/overlays.js`: screen-space layers (work-ticket subtitles, porthole POV, the light-up of the whole line, end nameplate, speed lines). `demo/film.js`: the camera path (`camera(t)`), one frame (`frame(t)`), paper grain, `window.render`, `window.TEXTS`.
-- Minimal example of something new, a station of your own inside `drawBody` (world coordinates):
-  ```js
-  room(2400, 3000, 620, 360, C.teal);                                // a new room
-  plaque(2420, 2970, 'FILTER', '过滤器', { n: 7 });                    // its plaque
-  pipe([[2300, 3200], [2400, 3200], [2400, 3300]], 26, C.sun, C.sunL); // goods in
-  worker(2600, 3340, { s: 1.3, front: [150, -20], cap: C.red });      // someone at work
-  ```
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `assembly-line-diagram` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

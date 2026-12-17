@@ -2,9 +2,9 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *Strait of Hormuz* 《霍尔木兹海峡》 (52.0 s) · `map-explainer.mp4` · source in [`demo/`](demo/)
+Demo: *Strait of Hormuz* 《उदाहरण》 (52.0 s) · `map-explainer.mp4` · source in [`demo/`](demo/)
 
-Why does about a fifth of the world's oil have to squeeze through one strait, and why can't it go around? The film falls from space into the Persian Gulf, measures the strait, cuts the sea open to show its depth, flies along the shipping lanes, grows the daily flow as a pillar, draws the two bypass pipelines across Arabia, sets their spare capacity next to the flow on the same scale, and climbs back to the globe where the routes to Asia light up. English narration (Kokoro `bm_george`) with Chinese and English subtitles. Every number is sourced in [`demo/FACTS.md`](demo/FACTS.md); routes and pipeline paths are schematic and say so on screen.
+Why does about a fifth of the world's oil have to squeeze through one strait, and why can't it go around? The film falls from space into the Persian Gulf, measures the strait, cuts the sea open to show its depth, flies along the shipping lanes, grows the daily flow as a pillar, draws the two bypass pipelines across Arabia, sets their spare capacity next to the flow on the same scale, and climbs back to the globe where the routes to Asia light up. English narration (Kokoro `bm_george`) with Hindi and English subtitles. Every number is sourced in [`demo/FACTS.md`](demo/FACTS.md); routes and pipeline paths are schematic and say so on screen.
 
 ## Story & structure
 
@@ -20,7 +20,7 @@ Film time, 24 fps, 96 bpm (one bar = 2.5 s).
 
 | # | Time | Shot | Camera / transition | Native move / note |
 |---|---|---|---|---|
-| S1 | 0.0–6.4 | The Earth at night's edge, the terminator over Asia; a dim amber point at the strait with faint routes leaving it; from 2.1 a ring pulse and a leader line out to the title STRAIT OF HORMUZ / 霍尔木兹海峡, set in the dark Arabian Sea | push from 26,000 km to ~1,200 km | the globe carries the region's imagery so the dive matches |
+| S1 | 0.0–6.4 | The Earth at night's edge, the terminator over Asia; a dim amber point at the strait with faint routes leaving it; from 2.1 a ring pulse and a leader line out to the title STRAIT OF HORMUZ / उदाहरण, set in the dark Arabian Sea | push from 26,000 km to ~1,200 km | the globe carries the region's imagery so the dive matches |
 | — | 5.6–6.4 | Dissolve through the atmosphere: the globe camera is computed from the map camera; a faint warm layer peaks halfway | dissolve | |
 | S2 | 6.4–10.6 | The Persian Gulf in 3D relief; seven oil terminals light up west to east, their routes grow and pour into one trunk line flowing to the strait; country and sea names | the dive continues, pitch 79° → 52° | flows converge |
 | S3 | 10.6–15.0 | The strait: the narrowest line grows between Larak Island and Great Quoin Island, NARROWEST POINT · 21 NM · 39 KM; at 12.5 (bar 6) both lanes ignite from opposite ends, dashed boundaries follow, the first ships enter | levels out, near-locked | a line ignites |
@@ -51,17 +51,17 @@ Voice: Kokoro `bm_george`, speed 0.74–0.84, ten lines (`demo/voice/lines.json`
 
 - Deep sea #0E2230, shallows #1F5A5C, sand highlight #E8D2A6, data amber #FFA63D / #FFC36B, rules #D9E6EE, ships #F4E6CF, land ink #2B2119, sea type #BCDBE6, comparison teal #2FA3B0 / #8FD6DE.
 - Props: terminal dots with ring pulses, tanker routes, the traffic separation scheme (two lanes of 2 nm, a 2 nm buffer, dashed boundaries), flat ship glyphs with wakes, the measured line, the cross-section wall, data pillars, cased pipeline lines, the globe with its routes.
-- Type: Barlow Condensed (all Latin), Noto Sans SC (Chinese, subset).
+- Type: Barlow Condensed (all Latin), Noto Sans Devanagari (Hindi, subset).
 
 ## End card
 
-In the empty sky to the right of the globe, set like a chart's title block: a north arrow and an amber rule, STRAIT OF HORMUZ (54 px) / 霍尔木兹海峡 (36 px), a hairline, 3D MAP EXPLAINER 立体地图解说, and "LemoLab × Claude Opus 5.5" (30 px). It arrives 48.6–49.0 s (the 84% steps aside 48.3–48.7) and holds to 52.0 s, clear of the subtitles at the bottom left. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+In the empty sky to the right of the globe, set like a chart's title block: a north arrow and an amber rule, STRAIT OF HORMUZ (54 px) / उदाहरण (36 px), a hairline, 3D MAP EXPLAINER उदाहरण, and "LemoLab × Claude Opus 5.5" (30 px). It arrives 48.6–49.0 s (the 84% steps aside 48.3–48.7) and holds to 52.0 s, clear of the subtitles at the bottom left. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
 
 ## Build notes
 
-- `sh styles/map-explainer/demo/build.sh` (from anywhere; `WORKERS=2` by default, `LIB=` when the demo sits outside the library): map data if missing, fonts if missing, narration if missing (Kokoro) and the speech check, `tools/cues.py`, `events.json`, picture at 24 fps (about 1–1.5 min of rendering with 2 workers), `mix.py`, `mux.sh`, `srt.py`, `readcheck`, poster and `demo/stills/styleframe.jpg` (13.8 s). The whole run takes about 6 minutes on Apple silicon once the data is there.
+- `sh styles/map-explainer/demo/demo/film.py` (from anywhere; `WORKERS=2` by default, `LIB=` when the demo sits outside the library): map data if missing, fonts if missing, narration if missing (Kokoro) and the speech check, `tools/cues.py`, `events.json`, picture at 24 fps (about 1–1.5 min of rendering with 2 workers), `demo/film.py`, `opus.film mux`, `srt.py`, `readcheck`, poster and `demo/stills/styleframe.jpg` (13.8 s). The whole run takes about 6 minutes on Apple silicon once the data is there.
 - **In a fresh clone** the map data (`demo/raw/`, `demo/assets/*.bin|jpg|png`) and fonts are not in git; the first run downloads them (~60 MB, a few minutes): AWS Terrain Tiles and EOX Sentinel-2 cloudless 2016 tiles (`tools/fetch.py` z10/z11 for the strait, `tools/fetch_wide.py` z8/z9 for the region, `tools/fetch_world.py` z4 for the globe, plus OSM seamark data from the Overpass API), then `prep.py`, `prep_wide.py` and `bake.py` rebuild the assets. `FETCH=1` forces it. Every URL is logged in `demo/raw/manifest.jsonl`. The score needs `sh tools/fetch.sh instruments vsco2ce` and `… vcsl`; the voice `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice`.
-- `demo/index.html`: the film. `demo/post.js`: post. `demo/mix.py`: score + foley + voice. `demo/tools/`: data, fonts, cues. Sources and facts: `demo/CREDITS`, `demo/FACTS.md`.
-- Render a slice: `node core/render/video.mjs styles/map-explainer/demo --q 't0=48&t1=52' …`; the page draws film second `t0 + t`, so a slice joins the full render frame-exactly.
-- Checks: `readcheck.mjs` passes every on-screen text (subtitles are checked by their `.srt`: each cue ≥ 3.5 s and ≥ the spoken line + 0.6 s).
+- `demo/demo/film.py`: the film. `demo/post.js`: post. `demo/demo/film.py`: score + foley + voice. `demo/tools/`: data, fonts, cues. Sources and facts: `demo/CREDITS`, `demo/FACTS.md`.
+- Render a slice: `python demo/film.py demo/film.py --draft|--hd|--still styles/map-explainer/demo --q 't0=48&t1=52' …`; the page draws film second `t0 + t`, so a slice joins the full render frame-exactly.
+- Checks: `python demo/film.py --check` passes every on-screen text (subtitles are checked by their `.srt`: each cue ≥ 3.5 s and ≥ the spoken line + 0.6 s).
 - Pitfalls of this demo's props: the flat ribbons need double-sided faces; the globe dissolves only match when the globe camera is converted from the map camera; the first pillar slab must not grow while the camera is still beside it (bloom); a white pillar on bright terrain disappears.

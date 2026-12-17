@@ -36,11 +36,11 @@ Example (our demo): paper #FBFAF6, ink #1E1E22, notes #5B5852, grey rgba(100,100
 
 ## 4. Type & subtitles
 
-- **Hand lettering only**, licence-free and self-hosted: a bold casual hand for titles, banners and keywords (e.g. Kalam Bold, 34–84 px), a thin upright hand for notes (e.g. Patrick Hand, 26–32 px), a hand-written Chinese face for Chinese (e.g. ZCOOL KuaiLe, subset to the characters used). Avoid regular kai or sans faces: next to hand lettering they read as system fonts.
+- **Hand lettering only**, licence-free and self-hosted: a bold casual hand for titles, banners and keywords (e.g. Kalam Bold, 34–84 px), a thin upright hand for notes (e.g. Patrick Hand, 26–32 px), a hand-written Hindi face for Hindi (e.g. Noto Sans Devanagari, subset to the characters used). Avoid regular kai or sans faces: next to hand lettering they read as system fonts.
 - **Hierarchy is part of the page**: title on a banner with a yellow swash; keywords bold; notes thin and grey; numbers that matter get a yellow swash or a loop. At most four sizes on a page.
 - **Each letter has a little tilt and bob** (fixed seed), never perfectly aligned.
 - **Micro notes** (≈ 3 px on the page) may live inside an icon, readable only when the camera dives in; on the full page they read as texture.
-- **Subtitles** belong to the notebook: a paper slip at the bottom of the frame, a strip of grey washi tape on its corner, one line of Chinese (hand-written face, ≥ 40 px) over one line of English (the note hand, ≈ 31 px), never wrapped. A soft 0.2 s fade and a 6 px rise. Hold ≥ max(1.8 s, speech + 0.6 s). Frame every shot so the subject sits above the slip.
+- **Subtitles** belong to the notebook: a paper slip at the bottom of the frame, a strip of grey washi tape on its corner, one line of Hindi (hand-written face, ≥ 40 px) over one line of English (the note hand, ≈ 31 px), never wrapped. A soft 0.2 s fade and a 6 px rise. Hold ≥ max(1.8 s, speech + 0.6 s). Frame every shot so the subject sits above the slip.
 - Text written on the page is timed to the words of the voice-over.
 
 ## 5. Motion quality
@@ -97,19 +97,12 @@ Our demo opens on a single icon drawn in close-up with one number written large,
 - **Small text in the final frame**: plan the poster first; no note below ≈ 26 px at the final zoom.
 - **Empty frames during camera moves**: a pan that lands on paper before the pen arrives. Start the words before the move, or keep finished work in frame.
 - **Thick lines when diving**: line widths and wobble are in page units; inside a dive, draw micro notes with proportionally thinner lines and smaller wobble.
-- **System-looking Chinese**: regular kai or sans faces next to hand lettering read as fallback fonts.
+- **System-looking Hindi**: regular kai or sans faces next to hand lettering read as fallback fonts.
 
 ## 10. Engine
 
-All in `demo/index.html` (Canvas 2D), reusable as is:
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `sketchnote` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
 
-- `inkDraw(pts, o, prog)` fineliner (`w`, `amp`, `passes`, `closed`, `dash`, `alpha`); `markerDraw(clips, o, prog)` marker (`col`, `w`, `ang`, `gap`, `edge`, `op`; extra clips are subtracted, which gives shadows and crescents); `mstrokeDraw` single marker stroke (swashes, sparks, loops).
-- `textLayout` / `textDraw`: hand lettering written along the glyph skeletons in `demo/glyphs.json`; `demo/tools/skeleton.py` builds them for any font (`skeleton.py KEY` merges one font).
-- `addEl(t0, d, kind, draw)`: the stroke timeline; registration order is layering, time is separate; `slow(o, k, fn)` stretches a part's timing. The helpers `INK_`, `MRK`, `MST`, `FILL`, `TXT` register strokes; parts: `box`, `ribbon`, `fatArrow`, `inkArrow`, `sparks`; the demo's subject drawings `flower`, `bee`, `honeycomb`, `spoonFull`, `jarFull` (your film draws its own).
-- `cam(t)`: keyframes `[t, x, y, zoom, ease]`, two keys at the same time make a cut, a `follow` entry rides a path's pen tip.
-- `window.EV`: one event per stroke (kind, duration, screen pan); `demo/mix.py` turns them into the pen foley.
-
-Minimal example (not in the demo): a yellow-tagged box with a written note: `box(200, 200, 400, 240, 0)`, `ribbon(400, 200, 160, 54, 'IDEA', 34, 0.3)`, `TXT('one thing per box', 400, 340, 30, { f: 'PH', align: 'center' }, 0.8)`.
 
 ## 11. Variation space
 

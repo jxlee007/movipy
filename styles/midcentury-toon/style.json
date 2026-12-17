@@ -2,18 +2,18 @@
  "slug": "midcentury-toon",
  "num": "55",
  "en": "Mid-century Cartoon",
- "cn": "50s 扁平卡通",
  "category_en": "Cartoons",
- "category_cn": "卡通动画",
  "film": "Meet Pip",
- "film_cn": "认识一下 Pip",
  "line": "A robot vacuum set up in three steps, told like a 1950s classroom film.",
- "line_cn": "用 50 年代教育片的口吻，三步教你装好一台扫地机。",
  "uses": [
   "Set-up guides",
   "Help centres",
   "How-to"
  ],
  "frame_sec": 3.2,
- "dur": 40.0
+ "dur": 40.0,
+ "hi": "50s फ़्लैट कार्टून",
+ "category_hi": "कार्टून एनीमेशन",
+ "film_hi": "मध्य-शताब्दी गति",
+ "line_hi": "सीमित ऑफ़सेट रंग और आधुनिकतावादी कोणीय पात्र।"
 }

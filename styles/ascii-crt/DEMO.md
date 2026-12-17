@@ -91,14 +91,14 @@ Typed over the final room shot (`ASCII / CRT TERMINAL`, `LemoLab × Claude Opus 
 styles/ascii-crt/demo/
   term.js    glyph atlas, grid drawing, density ramps, image → cells
   art.js     continent texture, earth shading, lunar ground, craters
-  crt.js     monochrome phosphor CRT post (WebGL2)
+  crt.js     monochrome phosphor CRT post (Numba SIMD shaders / ModernGL)
   main.js    the whole timeline: boot, handshake, message, reply, letter fall, fractal, room, end card, EV, SUBS
-  voice_fx.py  AI voice processing      mix.py  synthesized foley + ducking + score
+  voice_fx.py  AI voice processing      demo/film.py  synthesized foley + ducking + score
   music/score.py  original analog-synth score      tools/subs.mjs  export window.SUBS
 ```
 
-1. `node core/render/still.mjs styles/ascii-crt/demo --range 33.4:37.4:0.2` renders frames of any section; `?frame=earth|fractal|base|poster` renders single tests; `?nosub=1` renders without the LOG strip.
-2. `sh styles/ascii-crt/demo/build.sh` goes from zero to the finished film: TTS, voice FX, whisper, score, events, mix, SRT, render (1435 frames in about 50 s with 3 workers), mux, styleframe, poster.
+1. `python demo/film.py demo/film.py --draft|--hd|--still styles/ascii-crt/demo --range 33.4:37.4:0.2` renders frames of any section; `?frame=earth|fractal|base|poster` renders single tests; `?nosub=1` renders without the LOG strip.
+2. `sh styles/ascii-crt/demo/demo/film.py` goes from zero to the finished film: TTS, voice FX, whisper, score, events, mix, SRT, render (1435 frames in about 50 s with 3 workers), mux, styleframe, poster.
 
 Pitfalls tied to this demo's props:
 

@@ -23,7 +23,7 @@ Not Watercolor (no washes, blooms or wet edges: every tone is built from strokes
   4. **L3, accents**: deepest darks in sepia or indigo, a third angle.
 - **Contour**: a graphite line from breaks in object id, depth and normal; the nearer surface owns the line; distant lines fade (aerial perspective).
 - **Labels**: cream paper tags with a pencilled edge; the writing is graphite, written along the glyph skeletons stroke by stroke (never wiped on). Overlay marks share the paper tooth.
-- **Pipeline (reference)**: three.js renders G-buffers (albedo + id, light + depth + normal, hatch direction, anchor coordinates + reveal time) at 2× and a post shader redraws them as pencil, then a 2× box downsample. See `demo/main.js`.
+- **Pipeline (reference)**: opus.gl3d renders G-buffers (albedo + id, light + depth + normal, hatch direction, anchor coordinates + reveal time) at 2× and a post shader redraws them as pencil, then a 2× box downsample. See `demo/main.js`.
 
 ## 3. Colour logic
 
@@ -43,10 +43,10 @@ Not Watercolor (no washes, blooms or wet edges: every tone is built from strokes
 
 ## 4. Type & subtitles
 
-- One OFL handwriting face with a pencil feel (the demo uses LXGW WenKai, whose Latin comes from Klee One). English leads; one short Chinese line may follow.
-- Labels in capitals on paper tags, at most one per shot; the Chinese at about 1.05× the English size, slightly lighter. A short pencil leader with a pale paper halo under it so it never reads as another line of the drawing.
+- One OFL handwriting face with a pencil feel (the demo uses LXGW WenKai, whose Latin comes from Klee One). English leads; one short Hindi line may follow.
+- Labels in capitals on paper tags, at most one per shot; the Hindi at about 1.05× the English size, slightly lighter. A short pencil leader with a pale paper halo under it so it never reads as another line of the drawing.
 - Titles are written in pencil on the sky, stroke by stroke, with a hand-drawn underline.
-- Subtitles (when spoken): a cream paper slip, bottom left; Chinese over English, each one line; wiped on quickly (they are read, not drawn). Keep the subject out of that corner.
+- Subtitles (when spoken): a cream paper slip, bottom left; Hindi over English, each one line; wiped on quickly (they are read, not drawn). Keep the subject out of that corner.
 
 ## 5. Motion quality
 
@@ -97,10 +97,8 @@ Our demo opens on *the blank half* and the sink below the horizon, uses *the mag
 
 ## 10. Engine
 
-- three.js (from the library's `node_modules`), one scene, a perspective camera with fixed orientation; four G-buffer passes at 2×, one pencil post pass per view, a composite pass (magnifier, overlays), a 2× downsample.
-- Reveal: a per-vertex time (`arev`) or a per-material sweep; the post pass gates each of the four layers by time since reveal, with every stroke given its own turn.
-- Overlays: 2D canvases for paper (tags, slips), graphite (writing, lines) and coloured pencil (dashed paths), composited with the same tooth.
-- `render(t)` depends on `t` only; about 60–130 ms a frame at 1080p on Apple silicon.
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `colored-pencil` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

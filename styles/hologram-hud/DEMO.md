@@ -67,14 +67,14 @@ styles/hologram-hud/demo/
   engine/hud.js         HUD layer (target box, leader, rolling text, spec card, chip, marker, beam, subtitle, chrome, glitch)
   models/mkmodel.mjs    primitive builder (tube, ring, disc, box, saddle, fender, wheel, cells, stator, rotor, caliper…)
   models/gen_volt.mjs   the e-bike    models/gen_kite.mjs   the drone
-  film.js               timeline + cameras + states (only calls the engine)    frames.js   engine demo scene (?scene=star)
-  music/score.py        original score from timeline.json    mix.py   UI + mechanical foley + ambience + voice + ducking
+  film.js               timeline + cameras + states (only calls the engine)    demo/film.py --still   engine demo scene (?scene=star)
+  music/score.py        original score from demo/film.pyon    demo/film.py   UI + mechanical foley + ambience + voice + ducking
   tools/                make_lines.mjs export.mjs cuecheck.py final_asr.py
 ```
 1. Write the model generator (parts → pieces with explode vectors; `internal`, `hot`, `box:false`, `anchor`, `center`, `tagDir`), then `content.json`.
-2. `tools/export.mjs` dumps `events.json` / `timeline.json` / subtitles. Hand `timeline.json` and the cue map to a music sub-agent while you animate.
-3. Review stills (`node core/render/still.mjs <demo> t… [--q content=…]`) and 1 s contact sheets, twice, plus strips around every lock, whip, silence and ignition.
-4. `sh demo/build.sh` rebuilds everything: model → TTS → whisper → export → score → cuecheck → mix → srt → render (~45 s for 936 frames with 2 workers; whip frames cost 5×) → mux (−14 LUFS, grain 0) → final whisper check.
+2. `tools/export.mjs` dumps `events.json` / `demo/film.pyon` / subtitles. Hand `demo/film.pyon` and the cue map to a music sub-agent while you animate.
+3. Review stills (`python demo/film.py demo/film.py --draft|--hd|--still <demo> t… [--q content=…]`) and 1 s contact sheets, twice, plus strips around every lock, whip, silence and ignition.
+4. `sh demo/demo/film.py` rebuilds everything: model → TTS → whisper → export → score → cuecheck → mix → srt → render (~45 s for 936 frames with 2 workers; whip frames cost 5×) → mux (−14 LUFS, grain 0) → final whisper check.
 
 Pitfalls:
 - Scrolling the interlace with `setTransform(…, offset)` and then `destination-in` clears everything outside the shifted rect → `offset % patternHeight`, or the fills vanish after the first second.
@@ -110,9 +110,9 @@ Parts in the model can set `tagDir: -1` so the lockup hotspot chip sits to the l
 
 The check, from the repo root (voice, whisper check, score, cue check, mix, subtitles, render and mux for the other content):
 ```
-CONTENT=content_alt.json NAME=kite sh styles/hologram-hud/demo/build.sh
+CONTENT=content_alt.json NAME=kite sh styles/hologram-hud/demo/demo/film.py
 ```
-Outputs go to `demo/out/kite/` (`kite.mp4`, `kite.srt`, `poster.jpg`). The swap test (a four-part folding drone in blue / orange) runs 43 s, 4 parts, −14.0 LUFS, 0 cue mismatches; stills `demo/stills/alt_title.jpg`, `alt_signature.jpg`, `alt_lockup.jpg`. Preview content without building: `node core/render/still.mjs styles/hologram-hud/demo 12 --q content=<file>.json`.
+Outputs go to `demo/out/kite/` (`kite.mp4`, `kite.srt`, `poster.jpg`). The swap test (a four-part folding drone in blue / orange) runs 43 s, 4 parts, −14.0 LUFS, 0 cue mismatches; stills `demo/stills/alt_title.jpg`, `alt_signature.jpg`, `alt_lockup.jpg`. Preview content without building: `python demo/film.py demo/film.py --draft|--hd|--still styles/hologram-hud/demo 12 --q content=<file>.json`.
 
 Minimal content example (two parts):
 ```json
@@ -142,7 +142,7 @@ The engine draws **any shape** in this style. Give it a wireframe (vertices, edg
 
 **`engine/hud.js`**: `theme(hue, accent)`, `background`, `vignette`, `chrome`, `plate(ctx,T,x,y,w,h,a)` (dark text plate), `targetBox(ctx,T,bbox,k,{flash,tag,lockK})`, `leader(ctx,T,from,elbow,to,prog,{pulse})`, `rollText(str,k,frame)`, `monoText`, `specCard(ctx,T,x,y,{label,value,unit,detail},{reveal,roll,detail,frame,flash})`, `chip`, `marker(ctx,T,p,label,a,pulse,dir)`, `beam(ctx,T,project,a,t,{y1})`, `subtitle`, `glitch`, `fitFont`, `wrap`.
 
-Minimal example: a warm-orange `#D97757` four-point star with a cursor tail, scanned in and then locked (`demo/frames.js`, `?scene=star`):
+Minimal example: a warm-orange `#D97757` four-point star with a cursor tail, scanned in and then locked (`demo/film.py --still`, `?scene=star`):
 ```js
 import { Holo, modelFromPath, normalizeModel } from './engine/holo.js';
 import * as U from './engine/hud.js';

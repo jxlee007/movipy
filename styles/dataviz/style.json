@@ -2,18 +2,18 @@
  "slug": "dataviz",
  "num": "94",
  "en": "Data Storytelling",
- "cn": "数据叙事",
  "category_en": "Data & Maps",
- "category_cn": "数据地图",
  "film": "A Hundred Summers",
- "film_cn": "一百个夏天",
  "line": "A hundred years of summer temperatures, where the chart itself tells the story.",
- "line_cn": "一百年的夏季气温，图表本身就是故事。",
  "uses": [
   "Data journalism",
   "Reports",
   "Climate & science"
  ],
  "frame_sec": 42.0,
- "dur": 50.0
+ "dur": 50.0,
+ "hi": "डेटा स्टोरीटेलिंग",
+ "category_hi": "डेटा और मानचित्र",
+ "film_hi": "आंकड़ों का कथानक",
+ "line_hi": "निष्कर्ष पहले, साफ़ अक्ष और कहानी कहते गतिशील चार्ट।"
 }

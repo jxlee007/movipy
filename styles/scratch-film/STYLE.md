@@ -35,8 +35,8 @@ Reference: how our engine does it (`demo/js/base.js`); another stack is fine if 
 ## 4. Type & subtitles
 
 - Words belong to the drawing: a depth figure beside a scratched ruler, a title cut into the dark. No boxes, no outlines, no drop shadows.
-- Faces (all OFL): a heavy geometric sans filled with diagonal cuts for titles (Jost 800), a sturdy mono for numbers (IBM Plex Mono SemiBold), a marker-like Chinese face (LXGW Marker Gothic). These are references; any face with the same roles works.
-- Subtitles sit low left, Chinese above English, cream on the black ground, revealed left to right in about 0.3 s. Cap height ≥ 30 px for anything the viewer must read.
+- Faces (all OFL): a heavy geometric sans filled with diagonal cuts for titles (Jost 800), a sturdy mono for numbers (IBM Plex Mono SemiBold), a marker-like Hindi face (LXGW Marker Gothic). These are references; any face with the same roles works.
+- Subtitles sit low left, Hindi (Devanagari) above English, cream on the black ground, revealed left to right in about 0.3 s. Cap height ≥ 30 px for anything the viewer must read.
 
 ## 5. Motion quality
 
@@ -90,17 +90,8 @@ Our demo opens on *a cut across the horizon*, uses *hatching is light* and *ligh
 
 ## 10. Engine
 
-- `demo/js/base.js`: maths, `scratch`, `dye`, `hatch`, `glow`, emulsion / dust / grain plates.
-- `demo/js/creatures.js`: characters drawn in their own units and mapped anywhere (`MAPF`); a scratch-in order for the hero; a silhouette that is filled segment by segment.
-- `demo/js/main.js`: `render(t)` stepping on twos, depth of field, halation, dust, flicker, weave, subtitles, `TEXTS`, `EV`.
-- Minimal example, not in the demo: a horizon cut left to right on black, with a hatched sun.
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `scratch-film` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
 
-```js
-const hz = 600, p = eo(seg(t, 0, 1));                       // cut the horizon in one second
-const P = []; for (let x = -30; x <= -30 + (W + 60) * p; x += 30) P.push([x, hz + 1.5 * Math.sin(x * .02 + dn)]);
-scratch(P, { w: 4, tail: false }); if (p < 1) tipSpark(...P[P.length - 1], dn, 46);
-hatch(ringPts(1200, hz - 60, 66, 66, 30), YEL, { gap: 6, a: .85, ang: .5, lw: [1.4, 3.4] });
-```
 
 ## 11. Variation space
 

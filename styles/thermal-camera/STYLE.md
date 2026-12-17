@@ -33,7 +33,7 @@ Example (our demo): palette stops #000008 #120554 #4D0894 #991294 #DB3352 #FA781
 
 ## 4. Type & subtitles
 
-- **Roles**: a monospace for readings, scale ends, time stamp and measurement names (IBM Plex Mono, 22–40 px); a sans for labels (Noto Sans SC for Chinese 24–40 px, Inter for English 20–32 px). OFL, self-hosted, CJK subset to the characters used.
+- **Roles**: a monospace for readings, scale ends, time stamp and measurement names (IBM Plex Mono, 22–40 px); a sans for labels (Noto Sans Devanagari for Hindi 24–40 px, Inter for English 20–32 px). OFL, self-hosted, CJK subset to the characters used.
 - **Labels belong to the camera or to the world**: a spot meter's value sits beside its crosshair; a label hangs on a leader line to the thing; the scale and the time stamp sit at the frame edges. No title bars, no centred captions.
 - Bilingual labels are two lines, one language each. Numbers keep one decimal and flicker in the last digit at the meter's refresh rate; the value registered for reading time is the measured median.
 - Nothing below 20 px at 1080p. Each label holds ≥ max(1.5 s, characters ÷ reading speed + 1.5 s) (CJK 4.5 chars/s, Latin 15 chars/s), measured from the moment it is fully on screen.
@@ -91,12 +91,8 @@ Our demo opens on *the scan line* across the whole subject, uses *the split that
 
 ## 10. Engine
 
-- `demo/src/thermal.js`: `TM()` (generic thermal material: base, gradient, hot spots, noise, emissivity) and `TMC(body)` (custom GLSL body writing `T`, `eps`); `apparent()` and `envT()` in `glsl.js`; `setPass()` swaps every mesh between its picture and thermal material.
-- `demo/src/post.js`: render targets, the sensor pass (optics, noise, fixed pattern, shading, read-back), bloom, and the composite (split line, isotherm, depth-edge overlay, palette).
-- `demo/src/hud.js`: colour scale, spot meter, box stats (`boxStat` → avg/max/max position), labels with leaders, the `window.TEXTS` registry.
-- `demo/src/photo.js`: `patch()` injects procedural albedo/roughness/bump/emissive into standard materials; `snowy()` puts snow on up-facing faces (the demo's winter night).
-- `demo/src/cat.js`: the demo's animal (your film models its own subject), a signed-distance creature meshed with marching cubes each frame, fur shells, pose from t.
-- Minimal example, not in the demo: a laptop deck `TM({ T: 38, hot: [[0, .01, -.08, .06, 14]], eps: .9 })` on a `TMC('T=22.; eps=.95;')` desk, a scan line, an isotherm at 45 °C.
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `thermal-camera` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

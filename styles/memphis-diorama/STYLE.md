@@ -9,7 +9,7 @@
 - **Memphis flat colour.** Saturated primaries plus pastels, flat fills, no gradients; a deep-indigo ink outline; small patterns tiled on surfaces (dots, stripes, zigzags, terrazzo flecks, halftone).
 - **The eye of a model-maker.** High three-quarter, top-down or cutaway views. The film always looks at a *place*, never at a person.
 - **Small motions everywhere.** Water, wind in trees, cloud shadows, birds, boats, walkers, lights coming on one by one. The place is alive because of them, not because of a protagonist.
-- **Three lines of type under the frame**: title / one sentence / small data, under three Memphis marks (a yellow dot, a pink triangle, a blue zigzag). Bilingual words take two of them, one Chinese line and one English line (§4).
+- **Three lines of type under the frame**: title / one sentence / small data, under three Memphis marks (a yellow dot, a pink triangle, a blue zigzag). Bilingual words take two of them, one Hindi line and one English line (§4).
 
 Not character animation: nobody acts. Code-made faces, gestures, getting in and out of cars always look stiff, so this style never shows them. Not an isometric infographic (that one is cool and diagrammatic; this one has weather, seasons and sound). Not tilt-shift (no photograph, no depth of field: everything is flat and sharp). Not low-poly (no faceted shading or plastic highlights: flat fills, outlines and patterns do the work).
 
@@ -39,13 +39,13 @@ Not character animation: nobody acts. Code-made faces, gestures, getting in and 
 
 ## 4. Type & subtitles
 
-- **Three centred lines under the frame**: line 1, the title, Chinese and English, weight 600, about 25 px, dark; line 2, one sentence, weight 400, about 18 px, grey; line 3, small data (time, solar term, place, coordinates) in a monospace, about 15 px, light grey. Line 3 may change with the picture.
-- **Line 3 is optional, and so is line 2.** An empty line leaves its place empty; the others never move up to fill it. With a voice, or when the film's words are bilingual, the type is **one Chinese line and one English line**: line 1 in Chinese (weight 600, about 25 px, dark) and line 2 in English (weight 400, about 18 px, grey), each on one line, never wrapped; line 3 stays empty unless there is small data to show. In this layout both lines change together, as one pair.
+- **Three centred lines under the frame**: line 1, the title, Hindi and English, weight 600, about 25 px, dark; line 2, one sentence, weight 400, about 18 px, grey; line 3, small data (time, solar term, place, coordinates) in a monospace, about 15 px, light grey. Line 3 may change with the picture.
+- **Line 3 is optional, and so is line 2.** An empty line leaves its place empty; the others never move up to fill it. With a voice, or when the film's words are bilingual, the type is **one Hindi line and one English line**: line 1 in Hindi (weight 600, about 25 px, dark) and line 2 in English (weight 400, about 18 px, grey), each on one line, never wrapped; line 3 stays empty unless there is small data to show. In this layout both lines change together, as one pair.
 - The lines fade in and out with the frame and never move. When a line changes, the old one fades away and the new one fades in; line 1 stays (in the bilingual layout, both lines cross-fade, about 0.4 s out and 0.4 s in). The three marks stay at full strength through every change: only the words fade.
-- Typefaces: Inter Tight for Latin, Noto Sans SC for Chinese, IBM Plex Mono for data (all OFL).
-- Usually no voice: the type is the narration. With a voice, use plain bottom subtitles, one Chinese and one English line, no styled caption boxes.
+- Typefaces: Inter Tight for Latin, Noto Sans Devanagari for Hindi, IBM Plex Mono for data (all OFL).
+- Usually no voice: the type is the narration. With a voice, use plain bottom subtitles, one Hindi and one English line, no styled caption boxes.
 - Hold every line ≥ max(1.8 s, reading time + 0.6 s).
-- **Callouts** for explainers: a rounded pill with a leader line and a dot, Chinese main and English small, popping out of the model with a back-ease and fading when done.
+- **Callouts** for explainers: a rounded pill with a leader line and a dot, Hindi main and English small, popping out of the model with a back-ease and fading when done.
 
 ## 5. Motion quality
 
@@ -113,13 +113,8 @@ A menu: use the ones your story needs.
 
 ## 10. Engine
 
-`demo/memphis.js` (three.js r170): `Diorama(glCanvas, ctx2d)` renders at 2× with a normal-and-depth outline pass, composites the grainy organic frame (`grow` opens it) and draws the bottom type (`drawText`). `flat(hex, o)` is the flat material: `pat` (1 dots, 2 diagonal stripes, 3 zigzag, 4 vertical stripes, 5 hatch, 6 horizontal stripes), `patCol`, `patScale`, `lit` (no face tones), `emit`, `win` (facade windows), `nightCol`, `col2` / `patCol2` (the next state for a wave). Globals: `setSeason(x, z, r)` (wave), `setHalftone(1)`, `setNight`, `setDusk`, `setLamps([[x, y, z, r]…])`, `setWave` / `setZone` (lights coming on). Helpers: `mesh`, `box`, `rng`. `demo/people.js` has the distant walker. A minimal example that the demo never draws, and how the demo's seasonal materials work: [DEMO.md](DEMO.md) "Build notes".
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `memphis-diorama` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
 
-- **Engine, not story.** `memphis.js` and `people.js` hold no place, season or timeline: copy them into your project folder whenever you like, before your treatment too. `main.js` is the demo's film (its place, seasons and timing): open it only after your treatment exists, like the rest of the demo.
-- **Night is global.** `setNight`, `setDusk`, `nightCol`, `win` and `setLamps` act on the whole picture at once, and `win`, `setLamps`, `setWave` and `setZone` only show anything while `setNight` is above 0. `setWave(r, x, z)` (with `win` facades and `zoneAware` materials) lights windows ring by ring in a picture that is already at night; it does not darken or brighten by area.
-- **Night to day (or day to night) by area** uses the season wave instead, with `setNight(0)` throughout: each changing material is `flat(nightColour, { col2: dayColour, patCol: nightPat, patCol2: dayPat })` (reverse the pair for night falling), and `setSeason(x, z, r)` moves the ring. Windows and lamp heads are their own meshes with `emit: true` (warm yellow, `col2` the day glass or metal); lamp pools are flat discs about 1.5 cm above the ground, `shadow: false` and `userData.noOutline`, warm on the night side and the ground's colour on the day side. The night colour is computed in JS from the shader's own night rule; the helper and the details are in [DEMO.md](DEMO.md) "Build notes".
-- **The bottom type.** `drawText(g, [l1, l2, l3], alpha, strong2)` draws all three lines and the marks at one alpha; pass `''` for a line you leave out (`[zh, en, '']` for the bilingual layout). It has no alpha per line, so for a cross-fade (§4) draw the type yourself in the same layout: baseline `y0 = FRAME.cy + FRAME.hh + 64`, the lines at `y0 + 34`, `y0 + 64` and `y0 + 91` in the fonts of §4, the marks once at `y0` at the text's base alpha, each line at its own alpha; then leave `text` out of `dio.render`.
-- **Cutaway: build it yourself.** The engine has no section, clipping or boolean. Model the subject so its near part is its own group (a front wall; a roof lid with its gable; a slab of ground in front of the cut, as a thick box instead of the ground plane, which cannot be cut), and model what is behind it (floors, rooms, soil layers, pipes, a pond's depth). Cut faces get `pat: 5` (section hatching) in a colour a step darker than the part. Animate the near group in two steps (lift then slide back; or sink straight down below the ground, where the ground plane hides it), and set it `visible = false` once it is fully away, so it casts no shadow and draws no outline. Close in reverse order. A code sketch is in [DEMO.md](DEMO.md) "Build notes".
 
 ## 11. Variation space
 

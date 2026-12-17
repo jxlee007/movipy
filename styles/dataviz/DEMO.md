@@ -68,23 +68,23 @@ Inside the dashed "next cell": title, `DATA STORYTELLING`, a miniature of the st
 ```
 styles/dataviz/demo/
   data/        GLB.Ts+dSST.csv (as downloaded) + jja.json      tools/extract_data.py  column → json + story facts
-  timeline.js  90 BPM grid, year → beat map, every key beat, chart geometry (single source of truth)
+  demo/film.py  90 BPM grid, year → beat map, every key beat, chart geometry (single source of truth)
   engine.js    the style: paper, camera, pencil strokes, handwriting, dots, stripes, morph, pencil, caption, shapes
   film.js      the story: annotations, camera path, pencil activities, chart layers, end card, events for the mix
-  music/score.py   sonification + modular bed (reads events.json)      mix.py   ambience + foley + narration + ducking
+  music/score.py   sonification + modular bed (reads events.json)      demo/film.py   ambience + foley + narration + ducking
   tools/       words.py subs.py cuecheck.py final_asr.py
 ```
 1. Download the dataset and write the extractor. Print every fact the narration will claim.
-2. Write `timeline.js` (grid plus year → beat map) before any drawing.
-3. Build `engine.js`, then `film.js`, and render gate frames from the real engine (`node core/render/still.mjs … --range`).
-4. `sh demo/build.sh` rebuilds everything from scratch in about 2 minutes: extract → TTS → whisper → words → events → score → cuecheck (107 cues, max 0.03 ms) → mix → subtitles → render (1200 frames, ~30 s with 2 workers) → mux (−14 LUFS, grain 0) → styleframe and poster.
+2. Write `demo/film.py` (grid plus year → beat map) before any drawing.
+3. Build `engine.js`, then `film.js`, and render gate frames from the real engine (`python demo/film.py demo/film.py --draft|--hd|--still … --range`).
+4. `sh demo/demo/film.py` rebuilds everything from scratch in about 2 minutes: extract → TTS → whisper → words → events → score → cuecheck (107 cues, max 0.03 ms) → mix → subtitles → render (1200 frames, ~30 s with 2 workers) → mux (−14 LUFS, grain 0) → styleframe and poster.
 5. Review: a 1 s contact sheet from the final mp4 twice (offset by 0.25 s), 0.1 s strips of the break, the cut and the morph, per-line whisper on the final mix, and a sample-accurate silence check.
 
 Pitfalls tied to this demo: GISTEMP has J-D and D-N before the seasonal columns, so the column is selected by header name (`JJA`). Rescale on the frame break itself: a rescale 0.17 s after it goes unseen. Right-aligned notes: the pencil hop takes 16 % of the text phase. `pencilStroke`, `dashedCell` and `dataDot` set `globalAlpha` themselves. In tracking shots the frame edge cuts a world-space title. At 32nd-note density the pencil body lies across fresh dots.
 
 ## Engine reference
 
-`demo/engine.js` (ES module, Canvas 2D, 1920×1080; imports `/core/lib.js`). World units are chart pixels at zoom 1. Call `applyCam(g, cam)` before any world-space drawing.
+`demo/engine.js` (ES module, opus.Canvas, 1920×1080; imports `/opus.math`). World units are chart pixels at zoom 1. Call `applyCam(g, cam)` before any world-space drawing.
 
 | Function | What it does | Key parameters |
 |---|---|---|

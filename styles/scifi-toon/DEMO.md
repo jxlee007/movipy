@@ -75,18 +75,18 @@ styles/scifi-toon/demo/
   chars.js    the cast (parametric eyes, mouths, hands, noodle limbs) + props
   worlds.js   one function per universe + creatures + the portal
   story.js    single source of truth: VO start times, shots, wipes, tags, key beats, music cues
-  main.js     acting per shot, cameras, wipes, tags, subtitles, title, end card, window.EV
+  main.js     acting per shot, cameras, wipes, tags, subtitles, title, end card, Film.render_frame / Film.cue
   lines.json  script (tts text, subtitle text, speaker, voice, pitch, cut)
   voice.py    per-character processing + lip-sync envelopes   asr.py   padded whisper check
-  music/score.py  synthesized score from the cue list        mix.py   foley + voices + ducking + ambience
-  srt.mjs  build.sh  sheet.sh (contact sheets)  strip.sh (consecutive-frame strips)  levels.py (stem meters)
+  music/score.py  synthesized score from the cue list        demo/film.py   foley + voices + ducking + ambience
+  srt.mjs  demo/film.py  sheet.sh (contact sheets)  strip.sh (consecutive-frame strips)  levels.py (stem meters)
 ```
 
 1. Write the treatment. Cast voices by generating test lines and measuring median f0 / pitch variance.
-2. `core/tts/tts.py lines.json out/raw` → `voice.py` → `asr.py` until every line passes.
+2. `opus.tts.engine (--tts kokoro) lines.json out/raw` → `voice.py` → `asr.py` until every line passes.
 3. Put VO times, shots and cues in `story.js`; block shots in `main.js`; review with `sheet.sh` (1 frame/s) and `strip.sh` (consecutive frames), at least two rounds.
-4. `core/render/events.mjs` → `music/score.py` → `mix.py` (check `levels.py` and a spectrogram).
-5. `sh demo/build.sh` reproduces everything: TTS → voices → events → score → mix → SRT → render (1380 frames ≈ 15 s with 4 workers) → mux at −14 LUFS. Full rebuild ≈ 1 minute on an M-series Mac.
+4. `python demo/film.py --draft|--hd|--still` → `music/score.py` → `demo/film.py` (check `levels.py` and a spectrogram).
+5. `sh demo/demo/film.py` reproduces everything: TTS → voices → events → score → mix → SRT → render (1380 frames ≈ 15 s with 4 workers) → mux at −14 LUFS. Full rebuild ≈ 1 minute on an M-series Mac.
 
 Pitfalls tied to this demo:
 - Kokoro + whisper: the name "Pim" in a deep voice is heard as "Pam"; "Gary" passes. "b-broken" is heard as "be broken"; write "buh, buh-broken", "Wh, wh, why". "decaf" comes out "D-cuff"; write "dee-caf".

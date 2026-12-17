@@ -2,18 +2,18 @@
  "slug": "shadow-puppet",
  "num": "22",
  "en": "Shadow Puppetry",
- "cn": "皮影戏",
  "category_en": "Traditional Crafts",
- "category_cn": "传统工艺",
  "film": "Hou Yi Shoots the Suns",
- "film_cn": "后羿射日",
  "line": "Ten suns scorch the earth until the archer Hou Yi draws his bow, told with leather puppets on a lit screen.",
- "line_cn": "十日炙烤大地，后羿张弓射日。",
  "uses": [
   "Myths & folklore",
   "Heritage",
   "Festivals"
  ],
  "frame_sec": 21.76,
- "dur": 54.4
+ "dur": 54.4,
+ "hi": "छाया कठपुतली",
+ "category_hi": "पारंपरिक शिल्प",
+ "film_hi": "सूर्य की कथा",
+ "line_hi": "तपे हुए परदे के पीछे से जोड़ों वाली रंगीन चमड़े की कठपुतलियों का नाट्य।"
 }

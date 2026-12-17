@@ -2,18 +2,18 @@
  "slug": "chalkboard",
  "num": "16",
  "en": "Chalkboard",
- "cn": "黑板粉笔",
  "category_en": "Sketch & Board",
- "category_cn": "速写板书",
- "film": "The Story of Chinese Characters",
- "film_cn": "汉字的故事",
- "line": "Chalk writes a popular claim about two characters, wipes it, and traces 射 back three thousand years.",
- "line_cn": "粉笔写下网上的说法，再一擦，把「射」写回三千年前。",
+ "film": "Origins of Devanagari Scripts",
+ "line": "Chalk writes a claim on dark slate, wipes it clean, and traces Devanagari glyphs stroke by stroke.",
  "uses": [
   "Word origins",
   "Myth-busting",
   "Lessons"
  ],
  "frame_sec": 44.2,
- "dur": 49.3
+ "dur": 49.3,
+ "hi": "ब्लैकबोर्ड चॉक",
+ "category_hi": "स्केच और बोर्ड",
+ "film_hi": "अक्षरों की कथा",
+ "line_hi": "हरे-काले स्लेट पर चॉक की धूल के साथ उभरती कक्षा की शिक्षा।"
 }

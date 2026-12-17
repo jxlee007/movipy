@@ -118,12 +118,12 @@ styles/swiss-motion/demo/
   film.js     layout system, rules, poster, circle, reveal, wall, end card, foley events
   main.js     loads fonts, score, lines, whisper word times; ?nosub=1, ?poster=1
   lines.json  voice script (af_sarah)          tools/words.py  word timings → subtitle reveal
-  music/score.py  motorik score from score.json   mix.py  foley + ducked voice + music
-  tools/subs.py   subtitle intervals (asserted) → srt     build.sh  one-shot rebuild
+  music/score.py  motorik score from score.json   demo/film.py  foley + ducked voice + music
+  tools/subs.py   subtitle intervals (asserted) → srt     demo/film.py  one-shot rebuild
 ```
 
 1. Design the layout system first: frame grid, artifact grid, what columns and rows *mean*. Write `score.json`.
-2. `node core/render/still.mjs styles/swiss-motion/demo --range 0.5:43.5:1 --out …` then `sheet.py`. Review a 1 s overview plus dense 0.25 s strips around the break and each transition.
+2. `python demo/film.py demo/film.py --draft|--hd|--still styles/swiss-motion/demo --range 0.5:43.5:1 --out …` then `sheet.py`. Review a 1 s overview plus dense 0.25 s strips around the break and each transition.
 3. `tts.py` → `asr_check.py` (0 mismatches) → `tools/words.py`.
-4. `music/score.py` (onsets from `score.json`; check sweep onsets ≤ 5 ms) → `events.mjs` → `mix.py` (prints voice/music/foley dB per line).
-5. `video.mjs --workers 3` (1056 frames in ~12 s) → `mux.sh … 24 0`. Or simply `sh styles/swiss-motion/demo/build.sh` (~55 s from zero).
+4. `music/score.py` (onsets from `score.json`; check sweep onsets ≤ 5 ms) → `events.mjs` → `demo/film.py` (prints voice/music/foley dB per line).
+5. `video.mjs --workers 3` (1056 frames in ~12 s) → `opus.film mux … 24 0`. Or simply `sh styles/swiss-motion/demo/demo/film.py` (~55 s from zero).

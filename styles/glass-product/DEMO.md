@@ -73,17 +73,17 @@ styles/glass-product/demo/
   story.js     120 BPM timeline: shots, kicks, sweeps, VO, SFX events
   main.js      per-shot staging & cameras, light/pulse logic, frosted-glass subtitles, titles, end card
   music/score.py  original numpy score (stems + score.json self-check)
-  mix.py       foley synthesis + voice + ducking → mix.wav
-  lines.json · subs.py · check_mix.py · build.sh
+  demo/film.py       foley synthesis + voice + ducking → mix.wav
+  lines.json · subs.py · check_demo/film.py · demo/film.py
 ```
 
 1. Write the cue map and `story.js` first (BPM grid, kick list shared by score and renderer).
-2. `node core/render/still.mjs styles/glass-product/demo 9.3 14.6 26.8 [--q nosub=1]`: iterate stills; `--range 0.5:31.5:1` + `sheet.py` for overview passes.
-3. `.venv/bin/python core/tts/tts.py demo/lines.json demo/voices` → `core/tts/asr_check.py` until all OK.
-4. `python demo/music/score.py` → `node core/render/events.mjs demo` → `python demo/mix.py`.
-5. `node core/render/video.mjs demo --fps 24 --workers 3` (768 frames with 2× SSAA, transmission, per-frame PMREM and mirror ≈ 30–45 s on an M-series Mac).
-6. `sh core/render/mux.sh out/video24.mp4 mix.wav glass-product.mp4 24 0`, then `python demo/check_mix.py glass-product.mp4`.
-7. Or simply `sh styles/glass-product/demo/build.sh`.
+2. `python demo/film.py demo/film.py --draft|--hd|--still styles/glass-product/demo 9.3 14.6 26.8 [--q nosub=1]`: iterate stills; `--range 0.5:31.5:1` + `sheet.py` for overview passes.
+3. `.venv/bin/python opus.tts.engine (--tts kokoro) demo/lines.json demo/voices` → `opus.tts.asr_check` until all OK.
+4. `python demo/music/score.py` → `python demo/film.py demo/film.py --draft|--hd|--still demo` → `python demo/demo/film.py`.
+5. `python demo/film.py demo/film.py --draft|--hd|--still demo --fps 24 --workers 3` (768 frames with 2× SSAA, transmission, per-frame PMREM and mirror ≈ 30–45 s on an M-series Mac).
+6. `sh opus.film mux out/video24.mp4 mix.wav glass-product.mp4 24 0`, then `python demo/check_demo/film.py glass-product.mp4`.
+7. Or simply `sh styles/glass-product/demo/demo/film.py`.
 
 Pitfalls tied to this demo's props:
 - Light the frosted case base with a dim cool-white disc: a cyan light strip inside it smears a teal cast over the whole case.

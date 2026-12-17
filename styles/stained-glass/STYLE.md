@@ -15,7 +15,7 @@ Not vector art with black outlines, not a kaleidoscope or Voronoi filter, not Ti
 
 ## 2. Materials & rendering
 
-One formula for everything (a WebGL compositor), so every element sits in the same light:
+One formula for everything (a Numba SIMD shaders / ModernGL compositor), so every element sits in the same light:
 
 ```
 glass   = tonemap( backlight(x,y,time) × transmittance × glass texture ) + weathering haze × room light
@@ -106,7 +106,8 @@ A menu: use the ones your story needs.
 
 ## 10. Engine
 
-In `demo/`: `glass.js` (pieces, textures, lead, grisaille, lozenges), `comp.js` (WebGL2 compositor), `window.js` (lancets, rose, borders, wall, carving), `scene.js` (camera, floor projection, shafts, dust), `subs.js` (banderole), `test.js` / `frames.js` (model sheets and style frames from the real engine), `music/score.py`, `mix.py` (glass/lead foley). `knight.js` / `dragon.js` show the rigid-piece FK rig pattern; build your own subjects with it.
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `stained-glass` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

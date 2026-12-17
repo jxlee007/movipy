@@ -2,11 +2,11 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *The Long Way Home 绕远路回家* (50 s) · `silkscreen-poster.mp4` · subtitles `silkscreen-poster.srt` · source in [`demo/`](demo/)
+Demo: *The Long Way Home उदाहरण* (50 s) · `silkscreen-poster.mp4` · subtitles `silkscreen-poster.srt` · source in [`demo/`](demo/)
 
 ## Story & structure
 
-A traveller wants to get "as far from home as the world allows". Every city is one full-bleed screen print with its landmark as the hero, and a ticket stub on the right counts the distance from home: Beijing 0, Istanbul 7,060, Paris 8,220, Buenos Aires 19,270 km. No point on Earth is more than about 20,015 km from Beijing, so Buenos Aires is almost the far side of the world. The turn: on a round world, past that point every road leads home. The ending: the same Temple of Heaven print is pulled again in dusk inks, its loose layers snap into register, and the stub reads FROM HOME 0 KM · TRAVELLED 39,630 KM, almost once around the Earth. Narrated in English (Kokoro `bf_emma`), Chinese and English subtitles.
+A traveller wants to get "as far from home as the world allows". Every city is one full-bleed screen print with its landmark as the hero, and a ticket stub on the right counts the distance from home: Beijing 0, Istanbul 7,060, Paris 8,220, Buenos Aires 19,270 km. No point on Earth is more than about 20,015 km from Beijing, so Buenos Aires is almost the far side of the world. The turn: on a round world, past that point every road leads home. The ending: the same Temple of Heaven print is pulled again in dusk inks, its loose layers snap into register, and the stub reads FROM HOME 0 KM · TRAVELLED 39,630 KM, almost once around the Earth. Narrated in English (Kokoro `bf_emma`), Hindi and English subtitles.
 
 - **Hook (0–10 s)**: the first pull prints a lone vermilion sun on bare paper; the dawn sky, the woods, the blue roofs and the cypresses arrive one ink per beat while the camera steps back; the stub lands DAY 1 · 0 KM on "Day one. Beijing. Zero kilometres."
 - **Rise (10–21.9 s)**: Istanbul, Paris, Buenos Aires. The number grows; the layers get looser city by city.
@@ -30,7 +30,7 @@ The signature moves, each pushed further than the time before:
 |---|---|---|---|---|
 | 1 | 0–3.33 | close-up inside the print, stepping back one level per pull (log zoom) | sun alone, then gold sky with paper rings, then stepped rose bands | the hook: colour arrives in the first second |
 | 2 | 3.33–5.56 | to the full frame; the screen lifts at 4.44 (the frame's bottom bar sweeps up through the picture) | woods, three blue roofs, marble terraces (paper), cypresses; red drums and gold finial last | a picture built from layers |
-| 3 | 5.56–10 | slow push toward the stub | BEIJING 北京 in the sky; DAY 1 · FROM HOME 0 KM · TEMPLE OF HEAVEN BUILT 1420 | the words and the narration land together |
+| 3 | 5.56–10 | slow push toward the stub | BEIJING उदाहरण in the sky; DAY 1 · FROM HOME 0 KM · TEMPLE OF HEAVEN BUILT 1420 | the words and the narration land together |
 | 4 | 10–14.17 | a cypress silhouette crosses the screen (full cover for about one frame), then Istanbul prints on sixteenth notes | Hagia Sophia across the water, a ferry; 7,060 KM · BUILT 537 | faster by subdividing the beat, same tempo |
 | 5 | 14.17–17.78 | diagonal sweep prints Paris behind the blade; crane up the tower on a 1920×1620 print | Eiffel Tower, mansard roofs; layers loosen with parallax; 8,220 KM · BUILT 1889 | a city change is a colour change |
 | 6 | 17.78–21.94 | split-fountain sweep (six inks in one bead); lateral truck over a 2600-wide print | La Boca houses, the Obelisco as bare paper; 19,270 KM · BUILT 1936 | the far side, everything loose |
@@ -38,7 +38,7 @@ The signature moves, each pushed further than the time before:
 | 8 | 27.78–33.33 | clamp jolt; night inks swept on while still close; pull out; long truck over a 5200-wide night sea | moon, stars as bare paper; counters running | the way home in one breath |
 | 9 | 33.33–36.67 | sweep to the Temple of Heaven at dusk; layers float with paper gaps | counters land: 0 KM · 39,630 KM | back where it began |
 | 10 | 36.67–42.22 | snap to register on the downbeat; slow push | "Beijing again. Zero kilometres." | the only perfect register |
-| 11 | 42.22–50 | night re-ink sweep; the end card prints at 46.2 (panel) and 46.6 (type) | gold hall, moon; THE LONG WAY HOME 绕远路回家 | the ending echoes the opening |
+| 11 | 42.22–50 | night re-ink sweep; the end card prints at 46.2 (panel) and 46.6 (type) | gold hall, moon; THE LONG WAY HOME उदाहरण | the ending echoes the opening |
 
 Transitions are made in the medium: a squeegee pull, the screen lifting and coming down, a foreground silhouette, a diagonal sweep that prints the next poster, the clamp. No fades, no bare cuts.
 
@@ -71,18 +71,18 @@ Landmarks are stylised silhouettes, built from paths in `engine/scenes.js`, not 
 
 ## Titles & text
 
-- City names are printed into the sky (Big Shoulders Display 900, tracked) with a short Chinese name beside them (Noto Sans SC 600).
+- City names are printed into the sky (Big Shoulders Display 900, tracked) with a short Hindi name beside them (Noto Sans Devanagari 600).
 - The ticket stub (350×556 at 1478, 236; two half-round notches and a row of perforations knocked out to paper): DAY · FROM HOME n KM (accent ink) · landmark and year, or TRAVELLED on the way home. It is printed last, row by row, and stays at the same place on screen in every city.
-- Subtitles: a dark ink strip at the bottom centre, Chinese line over English line, type knocked out to paper colour, pulled on in 0.12 s. Each cue holds ≥ 1.8 s and ≥ its line + 0.6 s.
-- Reading times are checked by `core/render/readcheck.mjs` (`window.TEXTS`); city names and stub rows are separate texts, and running counters are only reported once they stop.
+- Subtitles: a dark ink strip at the bottom centre, Hindi line over English line, type knocked out to paper colour, pulled on in 0.12 s. Each cue holds ≥ 1.8 s and ≥ its line + 0.6 s.
+- Reading times are checked by `python demo/film.py --check` (`Film.render_frame / Film.cue`); city names and stub rows are separate texts, and running counters are only reported once they stop.
 
 ## End card
 
-At 46.2 s a wider ticket (560×600) is pulled over the right side of the night print, then its type: THE LONG WAY HOME / 绕远路回家, SILKSCREEN TRAVEL POSTER / 丝印旅行海报 and `LemoLab × Claude Opus 5.5`. It holds to the end (3 s). The sign-off belongs to this library's demo only; a user's film carries no LemoLab credit.
+At 46.2 s a wider ticket (560×600) is pulled over the right side of the night print, then its type: THE LONG WAY HOME / उदाहरण, SILKSCREEN TRAVEL POSTER / उदाहरण and `LemoLab × Claude Opus 5.5`. It holds to the end (3 s). The sign-off belongs to this library's demo only; a user's film carries no LemoLab credit.
 
 ## Build
 
-`sh styles/silkscreen-poster/demo/build.sh` (or `LIB=<library> sh demo/build.sh`) rebuilds everything: fonts (`tools/fetch_fonts.sh`), narration if missing (`core/tts/tts.py` → `demo/out/voice/`) and the speech-to-text check, subtitles (`tools/cues.py` → `voice/cues.json` and `../silkscreen-poster.srt`), events, score (`music/compose.py`), mix (`mix.py`), picture (`--workers 2`), master (−14 LUFS), readcheck, `poster.jpg` and `demo/stills/styleframe.jpg`. `sh demo/build.sh 28 36` renders a span. About one minute on Apple silicon.
+`sh styles/silkscreen-poster/demo/demo/film.py` (or `LIB=<library> sh demo/demo/film.py`) rebuilds everything: fonts (`tools/fetch_fonts.sh`), narration if missing (`opus.tts.engine (--tts kokoro)` → `demo/out/voice/`) and the speech-to-text check, subtitles (`tools/cues.py` → `voice/cues.json` and `../silkscreen-poster.srt`), events, score (`music/compose.py`), mix (`demo/film.py`), picture (`--workers 2`), master (−14 LUFS), readcheck, `poster.jpg` and `demo/stills/styleframe.jpg`. `sh demo/demo/film.py 28 36` renders a span. About one minute on Apple silicon.
 
 Facts on the stubs (distances by the haversine formula, landmark years) and their sources: [`demo/FACTS.md`](demo/FACTS.md). Third-party material: [`demo/CREDITS`](demo/CREDITS).
 
@@ -111,7 +111,7 @@ Rules the build follows:
 
 `engine/scenes.js`: `temple`, `istanbul`, `paris`, `boca`, `sea` return `{ w, h, header, depth, parts: [{ pull, ink, path, knock?, cut?, lit? }] }` (a print of any size; `pull` names the squeegee pass, `depth` drives parallax and paper gaps).
 `engine/poster.js`: `drawArt(ctx, scene, { pal, T, prog, off, sep, header })` prints a scene (partial pulls, loose layers, split fountain via `ink: 'fountain'`); `drawStub`, `drawEndCard`, `pickInk`; `drawPrint` is the opening's Beijing print with the stub in art units.
-`film.js`: the timeline, cameras (`camS` art camera inside a screen-space zoom `OZ`), `sweep()` (a diagonal pull that prints the next print behind the blade), `treeWipe()`, subtitles, `window.TEXTS`.
+`film.js`: the timeline, cameras (`camS` art camera inside a screen-space zoom `OZ`), `sweep()` (a diagonal pull that prints the next print behind the blade), `treeWipe()`, subtitles, `Film.render_frame / Film.cue`.
 
 Minimal example: a warm-orange `#D97757` four-point spark with a cursor tail, printed in two inks and knocked out of a sky, then pulled in by the squeegee:
 ```js

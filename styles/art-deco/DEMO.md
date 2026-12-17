@@ -44,7 +44,7 @@ Performance beats: the elevator button pressed three times (once, twice, mash); 
 
 ## Score structure
 
-- **Score first**: `timeline.js` is the single source of truth (116 BPM foxtrot → 16 beats accelerating to 138 BPM Charleston → stop → 12 bells on the 116 grid → the song in D♭). `tools/cuecheck.py` checks 53 picture sync points against `music/score.json` (max offset 0.5 ms).
+- **Score first**: `demo/film.py` is the single source of truth (116 BPM foxtrot → 16 beats accelerating to 138 BPM Charleston → stop → 12 bells on the 116 grid → the song in D♭). `tools/cuecheck.py` checks 53 picture sync points against `music/score.json` (max offset 0.5 ms).
 - **Orchestration as used**: piano lead (Salamander), clarinet (low trill + two-octave glissando curtain-raiser), strings (tremolo bed, upward rushes), muted trumpet commentary ("wah-wah" on the plaque), brushes → sticks in the Charleston, walking pizz bass, tubular bells (B♭) for midnight, harp/piano glissandi for each fan, trombone + sax for the final chorus.
 - **Planting the theme**: title = piano bar 1; street = muted trumpet tries two bars and is cut off; kitchen = the hero whistles the first four notes; finale = the full song.
 - **Distance automation**: the band plays on the 30th floor, so it is low-passed at 2.5 kHz on the street, 1.2 kHz in the lobby (through the floor), opens up as he climbs, full-range and dry on the roof.
@@ -62,7 +62,7 @@ Performance beats: the elevator button pressed three times (once, twice, mash); 
 - Scenes: the lobby in one-point perspective with a mode-7 floor; the rooftop sign in two-point perspective from below with a tiny pinhole camera.
 - Pip: 7 heads tall, tapered streamline body, faceted lacquer planes; silhouette marks: tilted pillbox cap + chin strap, a V of brass buttons, the sealed letter always in hand.
 - Other props: the OUT OF ORDER plaque, the tower clock, the bulb sign THE STARLIGHT, the conductor and the score, waiters with silver trays, 8 dancers with emerald fans, fireworks.
-- Reference stills (rebuilt by `build.sh`, same renderer as the film): [`demo/stills/kit.jpg`](demo/stills/kit.jpg), the component kit (title bar, numerals and clocks, sunburst, arch frames, patterns, bulb marquee, subtitle cards), each labelled with its engine call; style frames [`demo/stills/frame_lobby.jpg`](demo/stills/frame_lobby.jpg) (the one-point lobby with the mode-7 floor) and [`demo/stills/frame_roof.jpg`](demo/stills/frame_roof.jpg) (the bulb sign from below in two-point perspective). Pip's model sheet (turnaround on a 7-head scale, silhouette check, six expressions, key poses, palette swatches, the letter) is `?scene=frames.modelSheet`; `build.sh` leaves it in `demo/out/still/`.
+- Reference stills (rebuilt by `demo/film.py`, same renderer as the film): [`demo/stills/kit.jpg`](demo/stills/kit.jpg), the component kit (title bar, numerals and clocks, sunburst, arch frames, patterns, bulb marquee, subtitle cards), each labelled with its engine call; style frames [`demo/stills/frame_lobby.jpg`](demo/stills/frame_lobby.jpg) (the one-point lobby with the mode-7 floor) and [`demo/stills/frame_roof.jpg`](demo/stills/frame_roof.jpg) (the bulb sign from below in two-point perspective). Pip's model sheet (turnaround on a 7-head scale, silhouette check, six expressions, key poses, palette swatches, the letter) is `?scene=frames.modelSheet`; `demo/film.py` leaves it in `demo/out/still/`.
 
 ## Titles & end card
 
@@ -74,19 +74,19 @@ Performance beats: the elevator button pressed three times (once, twice, mash); 
 
 ```
 styles/art-deco/demo/
-  timeline.js      tempo grid + all sync points (single source of truth) → tools/dump_timeline.mjs → timeline.json
+  demo/film.py      tempo grid + all sync points (single source of truth) → tools/dump_timeline.mjs → demo/film.pyon
   engine/          deco.js (palette, gold, gline, airbrush, motifs, drawShape) · type.js (title bar, digits, badges, dial, clock, subtitle card)
                    bulbs.js (any text → bulb sign, lighting patterns) · cam.js (pinhole camera + card transforms)
   chars.js         Pip (FK rig, 4 views, 8 faces, pose library, run cycles), conductor, waiters, dancers, the letter
   scenes/          lobby.js (one-point + mode-7 floor, doors, plaque) · roof.js (two-point sign) · tower.js · stairs.js
   shots_*.js       one function per shot: shot(g, t)       film.js   shot list, transitions (split / revolve / close), subtitles
-  frames.js        model sheet, component kit, style frames, ?scene=frames.shotTest&shot=<name>
-  music/score.py   original score → score.wav + stems + score.json      mix.py   voices in 5 spaces + foley + beds + ducking
+  demo/film.py --still        model sheet, component kit, style frames, ?scene=frames.shotTest&shot=<name>
+  music/score.py   original score → score.wav + stems + score.json      demo/film.py   voices in 5 spaces + foley + beds + ducking
   tools/           cuecheck.py · subs.py · pitch.py · dump_timeline.mjs
 ```
 1. Write the tempo grid and the cue table first; hand them to a music sub-agent and draw in parallel.
 2. Build the engine and the hero model sheet, then one scene per location, then one function per shot. Review single shots with `?scene=frames.shotTest&shot=<name>`.
-3. `sh demo/build.sh` rebuilds everything: timeline → TTS → pitch → whisper → score → cue check → mix → srt → render (≈15 s with 4 workers for 1401 frames) → mux (−14 LUFS, grain 3) → stills.
+3. `sh demo/demo/film.py` rebuilds everything: timeline → TTS → pitch → whisper → score → cue check → mix → srt → render (≈15 s with 4 workers for 1401 frames) → mux (−14 LUFS, grain 3) → stills.
 4. Review at 1 s intervals with `still.mjs --range 0:58:1` + `sheet.py`, then frame strips at 0.15–0.2 s for every key action.
 
 Pitfalls tied to this demo's props:
@@ -97,7 +97,7 @@ Pitfalls tied to this demo's props:
 
 ## Engine reference
 
-All drawing is Canvas2D, deterministic in `t`. Import from `demo/engine/`.
+All drawing is opus.Canvas, deterministic in `t`. Import from `opus/`.
 
 **deco.js**
 | Function | Purpose |

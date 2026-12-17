@@ -1,0 +1,47 @@
+"""Lemo-Opuscar pure-Python filmmaking DSL (Hindi + English Edition)."""
+from .math import (
+    PI,
+    TAU,
+    back,
+    clamp,
+    ei,
+    eio,
+    env,
+    eo,
+    hash1,
+    lerp,
+    monotone,
+    mulberry,
+    seg,
+    spring,
+    ss,
+    track,
+    vnoise,
+)
+from . import cam, fx, ui
+from .film import Film, Scene
+
+__all__ = [
+    "Film",
+    "Scene",
+    "cam",
+    "ui",
+    "fx",
+    "PI",
+    "TAU",
+    "clamp",
+    "lerp",
+    "seg",
+    "ss",
+    "eio",
+    "eo",
+    "ei",
+    "back",
+    "spring",
+    "mulberry",
+    "hash1",
+    "vnoise",
+    "monotone",
+    "track",
+    "env",
+]

@@ -2,18 +2,18 @@
  "slug": "impasto",
  "num": "11",
  "en": "Impasto Oil Painting",
- "cn": "油画厚涂",
  "category_en": "Painting & Illustration",
- "category_cn": "绘画插画",
  "film": "The Colour of Rain",
- "film_cn": "雨的颜色",
  "line": "In a grey, rainy square one red umbrella opens, and a waltz paints the whole plaza in colour.",
- "line_cn": "灰色雨中广场，第一把红伞撑开，圆舞曲把整个广场刷上颜色。",
  "uses": [
   "Music videos",
   "Art & culture",
   "Emotional ads"
  ],
  "frame_sec": 28.58,
- "dur": 39.7
+ "dur": 39.7,
+ "hi": "इम्पास्टो ऑयल पेंटिंग",
+ "category_hi": "चित्रकला और इलस्ट्रेशन",
+ "film_hi": "वर्षा के रंग",
+ "line_hi": "चाकू और मोटे तेल-रंगों की उभरी हुई बनावट से सजा जीवंत कैनवास।"
 }

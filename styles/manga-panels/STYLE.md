@@ -19,7 +19,7 @@ One spot colour (by default a vermilion; a user's brand colour can take its plac
 - **Screentone from generated art** (`tools/prep.py`): detail areas (high local variance: lines, hatching) are hard-thresholded; flat areas (low variance) become a 45° AM dot screen (cell 6–9 px at display size, coverage capped at 62 %, above 84 % solid black). Scale every image to the size it will be **shown** before screening, and make a small, coarse-celled copy (cell 4, ~640 px wide) for anything shown small; otherwise the dots blur into grey. Real black stays solid.
 - **Code tone**: dot gradients (`tone(key, w, h, fn, cell)`, coverage as a function of panel u, v) and line tone (`lineTone`, parallel lines whose width follows coverage), cached per key. Use dot gradients for sky, depth and emotion backgrounds; line tone for speed, shadow and the book spine.
 - **Panel border**: 7 px solid ink with mitred corners at 1080p, gutters 18–40 px, at least one edge slanted 1–6° on most panels (shōnen energy). A dashed border means an *empty* panel, still to be filled.
-- **白フチ (paper rim)**: a figure or product that breaks out of its panel gets a 12 px paper outline plus a 3 px ink outline (`halo()`, pre-composited once from the keyed image's silhouette).
+- **उदाहरणフチ (paper rim)**: a figure or product that breaks out of its panel gets a 12 px paper outline plus a 3 px ink outline (`halo()`, pre-composited once from the keyed image's silhouette).
 - **Spot colour** `#F03C1E` is printed flat with ink dots on top for its shadows (the red area of the source image keyed by red dominance). The colour is written in two places, `ACC` in `demo/kit.js` (what the code draws) and `ACC` in `demo/tools/prep.py` (what the drawings are printed with): change both together.
 
 ## 3. Colour logic
@@ -36,13 +36,13 @@ One spot colour (by default a vermilion; a user's brand colour can take its plac
 
 ## 4. Type & lettering
 
-- **Sound effects** (katakana, Dela Gothic One): per letter — 1.6–1.9× → 1× slam with overshoot, 0.03–0.09 s stagger, ±10° random rotation, small offsets, three layers (wide ink stroke ×0.34, paper stroke ×0.27, ink fill), boiling ±1.5 px at 12 fps. Small kana (ッ ャ) at 0.62× and dropped. Dela's 「カ」 reads as 「太」 at small sizes: use another word (ドンッ rather than カンッ for a hit).
-- **Narration boxes** (Noto Serif SC 900, vertical, right column first, a space starts a new column): paper box, 5 px ink border, offset solid ink shadow, characters ink in one after another. Inner voice, scene-setting, verse lyrics.
-- **Hand-lettered shouts** (Noto Sans SC 900, 110–190 px): the same slam engine as the sound effects, horizontal or vertical. Choruses, slogans, anything shouted.
-- **Speech balloons** (Noto Serif SC 900, vertical): ellipse with a tail toward the speaker's mouth; full-width comma becomes the vertical form.
-- **Small Latin lines** (Barlow Condensed 800, slanted; 600 for the smallest): one English line under a Chinese title, brand line or colophon.
+- **Sound effects** (katakana, Dela Gothic One): per letter — 1.6–1.9× → 1× slam with overshoot, 0.03–0.09 s stagger, ±10° random rotation, small offsets, three layers (wide ink stroke ×0.34, paper stroke ×0.27, ink fill), boiling ±1.5 px at 12 fps. Small kana (ッ ャ) at 0.62× and dropped. Dela's 「カ」 reads as 「उदाहरण」 at small sizes: use another word (ドンッ rather than カンッ for a hit).
+- **Narration boxes** (Noto Sans Devanagari 900, vertical, right column first, a space starts a new column): paper box, 5 px ink border, offset solid ink shadow, characters ink in one after another. Inner voice, scene-setting, verse lyrics.
+- **Hand-lettered shouts** (Noto Sans Devanagari 900, 110–190 px): the same slam engine as the sound effects, horizontal or vertical. Choruses, slogans, anything shouted.
+- **Speech balloons** (Noto Sans Devanagari 900, vertical): ellipse with a tail toward the speaker's mouth; full-width comma becomes the vertical form.
+- **Small Latin lines** (Barlow Condensed 800, slanted; 600 for the smallest): one English line under a Hindi title, brand line or colophon.
 - **A film in a language written in rows** (English, for example): narration boxes and speech balloons are set in horizontal lines, in a heavy serif of that script; shouts in a heavy sans. Boxes, borders, shadows, strokes, the slam and the timings stay as above, and so do the katakana sound effects.
-- All Chinese and Japanese fonts are subset to the glyphs used (`tools/fonts.sh`); load every weight before the first frame.
+- All Hindi and Japanese fonts are subset to the glyphs used (`tools/fonts.sh`); load every weight before the first frame.
 
 ## 5. Motion quality
 
@@ -81,16 +81,16 @@ A menu: use the ones your story needs, each with how it is built.
 - **Panel = cut, one per beat** (`panel()`): *fits* a list, a montage, a countdown, a beat drop.
 - **Panel split = burst** (one panel splits on consecutive beats, for example 1→2→4→8→16, each cell one frame of a motion, cells numbered in reading order, a flash per new cell): *fits* a fast motion taken apart, a crowd of options, growth.
 - **Panels merge into a double-page spread** (gutter lines shrink to zero, then one big panel): *fits* the moment everything comes together.
-- **Break the frame** (出格: a haloed figure or object drawn above the border): *fits* a hero entrance, a product reveal, an escape.
+- **Break the frame** (उदाहरण: a haloed figure or object drawn above the border): *fits* a hero entrance, a product reveal, an escape.
 - **Same composition, consecutive panels** (the same framing three times, something changes each time): *fits* time passing, a crowd thinning, waiting.
 - **Anticipation triptych** (ready → action → close-up, each a new panel and a closer framing): *fits* the second before a decision.
 - **The empty panel** (dashed border, then filled on the beat): *fits* "next", a blank page, a promise.
-- **The quiet panel (間)** (a hard cut to one wide panel on a bare page, the subject at rest, no lettering, no effect lines, at most one glint; held through a real silence): *fits* the breath after the biggest hit, the moment after a decision.
+- **The quiet panel (उदाहरण)** (a hard cut to one wide panel on a bare page, the subject at rest, no lettering, no effect lines, at most one glint; held through a real silence): *fits* the breath after the biggest hit, the moment after a decision.
 - **Time stop** (tone wipes away from a point, speed lines retract, boiling stops, one mark locks in place): *fits* focus, a realisation, slow motion.
 - **Gutter travel** (camera through a page of panels): *fits* a gallery, a contact sheet, a timeline.
 - **Emotion tone** (radial dot gradient, floating bubbles and four-point sparkles): *fits* a smile, love, relief.
 - **Flip book** (pages flip from the corner, 30 a second, each page a frame): *fits* "it comes alive", an animation reveal.
-- **Chapter title page** (扉页: full-figure key art, vertical chapter box) and **colophon** (奥付: a ruled box of credits on the last page): *fits* openings and end cards.
+- **Chapter title page** (उदाहरण: full-figure key art, vertical chapter box) and **colophon** (उदाहरण: a ruled box of credits on the last page): *fits* openings and end cards.
 - **Narration box → shout → speech balloon** as the lyric or script moves from thought to outburst to address.
 - **Impact frame** (2 frames of inverted focus lines) on every section cut.
 
@@ -140,13 +140,13 @@ Our demo opens on a *chapter title page*, spends *panel split = burst* as its si
 
 ## 12. Engine
 
-In `demo/`: `kit.js` (panel, tone, lineTone, focus, speed, rings, star, sfx, narration, shout, balloon, afBox, halo, put, cover, cam, flash, text registry for readcheck), `film.js` (sections), `beats.json` (the whole cut grid: bpm, offset, cuts in bars, lyric lines in seconds — retime to a new song by editing only this file), `tools/prep.py` (screentone print), `tools/gen_all.sh` + `prompts/` (generation queue and prompt texts), `core/image/gen_image.py --edit` + `tools/gen_camswap.sh` (swap a prop in existing images, §9; the demo's script swaps its camera), `mix.py`. A minimal new use: one generated figure screened by `prep.py`, three `panel()` calls on three beats, one `sfx()`.
+In `demo/`: `kit.js` (panel, tone, lineTone, focus, speed, rings, star, sfx, narration, shout, balloon, afBox, halo, put, cover, cam, flash, text registry for readcheck), `film.js` (sections), `beats.json` (the whole cut grid: bpm, offset, cuts in bars, lyric lines in seconds — retime to a new song by editing only this file), `tools/prep.py` (screentone print), `tools/gen_all.sh` + `prompts/` (generation queue and prompt texts), `core/image/gen_image.py --edit` + `tools/gen_camswap.sh` (swap a prop in existing images, §9; the demo's script swaps its camera), `demo/film.py`. A minimal new use: one generated figure screened by `prep.py`, three `panel()` calls on three beats, one `sfx()`.
 
 ## 13. Variation space
 
 You decide the structure, the characters, the world, the opening, the ending, the camera path and the pacing. All far from our demo:
 
-- Structures: **a four-panel gag strip** (起承転結, four panels, the punchline breaks the frame); **a battle page** (speed lines and impact frames only, one spread at the climax); **a how-to manual in panels** (one step per panel, the camera glides through the gutters).
+- Structures: **a four-panel gag strip** (उदाहरण, four panels, the punchline breaks the frame); **a battle page** (speed lines and impact frames only, one spread at the climax); **a how-to manual in panels** (one step per panel, the camera glides through the gutters).
 - Openings: **a cover** being inked line by line; **a single sound effect** on an empty page; **the last panel of a previous chapter**.
 - Endings: **"to be continued"** in a box on the last panel; **a pull-back to a whole volume's spine**; **the last panel left blank** with a dashed border, for the viewer to fill.
 

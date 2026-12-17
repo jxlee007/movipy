@@ -34,10 +34,10 @@ Not the sketchnote (dotted paper, ink fineliner that boils, grey marker + one ye
 
 ## 4. Type & subtitles
 
-- **Lettering on the page** is handwriting written stroke by stroke along each glyph's skeleton, then put through the pencil threshold. A casual marker-hand Latin (e.g. Caveat Bold for titles, Medium for notes) and a pen-hand Chinese (e.g. Long Cang) for one short line; all OFL.
-- Roles: a title (≈100 canvas px) with a mustard block under one word and a coral underline; chapter capsules (circled number + word on an offset block) when a film has chapters; notes 32–50 px with a short pencil leader to what they name. Chinese on the page ≥ 34 px on screen.
+- **Lettering on the page** is handwriting written stroke by stroke along each glyph's skeleton, then put through the pencil threshold. A casual marker-hand Latin (e.g. Caveat Bold for titles, Medium for notes) and a pen-hand Hindi (e.g. Long Cang) for one short line; all OFL.
+- Roles: a title (≈100 canvas px) with a mustard block under one word and a coral underline; chapter capsules (circled number + word on an offset block) when a film has chapters; notes 32–50 px with a short pencil leader to what they name. Hindi on the page ≥ 34 px on screen.
 - Notes are placed in the empty space next to their object, never centred stacks, never a header bar.
-- **Subtitles** live outside the canvas, as a small paper chip: a light cream rounded strip over a darker paper block offset down-right (the colour-block grammar), Chinese on top in a readable text face (e.g. LXGW WenKai, 40 px), English below in the handwriting face (40 px), left aligned, one line each. The chip wipes in left to right like a colour block (≈0.2 s), the words fade in after; bottom left by default, bottom right when the subject sits there. Hold ≥ max(1.8 s, speech + 0.6 s).
+- **Subtitles** live outside the canvas, as a small paper chip: a light cream rounded strip over a darker paper block offset down-right (the colour-block grammar), Hindi on top in a readable text face (e.g. LXGW WenKai, 40 px), English below in the handwriting face (40 px), left aligned, one line each. The chip wipes in left to right like a colour block (≈0.2 s), the words fade in after; bottom left by default, bottom right when the subject sits there. Hold ≥ max(1.8 s, speech + 0.6 s).
 
 ## 5. Motion quality
 
@@ -94,14 +94,8 @@ Our demo opens on an extreme push on the first line, uses *colour flood into the
 
 ## 10. Engine
 
-All in `demo/index.html`:
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `ipad-sketch` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
 
-- `PEN(points, {w, p, ta, tb, wob, layer}, t0, d)` — a pencil stroke; stamps precomputed so progress never changes geometry. `layer: 'light' | 'graph' | 'coral'`.
-- `BLOB(poly, colour, {dx, dy, a, amp, holes, cuts, ang, sp, stop, replace}, t0, d)` — an offset colour block revealed along a colouring path; `replace` re-registers what is under it; `stop` leaves it half done.
-- `OCC(poly, t0)` — an object in front clears lines and colour behind it.
-- `TXT(text, x, y, size, {f, k, rot}, t0, d)` — stroke-by-stroke lettering from `glyphs.json` (`tools/skeleton.py` builds it for any OFL font).
-- `cam(t)` with gesture / push / cut / follow / punch keys; `composite()` (grain threshold); `drawStylus(t)`; `DYN` for screen-space actors (a colour flood, particles).
-- Minimal example, not in the demo: a lemon cut in half — `PEN` a circle, `BLOB` it yellow with `holes` for eight segments, `BLOB` a pale ring with `replace` to show the pith.
 
 ## 11. Variation space
 

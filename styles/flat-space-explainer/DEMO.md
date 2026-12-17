@@ -2,9 +2,9 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *The Long Way Down* 《一路往下缩》 (52.0 s) · `flat-space-explainer.mp4` · source in [`demo/`](demo/)
+Demo: *The Long Way Down* 《उदाहरण》 (52.0 s) · `flat-space-explainer.mp4` · source in [`demo/`](demo/)
 
-A little probe whose eye is a zoom lens takes us from the Milky Way down to a virus, six levels, one comparison per level. English narration, bilingual subtitles (Chinese line above, English line below); on-screen text in English with one Chinese line under the title.
+A little probe whose eye is a zoom lens takes us from the Milky Way down to a virus, six levels, one comparison per level. English narration, bilingual subtitles (Hindi line above, English line below); on-screen text in English with one Hindi line under the title.
 
 ## Story & structure
 
@@ -44,18 +44,18 @@ Times in seconds on one timeline.
 
 Kokoro `af_heart` (a warm, unhurried teacher), speeds 0.68–0.86, about 2.3–2.8 words per second. Every line passes `asr_check.py` (the `asr` fields in `demo/vo/lines.json` hold what the model hears for "Orbi" and a few spellings).
 
-| Id | Time | English (voice) | Chinese (subtitle) |
+| Id | Time | English (voice) | Hindi (subtitle) |
 |---|---|---|---|
-| v1 | 2.4 | This is our galaxy. A hundred thousand light-years across. | 这是我们的银河系，宽约十万光年。 |
-| v3 | 12.2 | The Sun's light takes more than eight minutes to reach the Earth. | 太阳的光，要走八分多钟才到地球。 |
-| v4a | 17.6 | Shrink the Earth to a basketball, | 把地球缩成一个篮球， |
-| v4b | 20.6 | and the Space Station flies less than a centimetre above it. | 空间站离它的表面还不到一厘米。 |
-| v5a | 26.9 | We drew Orbi big, so you could see it. | 前面为了让你看清，Orbi 一直画得很大。 |
-| v5b | 30.6 | This is its true size: about one grape. | 这才是它真实的大小：一颗葡萄那么大。 |
-| v6a | 34.45 | Now Orbi shrinks with us, into your blood. | 接下来，Orbi 跟着我们一起缩小，钻进你的血里。 |
-| v6b | 38.7 | Some cells here hunt. | 这里有些细胞，会捕猎。 |
-| v7 | 41.05 | Now Orbi is virus-sized: a thousand times thinner than a hair. | 现在 Orbi 和病毒一样小：比一根头发细大约一千倍。 |
-| v8 | 46.04 | From galaxy to virus: ten times smaller, twenty-eight times over. | 从银河到病毒，每次缩小十倍，一共缩了二十八次。 |
+| v1 | 2.4 | This is our galaxy. A hundred thousand light-years across. | उदाहरण，उदाहरण。 |
+| v3 | 12.2 | The Sun's light takes more than eight minutes to reach the Earth. | उदाहरण，उदाहरण。 |
+| v4a | 17.6 | Shrink the Earth to a basketball, | उदाहरण， |
+| v4b | 20.6 | and the Space Station flies less than a centimetre above it. | उदाहरण。 |
+| v5a | 26.9 | We drew Orbi big, so you could see it. | उदाहरण，Orbi उदाहरण。 |
+| v5b | 30.6 | This is its true size: about one grape. | उदाहरण：उदाहरण。 |
+| v6a | 34.45 | Now Orbi shrinks with us, into your blood. | उदाहरण，Orbi उदाहरण，उदाहरण。 |
+| v6b | 38.7 | Some cells here hunt. | उदाहरण，उदाहरण。 |
+| v7 | 41.05 | Now Orbi is virus-sized: a thousand times thinner than a hair. | उदाहरण Orbi उदाहरण：उदाहरण。 |
+| v8 | 46.04 | From galaxy to virus: ten times smaller, twenty-eight times over. | उदाहरण，उदाहरण，उदाहरण。 |
 
 Numbers are spelled out in the voice text and written as digits in the subtitles. Each cue holds max(1.8 s, speech + 0.6 s); the shortest is 2.32 s.
 
@@ -76,7 +76,7 @@ Numbers are spelled out in the voice text and written as digits in the subtitles
 | Virus | 42.2–45.8 | hand chimes, sparse glockenspiel, a high bowed pad | |
 | Finale | 45.8–52 | everything back; one glockenspiel note per stop, rising; harp run as the ribbon fills; D major tutti at 49.15 | a bowed pad and two bells let it ring out to 52 s |
 
-Mix (in `mix.py`): voice compressed, music ducked ~10 dB under the voice and dipped 300 Hz–4 kHz; foley from the page's events (`window.EV`): servo whirrs, blink clicks, dot blips, ring locks, whooshes, a thruster bed, a basketball bounce, a gulp. −14 LUFS, true peak −1.1 dB.
+Mix (in `demo/film.py`): voice compressed, music ducked ~10 dB under the voice and dipped 300 Hz–4 kHz; foley from the page's events (`Film.render_frame / Film.cue`): servo whirrs, blink clicks, dot blips, ring locks, whooshes, a thruster bed, a basketball bounce, a gulp. −14 LUFS, true peak −1.1 dB.
 
 ## Palette & props
 
@@ -86,29 +86,29 @@ Mix (in `mix.py`): voice compressed, music ducked ~10 dB under the voice and dip
 
 ## End card
 
-From 49.1 s, bottom right of the final ribbon shot, wiped in line by line and held to the end (2.5 s fully written): `THE LONG WAY DOWN · 一路往下缩`, `Scale Zoom Explainer · 扁平尺度漫游`, `LemoLab × Claude Opus 5.5` in sun yellow. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+From 49.1 s, bottom right of the final ribbon shot, wiped in line by line and held to the end (2.5 s fully written): `THE LONG WAY DOWN · उदाहरण`, `Scale Zoom Explainer · उदाहरण`, `LemoLab × Claude Opus 5.5` in sun yellow. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
 
 ## Build notes
 
 ```
 demo/
-  build.sh       one command: fonts (if missing) → voice (if missing) + asr_check → events → video → mix → master → .srt → readcheck → poster
-  index.html     the page; ?f=1|2|3|options draws the three style frames and the character sheet, no ?f draws the film
+  demo/film.py       one command: fonts (if missing) → voice (if missing) + asr_check → events → video → mix → master → .srt → readcheck → poster
+  demo/film.py     the page; ?f=1|2|3|options draws the three style frames and the character sheet, no ?f draws the film
   flat.js        palette and flat-drawing helpers
   orbi.js        Orbi with continuous pose parameters (the film)
   heroes.js      the guide, Orbi, as drawn in the style frames and the character sheet
   sheet.js       the guide's character sheet (?f=options)
   film.js        0–10 s: camera and parallax, Orbi's first performance, title, first sight line, next-stop ring
   scenes.js      10–52 s: every later level and transition, scale ribbon, subtitles, end card, sound events
-  mix.py         narration placement, score, foley, mix → out/mix.wav and out/cues.json
+  demo/film.py         narration placement, score, foley, mix → out/mix.wav and out/cues.json
   shoot.mjs      the style frames as PNGs
   vo/            lines.json (voice text, speeds, asr fields), dur.json; the clips are local
-  tools/fonts.py fetch Jost and the Noto Sans SC subset
+  tools/fonts.py fetch Jost and the Noto Sans Devanagari subset
   FACTS.md, CREDITS, stills/styleframe.jpg
 ```
 
-- `sh demo/build.sh` takes about 4 minutes on Apple silicon with 2 render workers (1,248 frames in under a minute; the rest is the mix). In a fresh clone first run `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice`, `sh tools/fetch.sh voice` and `sh tools/fetch.sh instruments vcsl`, `… vsco2ce`, `… freepats`; or set `LIB` to a library folder that already has `.venv` and `core/audio/instruments`.
-- Fonts are not in git: `tools/fonts.py` downloads Jost from github.com/google/fonts and the Noto Sans SC Bold subset from the Google Fonts CSS2 API. Delete `fonts/NotoSansSC-Bold-sub.woff2` and rerun after adding Chinese text.
-- `?from=a&to=b` renders a slice of the film; `window.TEXTS` reports every label for `readcheck.mjs` (subtitles and the two counters are left out).
-- `readcheck.mjs` (written to `demo/out/readcheck.txt`) passes 48 labels and flags 7 as shorter than its rule: the next-stop labels "You" (0.8 s), "Into your blood" (0.2 s) and "A virus, 0.1 µm" (1.3 s), which the camera dives through; "on a basketball Earth: < 1 cm" (2.7 s of 3.0 s); and the three end-card lines (2.7–2.9 s against 2.9–4.1 s, because the film stops at 52 s). The build reports them and carries on.
+- `sh demo/demo/film.py` takes about 4 minutes on Apple silicon with 2 render workers (1,248 frames in under a minute; the rest is the mix). In a fresh clone first run `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice`, `sh tools/fetch.sh voice` and `sh tools/fetch.sh instruments vcsl`, `… vsco2ce`, `… freepats`; or set `LIB` to a library folder that already has `.venv` and `opus.audio.instruments`.
+- Fonts are not in git: `tools/fonts.py` downloads Jost from github.com/google/fonts and the Noto Sans Devanagari Bold subset from the Google Fonts CSS2 API. Delete `fonts/NotoSansSC-Bold-sub.woff2` and rerun after adding Hindi text.
+- `?from=a&to=b` renders a slice of the film; `Film.render_frame / Film.cue` reports every label for `python demo/film.py --check` (subtitles and the two counters are left out).
+- `python demo/film.py --check` (written to `demo/out/readcheck.txt`) passes 48 labels and flags 7 as shorter than its rule: the next-stop labels "You" (0.8 s), "Into your blood" (0.2 s) and "A virus, 0.1 µm" (1.3 s), which the camera dives through; "on a basketball Earth: < 1 cm" (2.7 s of 3.0 s); and the three end-card lines (2.7–2.9 s against 2.9–4.1 s, because the film stops at 52 s). The build reports them and carries on.
 - Demo-specific pitfalls: the inner world of a ring or lens needs its own background disc, or its rectangle shows inside the circle; the cloud cut happens when the covering bank is culled, so that bank must cover the whole frame at that moment.

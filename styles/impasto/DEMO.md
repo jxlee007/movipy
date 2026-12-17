@@ -33,7 +33,7 @@ Six moves (push, truck, tilt-up, pull, rotate, crane-out overhead); sizes from C
 
 ## Score structure
 
-`demo/timeline.js` holds the grids; picture and score both read it.
+`demo/demo/film.py` holds the grids; picture and score both read it.
 
 - **Part A**: solo cello, D minor, 3/4 at 80 BPM from 0.4 s. The phrase stops on an unresolved E3 at 10.15 s; the bow leaves the string 0.3 s later.
 - **Silence** 10.45–12.4: rain nearly gone, one drip at 11.15, two small steps at 11.5 / 11.95 enter before the picture (J-cut), a big splash at 12.4 is the first sound after it.
@@ -84,19 +84,19 @@ Knife-painted title on deep ultramarine, a red dot (an umbrella from above), and
 
 ```
 styles/impasto/demo/
-  engine/impasto.js  WebGL2 knife-stroke renderer     engine/plate.js  reference illustration → strokes
-  timeline.js        BPM grids, cut times, melodies (MEL_A, MEL_B), pops
+  engine/impasto.js  Numba SIMD shaders / ModernGL knife-stroke renderer     engine/plate.js  reference illustration → strokes
+  demo/film.py        BPM grids, cut times, melodies (MEL_A, MEL_B), pops
   scenes/*.js        sets as reference illustrations (Ref.fill/line/text/tint) → paintRef()
   film.js            shots, cameras, transitions (EDIT table), post looks, end card
-  music/score.py     sampler score (CC0 instruments)   mix.py  foley + ambience + ducking + true silence
-  tools/dump_timeline.mjs  timeline → out/timeline.json    build.sh
+  music/score.py     sampler score (CC0 instruments)   demo/film.py  foley + ambience + ducking + true silence
+  tools/dump_timeline.mjs  timeline → out/demo/film.pyon    demo/film.py
 ```
 
-1. `timeline.js` first: BPM grids, cut times, melodies, pops. `tools/dump_timeline.mjs` writes `out/timeline.json` for the score.
+1. `demo/film.py` first: BPM grids, cut times, melodies, pops. `tools/dump_timeline.mjs` writes `out/demo/film.pyon` for the score.
 2. Sets in `scenes/*.js` → `paintRef()`.
 3. `film.js`: shots, cameras, transitions, post.
-4. `music/score.py`, then `mix.py`.
-5. `sh styles/impasto/demo/build.sh` renders everything (≈ 30 s of GPU render for 952 frames), muxed with grain 0.
+4. `music/score.py`, then `demo/film.py`.
+5. `sh styles/impasto/demo/demo/film.py` renders everything (≈ 30 s of GPU render for 952 frames), muxed with grain 0.
 
 Engine-level traps: `half` is a reserved word in GLSL ES 3.00; binding the composite quad while a stroke VAO is still bound silently rewires attribute 0 ("vertex buffer not big enough" on the next frame): unbind the VAO first.
 
@@ -108,11 +108,11 @@ Pitfalls tied to this demo's props:
 
 ## Engine reference
 
-`demo/engine/impasto.js` (renderer) and `demo/engine/plate.js` (reference → strokes).
+`opus/impasto.js` (renderer) and `opus/plate.js` (reference → strokes).
 
 | API | What it does |
 |---|---|
-| `new Impasto(canvas, {W, H, ss})` | WebGL2 renderer, supersampled colour + height buffers |
+| `new Impasto(canvas, {W, H, ss})` | Numba SIMD shaders / ModernGL renderer, supersampled colour + height buffers |
 | `E.begin()` / `E.finish(post)` | start a frame / light + grade (`light, norm, amb, dif, spec, ao, expo, sat, vig…`) |
 | `E.batch(Float32Array)` → `E.draw(batch, o)` | static stroke set. `o = {M, cam:{x,y,zoom,rot}, t, grey, reveal, revDur, appear, appDur, alpha, run, hgt}` |
 | `E.drawNow(Float32Array, o)` | transient strokes (figures, weather, ribbons) |

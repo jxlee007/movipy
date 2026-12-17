@@ -2,18 +2,18 @@
  "slug": "rubber-hose",
  "num": "52",
  "en": "1930s Rubber Hose Cartoon",
- "cn": "1930s 橡皮管卡通",
  "category_en": "Cartoons",
- "category_cn": "卡通动画",
  "film": "Coffee Cup Chase",
- "film_cn": "咖啡杯追方糖",
  "line": "A coffee cup chases a runaway sugar cube around the kitchen, 1930s-cartoon style.",
- "line_cn": "一只咖啡杯满厨房追一块逃跑的方糖。",
  "uses": [
   "Food & drink",
   "Retro ads",
   "Kids"
  ],
  "frame_sec": 30.0,
- "dur": 50.0
+ "dur": 50.0,
+ "hi": "1930s रबर होज़ कार्टून",
+ "category_hi": "कार्टून एनीमेशन",
+ "film_hi": "लचीला स्विंग",
+ "line_hi": "बिना कोहनी की मुड़ती भुजाएं, पाई-आंखें और पुरानी फ़िल्म का दाना।"
 }

@@ -79,7 +79,7 @@ Voice: Kokoro `am_michael`, speed 1.0 (other voices read "Claude" as "Clod"). Ke
 
 ## Palette & props
 
-The Claude app's light theme (ink `#1F1E1C`, clay `#D97757`, `--clay2` `#BD5D3A` for the stressed slogan word) and its real dark theme after the toggle (ink `#EEEAE2`, clay `#E08565`), all as CSS variables in `demo/index.html`. Clawd in brand clay `#D97757` with `#B85F40` shading and `#2A2622` eyes; pencil yellow `#F2C14E`, heart `#E0543A`, check `#2F9E4F` (`demo/clawd.js`). Fonts: Inter, Newsreader, JetBrains Mono (OFL). The "app under test" is a small tomato-timer project (`~/tomato-timer`); the UI shows the model name as it appeared in the app.
+The Claude app's light theme (ink `#1F1E1C`, clay `#D97757`, `--clay2` `#BD5D3A` for the stressed slogan word) and its real dark theme after the toggle (ink `#EEEAE2`, clay `#E08565`), all as CSS variables in `demo/demo/film.py`. Clawd in brand clay `#D97757` with `#B85F40` shading and `#2A2622` eyes; pencil yellow `#F2C14E`, heart `#E0543A`, check `#2F9E4F` (`demo/clawd.js`). Fonts: Inter, Newsreader, JetBrains Mono (OFL). The "app under test" is a small tomato-timer project (`~/tomato-timer`); the UI shows the model name as it appeared in the app.
 
 **Rights.** Unofficial fan film: it uses the official Claude Code mascot and redraws the Claude app's interface closely. The end card says "Unofficial fan film". A user's film should show their own product and mascot, or an original pixel character.
 
@@ -94,9 +94,9 @@ Clawd hops across "Say it. Plan it. Review it. Ship it." word by word as it is s
 - `demo/clawd.js` holds the sprite grid, poses and pixel props.
 - `demo/main.js` handles the light and dark layers, DOM anchor measurement, motion blur, and the HUD (captions, keys, pixel wipes, spotlight).
 - `demo/sound.py` builds the score, foley and VO from `events.json`, with ducking.
-- Run everything with `sh styles/living-screencast/demo/build.sh`. The full render takes about 30 s.
+- Run everything with `sh styles/living-screencast/demo/demo/film.py`. The full render takes about 30 s.
 
-Other files: `demo/lines.json` (VO lines), `demo/tools/asr_check.py` (whisper check + word timestamps, `sh demo/build.sh --vo`), `demo/tools/mixcheck.py`, `demo/tools/subs.mjs` (captions → `.srt`). `build.sh` also renders the style frame (40.9 s) and the poster (8.9 s).
+Other files: `demo/lines.json` (VO lines), `demo/tools/asr_check.py` (whisper check + word timestamps, `sh demo/demo/film.py --vo`), `demo/tools/mixcheck.py`, `demo/tools/subs.mjs` (captions → `.srt`). `demo/film.py` also renders the style frame (40.9 s) and the poster (8.9 s).
 
 Don'ts (also in STYLE.md §9):
 

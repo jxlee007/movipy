@@ -2,9 +2,9 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *One Piece of Paper* 《一块纸》 (51.0 s) · `comic-history.mp4` · source in [`demo/`](demo/)
+Demo: *One Piece of Paper* 《उदाहरण》 (51.0 s) · `comic-history.mp4` · source in [`demo/`](demo/)
 
-Alsace-Lorraine changed hands four times: 1871, 1918, 1940, 1944–45. Each time someone tore the piece of paper off the map and pasted a new one. The people living on it never moved; only their papers changed. An English narrator (Kokoro `bm_george`), Chinese and English subtitles burned in as comic caption boxes and written to `comic-history.srt`. Facts and sources: [`demo/FACTS.md`](demo/FACTS.md). The generals are comic personifications of states, not portraits; the Alsatian woman is a personification of the region's people, not a real person.
+Alsace-Lorraine changed hands four times: 1871, 1918, 1940, 1944–45. Each time someone tore the piece of paper off the map and pasted a new one. The people living on it never moved; only their papers changed. An English narrator (Kokoro `bm_george`), Hindi and English subtitles burned in as comic caption boxes and written to `comic-history.srt`. Facts and sources: [`demo/FACTS.md`](demo/FACTS.md). The generals are comic personifications of states, not portraits; the Alsatian woman is a personification of the region's people, not a real person.
 
 ## Story & structure
 
@@ -20,11 +20,11 @@ The comic page has six panels: 1871 (wide), Alsace (narrow), 1918 (wide), 1940 (
 
 | # | Time | Panel | Shot | Camera / transition | Native move / note |
 |---|---|---|---|---|---|
-| 1 | 0.0–10.0 | 1871, full screen | Prussian general hops in on the beat holding a grey patch; the 1871 tag drops in; a dashed cut line prints, scissors snip four times, the cut land greys and hatches; he lifts the patch overhead and trembles; one in-between frame and SLAP; LORRAINE and ALSACE print on the patch; HEY! then MINE NOW. 归我了！; treaty slip pasted under the tag; the French general stamps; two paper clouds | slow push 1.0→1.065, big shake on the slap, slow pull back; small shake on the stamp | cut along the dotted line; height is shadow; impact spreads (hat flies off and lands) |
+| 1 | 0.0–10.0 | 1871, full screen | Prussian general hops in on the beat holding a grey patch; the 1871 tag drops in; a dashed cut line prints, scissors snip four times, the cut land greys and hatches; he lifts the patch overhead and trembles; one in-between frame and SLAP; LORRAINE and ALSACE print on the patch; HEY! then MINE NOW. उदाहरण！; treaty slip pasted under the tag; the French general stamps; two paper clouds | slow push 1.0→1.065, big shake on the slap, slow pull back; small shake on the stamp | cut along the dotted line; height is shadow; impact spreads (hat flies off and lands) |
 | T1 | 10.0–11.0 | 1→2 | first sight of the comic page | pull back to 0.6×, then slide to the narrow panel, which parks at the right of frame with the 1871 panel still beside it | page reveal |
 | 2 | 11.0–16.2 | Alsace, narrow | a timber-framed house; the woman holds up her card, *Française*; a stamp drops past her nose: DEUTSCH; she switches to the worried head | locked; the whole panel jolts at the stamp | stamp the papers |
 | T2 | 16.2–16.8 | 2→3 | | whip pan diagonally across the gutter with speed lines | time jump |
-| 3 | 16.8–26.2 | 1918, full screen | the French general hops over, tears the grey paper off (ragged fibres, shreds left under it), flings it into the Prussian's face, the helmet flies and lands; a blue patch slaps on; MINE AGAIN. 又归我了！ | push in on the tear, pull back with the throw; shake on the slap | tear it back; callback to 1871's line |
+| 3 | 16.8–26.2 | 1918, full screen | the French general hops over, tears the grey paper off (ragged fibres, shreds left under it), flings it into the Prussian's face, the helmet flies and lands; a blue patch slaps on; MINE AGAIN. उदाहरण！ | push in on the tear, pull back with the throw; shake on the slap | tear it back; callback to 1871's line |
 | T3 | 26.2–26.9 | 3→4 | | slide to the narrow panel, which parks at the right; the panel darkens and cools, its shadow falls over the lit 1918 panel beside it | tone change |
 | 4 | 26.9–33.4 | 1940, narrow, dark | only the piece of land; a faceless dark grey paper hand presses a grey patch down and leaves; a corner peels up | close-up 2.3×; light shake on the press | it won't lie flat; no comic sound |
 | T4 | 33.4–34.1 | 4→5 | | diagonal drop down the page, pull out then push in | back to the light |
@@ -34,7 +34,7 @@ The comic page has six panels: 1871 (wide), Alsace (narrow), 1918 (wide), 1940 (
 
 ## Score structure
 
-120 bpm (a bar is 2 s), B-flat major, about 25½ bars; every cue is written in film seconds in `demo/mix.py`.
+120 bpm (a bar is 2 s), B-flat major, about 25½ bars; every cue is written in film seconds in `demo/demo/film.py`.
 
 | Time | Section | Instruments |
 |---|---|---|
@@ -45,9 +45,9 @@ The comic page has six panels: 1871 (wide), Alsace (narrow), 1918 (wide), 1940 (
 | 34.1–38 | 1944–45 | a snare roll that builds under the tug-of-war; the THUNK is the heaviest hit of the film |
 | 38–51 | the ending | for the first time the accordion melody plays over the tuba's oom-pah; glockenspiel on the pin; the whole ensemble on a B-flat major chord as the title card lands, left to ring out to 51 s |
 
-Foley is all synthesised in `mix.py`: paper slaps, scissors, rubbing paper flat, tearing, the slide whistle of a flying hat, pin clicks, tape, paper clouds.
+Foley is all synthesised in `demo/film.py`: paper slaps, scissors, rubbing paper flat, tearing, the slide whistle of a flying hat, pin clicks, tape, paper clouds.
 
-Mix: the voice is compressed and set by RMS about 10 dB over the music; while it speaks the music and foley dip 3 dB and the music's 300 Hz–4 kHz band another 7 dB. `mux.sh` masters to −14 LUFS (−13.9 LUFS, true peak −1.2 dB measured) with grain level 1.
+Mix: the voice is compressed and set by RMS about 10 dB over the music; while it speaks the music and foley dip 3 dB and the music's 300 Hz–4 kHz band another 7 dB. `opus.film mux` masters to −14 LUFS (−13.9 LUFS, true peak −1.2 dB measured) with grain level 1.
 
 ## Palette & props
 
@@ -58,16 +58,16 @@ Mix: the voice is compressed and set by RMS about 10 dB over the music; while it
 
 ## End card
 
-The title card slaps into the last (narrow) panel at 47.0 s: *ONE PIECE OF PAPER* · 一块纸 · *Alsace-Lorraine 1871–1945*; under a thin printed rule, the style name *Comic History Cartoon* / 搞笑历史卡通 and `LemoLab × Claude Opus 5.5` (IM FELL English, about 29 px on screen). Held to 51.0 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+The title card slaps into the last (narrow) panel at 47.0 s: *ONE PIECE OF PAPER* · उदाहरण · *Alsace-Lorraine 1871–1945*; under a thin printed rule, the style name *Comic History Cartoon* / उदाहरण and `LemoLab × Claude Opus 5.5` (IM FELL English, about 29 px on screen). Held to 51.0 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
 
 ## Build notes
 
 ```
 demo/
-  build.sh         one command: fonts (if missing) → parts (if missing) → voice (if missing) + speech check → events → picture → mix → master → subtitles → readcheck → poster, styleframe
-  index.html       render(t): the page camera PCAM, six panels drawn into their own canvases, the printed map, puppet rigs RIG (FK + two-bone IK),
+  demo/film.py         one command: fonts (if missing) → parts (if missing) → voice (if missing) + speech check → events → picture → mix → master → subtitles → readcheck → poster, styleframe
+  demo/film.py       render(t): the page camera PCAM, six panels drawn into their own canvases, the printed map, puppet rigs RIG (FK + two-bone IK),
                    patches (cut, tear, fold, stack), bubbles, year tags, caption boxes from SUBS, fillMixed()/numFont() for numbers, EV, TEXTS
-  mix.py           narration + foley + score from out/events.json → out/mix.wav (film seconds; --from/--to render a span)
+  demo/film.py           narration + foley + score from out/events.json → out/mix.wav (film seconds; --from/--to render a span)
   europe.json      the printed map's data (Natural Earth 1:50m, Europe only; from tools/europe_map.py)
   tools/europe_map.py  builds europe.json from world-atlas 2.0.2 (Natural Earth 1:50m countries)
   tools/extract.py keys and cuts src/sheet-*.png into parts/*.png, parts/index.json and parts/*_debug.jpg (numbered parts, for reading pivots)
@@ -78,10 +78,10 @@ demo/
   CREDITS
 ```
 
-- `sh styles/comic-history/demo/build.sh` from anywhere (renders 1,224 frames at 24 fps with `--workers 2`, about 30 s; the whole build takes about two minutes). On a fresh clone first run `sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments vsco2ce`, `sh tools/fetch.sh instruments vcsl` and `sh tools/fetch.sh instruments freepats` (the accordion). The first run also needs the network for the fonts. `VOICE=1` regenerates the narration, `PARTS=1` re-keys the part sheets, `FRAME=<s>` picks another poster time.
-- **The part sheets are Codex image generations and are not in git** (`demo/src/*.png`, `demo/parts/*.png`, gitignored). A clone cannot rebuild this film as it is (`build.sh` stops and says so): a fresh generation from `tools/sheets.json` will not match these sheets, and the pivots and part numbers in `index.html` (`RIG`) are read off them. To build a working copy, generate new sheets with `core/image/gen_image.py` (it needs the Codex CLI): each prompt in `tools/sheets.json` with `--aspect 16:9 --out demo/src --name sheet-fr` (`sheet-pr`, then `sheet-al` with `--ref demo/src/sheet-fr_*.png` as the style reference), rename the results to `src/sheet-fr.png`, `sheet-pr.png`, `sheet-al.png`, run `PARTS=1`, and re-read the pivots in `RIG` from `parts/*_debug.jpg`. The film will then look different from `comic-history.mp4`.
+- `sh styles/comic-history/demo/demo/film.py` from anywhere (renders 1,224 frames at 24 fps with `--workers 2`, about 30 s; the whole build takes about two minutes). On a fresh clone first run `sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments vsco2ce`, `sh tools/fetch.sh instruments vcsl` and `sh tools/fetch.sh instruments freepats` (the accordion). The first run also needs the network for the fonts. `VOICE=1` regenerates the narration, `PARTS=1` re-keys the part sheets, `FRAME=<s>` picks another poster time.
+- **The part sheets are Codex image generations and are not in git** (`demo/src/*.png`, `demo/parts/*.png`, gitignored). A clone cannot rebuild this film as it is (`demo/film.py` stops and says so): a fresh generation from `tools/sheets.json` will not match these sheets, and the pivots and part numbers in `demo/film.py` (`RIG`) are read off them. To build a working copy, generate new sheets with `core/image/gen_image.py` (it needs the Codex CLI): each prompt in `tools/sheets.json` with `--aspect 16:9 --out demo/src --name sheet-fr` (`sheet-pr`, then `sheet-al` with `--ref demo/src/sheet-fr_*.png` as the style reference), rename the results to `src/sheet-fr.png`, `sheet-pr.png`, `sheet-al.png`, run `PARTS=1`, and re-read the pivots in `RIG` from `parts/*_debug.jpg`. The film will then look different from `comic-history.mp4`.
 - The map is `demo/europe.json` (committed, 95 KB): the countries in `GROUPS`, clipped to a box well outside every baked view. `python3 tools/europe_map.py` rebuilds it from world-atlas on the npm CDN (needs the network); points inside the box keep the source's exact values, so the picture doesn't change. A new map region needs a new box and country list, and DIRECTOR.md §13 for any border data.
-- `?from=A&to=B` renders a span of the one timeline (`window.DUR = B − A`); the picture is never re-made for a cut. One frame: `node core/render/still.mjs styles/comic-history/demo 42`.
+- `?from=A&to=B` renders a span of the one timeline (`Film.render_frame / Film.cue = B − A`); the picture is never re-made for a cut. One frame: `python demo/film.py demo/film.py --draft|--hd|--still styles/comic-history/demo 42`.
 - Readcheck: all 24 pieces of on-screen text pass (the tightest is HEY!, 1.92 s against 1.77 s). Subtitles are checked against the `.srt`: every cue holds at least max(1.8 s, speech + 0.6 s); the tightest is cue 7 (*Four layers. One lifetime.*), 2.98 s against 2.97 s.
 - Known limits: in the 1940 panel the grey patch is low in contrast against the printed German grey (the panel is dark on purpose); the side of the final stack is built layer by layer in 2.5D, not true 3D, and its four colours read dark from the side.
 - Demo-specific pitfalls: IM FELL has only old-style figures (1871 reads "I87I"), so every number is set in Old Standard TT's lining figures; a narrow panel centred on screen leaves a third of the frame as bare table, so it parks at one side; a patch in its owner's exact printed colour disappears once it moves.

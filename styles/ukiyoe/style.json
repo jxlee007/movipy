@@ -2,18 +2,18 @@
  "slug": "ukiyoe",
  "num": "23",
  "en": "Ukiyo-e",
- "cn": "浮世绘",
  "category_en": "Traditional Crafts",
- "category_cn": "传统工艺",
  "film": "Toward the Mountain",
- "film_cn": "走向远山",
  "line": "A traveller walks toward a distant mountain; every shot is a woodblock print, a great wave at the climax, the mountain and the whole scroll at the end.",
- "line_cn": "旅人走向远山，每个镜头都是一幅版画；巨浪是高潮，结尾是远山与整幅画轴拉远。",
  "uses": [
   "Travel",
   "Japanese culture",
   "Poetry"
  ],
  "frame_sec": 26.4,
- "dur": 44.0
+ "dur": 44.0,
+ "hi": "उकियो-ए वुडब्लॉक",
+ "category_hi": "पारंपरिक शिल्प",
+ "film_hi": "पर्वत की ओर",
+ "line_hi": "सपाट रंग ब्लॉक, प्रबल रूपरेखा और लकड़ी के छापे की लय।"
 }

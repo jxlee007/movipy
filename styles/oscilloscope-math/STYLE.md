@@ -35,8 +35,8 @@ Not Sci-fi Hologram HUD (no fantasy chrome, no cyan-magenta palette), not Data S
 
 - **Instrument voice**: a monospace (e.g. JetBrains Mono, OFL) for readouts, cursors, knob values, labels on objects, 19–30 px. Values are live (computed every frame); align the `=` signs in a column.
 - **Formula**: TeX typography (MathJax SVG paths or LaTeX), top left, about 520–560 px wide; glyphs are lit one by one by the beam; the part that changes (an upper limit, a coefficient) flashes when it changes.
-- **Titles**: a serif that matches TeX (e.g. STIX Two Text, OFL), 60–84 px, with the key word in italic; a Chinese line under it in a CJK serif (e.g. Noto Serif SC) ≥ 34 px. Written by the beam (outline traced, then filled, then a white-hot flash), never faded in.
-- **Subtitles**: bottom left, fixed to the glass, a thin vertical light bar, Chinese serif 36 px over English STIX italic 29 px, one line each, a soft dark scrim behind them so a trace never runs through the words. Keep subjects and labels out of that corner.
+- **Titles**: a serif that matches TeX (e.g. STIX Two Text, OFL), 60–84 px, with the key word in italic; a Hindi line under it in a CJK serif (e.g. Noto Sans Devanagari) ≥ 34 px. Written by the beam (outline traced, then filled, then a white-hot flash), never faded in.
+- **Subtitles**: bottom left, fixed to the glass, a thin vertical light bar, Hindi serif 36 px over English STIX italic 29 px, one line each, a soft dark scrim behind them so a trace never runs through the words. Keep subjects and labels out of that corner.
 - Holds: anything the viewer must read stays at least characters ÷ 15 (Latin) + characters ÷ 4.5 (CJK) + 1.5 s; a measured verdict holds ≥ 2.5 s.
 
 ## 5. Motion quality
@@ -93,15 +93,8 @@ Our demo opens on the beam writing the answer before the question, uses *STOP* a
 
 ## 10. Engine
 
-- `demo/film.py`: `frame(t)` returns the Manim mobjects for second `t` (world, camera `cam(t)`, `chain(t)`, `trace(s, t)`, `peak(N)`, titles via `WorldGlyphs`, HUD, amber layer, subtitles, end card); `render`, `events`, `subs`, `texts` commands. `tex/formulas.json`: MathJax SVG templates for the formula with any upper limit.
-- `demo/post.py`: the phosphor pass (channels → colour, bloom, shoulder, vignette, dither, CRT power-off).
-- `demo/mix.py`: voice, the Fourier plucks, signal tone, foley and score from `events.json`.
-- Minimal example of something new: a single phasor and its projection.
-  ```python
-  c = (0.0, 0.0, 1.5)                                           # camera: centre and zoom
-  x, y = 200 * math.cos(W * t), -200 * math.sin(W * t)            # 1 V = 200 world units
-  out = [circ(*w2s(c, 0, 0), 200 * c[2], TR, 0.95, 2.4), poly([w2s(c, 0, 0), w2s(c, x, y)], HOT, 1, 3.0)]
-  ```
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `oscilloscope-math` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

@@ -19,7 +19,7 @@ The mood is cold, patient and machine-calm: typed text, a blinking cursor as sus
 - **Picture pipeline**: paint grayscale into an offscreen "negative" aligned exactly to the grid (several samples per cell; channels for phosphor, second colour, a flag), average per cell, pick a glyph. Interiors get local contrast (`m + 0.9·(m − mean)`) to keep outlines.
 - **Recognisable subjects**: silhouettes, not noise (real coastline polygons, a face from a few planes); dark = sparse dim glyphs, bright = dense bold, shadow sides sparse `.` only; an angle with a clear silhouette.
 - **Depth on a grid**: far = darker and sparser, near = brighter and denser; a thin bright rim separates planes.
-- **CRT post** (WebGL, adapted from `core/post/crt.js`):
+- **CRT post** (Numba SIMD shaders / ModernGL, adapted from `core/post/crt.js`):
   - **Phosphor colour**: luminance maps along the phosphor's ramp (dim deep orange → amber → overexposed near-white for P3).
   - **Glow**: multi-level bloom plus a faint halo.
   - **Glass**: fine scanlines (narrower on bright areas), slight barrel curvature, rounded mask, warm near-black unlit glass, faint reflection, ~1 % flicker, fine noise. **No RGB grille: monochrome tubes have none.**
@@ -93,12 +93,13 @@ A menu: use the ones your story needs.
 - **Noise-textured subjects read as textured blobs** → silhouettes, a dark sparse background, a dot-only shadow side.
 - **Particles from letter centres stack into bars** → random points inside the glyph, small, faded in.
 - **Stroked atlas glyphs close their counters** (`M`, `B`) → sample a thin fill-only glyph bitmap for masks.
-- **Lazily built data never reaches the exporter** → build particle schedules and their sound events before `window.EV` is exported.
+- **Lazily built data never reaches the exporter** → build particle schedules and their sound events before `Film.render_frame / Film.cue` is exported.
 - **A power-on parameter at 0 still draws the centre dot** → exposure 0 before power-on, multiply the dot term by exposure.
 
 ## 10. Engine
 
-In `demo/`: `term.js` (glyph atlas, grid drawing, density ramps, image → cells), `art.js` (procedural grayscale scenes for the negative), `crt.js` (monochrome phosphor CRT post, WebGL2), `main.js` (timeline, events `EV`, subtitles `SUBS`), `voice_fx.py` (machine-voice processing), `mix.py` (synthesised foley + ducking), `music/score.py` (analog-synth score), `tools/subs.mjs` (export `window.SUBS`). File map and commands: [DEMO.md](DEMO.md#build-notes).
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `ascii-crt` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

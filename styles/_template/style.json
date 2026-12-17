@@ -2,18 +2,18 @@
  "slug": "my-style",
  "num": "",
  "en": "My Style",
- "cn": "我的风格",
+ "hi": "मेरी शैली",
  "category_en": "Graphic & Type",
- "category_cn": "平面排版",
+ "category_hi": "ग्राफिक और टाइप",
  "film": "Title of the Demo Film",
- "film_cn": "demo 片的中文片名",
+ "film_hi": "डेमो फ़िल्म का शीर्षक",
  "line": "One sentence: what happens in the demo film.",
- "line_cn": "一句话：demo 片里发生了什么。",
+ "line_hi": "एक वाक्य: डेमो फ़िल्म में क्या होता है।",
  "uses": [
   "Use one",
   "Use two",
   "Use three"
  ],
  "frame_sec": 12.0,
- "dur": 0
+ "dur": 18.0
 }

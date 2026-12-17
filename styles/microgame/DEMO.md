@@ -51,7 +51,7 @@ Motion as used in the demo:
 
 ## Score structure
 
-- **Music first**: write the tempo grid (`timeline.js`) before any animation. Every hit is listed in a cue table (per section: time, BPM and key, the instrument layered over the drums and bass, and the beats the picture must land on, e.g. 10.5 s the whole band drops out for a beat and a half, 11.0 s ACHOO = kick + cymbal + ink splat) and the picture lands on it. `tools/cuecheck.py` checks 57 picture events against `music/score.json` (demo max offset 4.7 ms).
+- **Music first**: write the tempo grid (`demo/film.py`) before any animation. Every hit is listed in a cue table (per section: time, BPM and key, the instrument layered over the drums and bass, and the beats the picture must land on, e.g. 10.5 s the whole band drops out for a beat and a half, 11.0 s ACHOO = kick + cymbal + ink splat) and the picture lands on it. `tools/cuecheck.py` checks 57 picture events against `music/score.json` (demo max offset 4.7 ms).
 - **Score**: original funk/pop fusion. Drum kit with 16th hats and ghost notes, **synthesized slap bass** (additive pluck + band-passed thumb noise + 1.8–6.5 kHz pop + octave jumps and slides), stacked brass stabs (trumpet_stac + alto sax + trombone_stac), and a vibraphone+piano "e-piano". Drums and bass run through the whole film. On top, one **colour instrument per style**: xylophone (crayon), guqin harmonics and bends (ink), square beeps (ASCII), vibes and sax (riso), pulse arpeggio (pixel), muted trumpet (blueprint), claves and dry piano (Swiss). Each speed-up gets a rising brass run, and the key rises a whole step each round.
 - **Real silences**: 1 beat before the first sneeze, the last-life stage (heartbeat only), and the boss close-up (heartbeat + the same guqin note as the first dust mote). The biggest hit comes right after the longest silence.
 - **Foley follows the medium**: rubber squeak + air for the crayon pump, a wet splat and drips for ink, teletype clicks and a relay for ASCII, a paper thump and crunch for riso, bit-crushed noise for pixel, ratchet teeth and a stamp thunk for blueprint, a hollow bonk and small rubber boings for Swiss. Home-stage sounds: spring-loaded crown click, glass crack plus bouncing clinks for a lost life, card flips, slot-reel whirr, sparse sampled claps.
@@ -66,7 +66,7 @@ Motion as used in the demo:
 - *Host* = a gold **stopwatch head**. The dial is the face, the red second hand is his pointer and nose, and he **slaps his own crown button** to start every game. His hand ticks every beat, spins when he is excited, and stops dead on the last life.
 - *Hero* = a 2.3-head-tall cadet: bubble helmet, spring antenna with an orange ball (the **mood meter**, which boings on every action), and the number "05".
 - **Translation rule:** in every microgame style the hero is redrawn from scratch, but **three silhouette marks always survive**: round helmet, antenna ball, "05". `?scene=frames.styleSheet` draws one character in 8 of them.
-- **Model sheet:** `?scene=frames.modelSheet` draws both characters in the home style: turnarounds (front, 3/4, side, back), expressions, key poses and palette swatches. `build.sh` leaves both sheets in `demo/out/still/`.
+- **Model sheet:** `?scene=frames.modelSheet` draws both characters in the home style: turnarounds (front, 3/4, side, back), expressions, key poses and palette swatches. `demo/film.py` leaves both sheets in `demo/out/still/`.
 
 **Microgame media (simplified re-drawings, each about 100–200 lines of code):**
 | Style | How it is made |
@@ -95,16 +95,16 @@ The end card sits inside the TV: title, style name and "LemoLab × Claude Opus 5
 
 ```
 styles/microgame/demo/
-  timeline.js   tempo grid + segments (single source of truth)     film.js   assembly: stage, TV transitions, slot reels, boss tiles, end card, subs, events
+  demo/film.py   tempo grid + segments (single source of truth)     film.js   assembly: stage, TV transitions, slot reels, boss tiles, end card, subs, events
   toon.js chars.js stage.js hud.js   home style, host & hero, stage, fuse/command/stamps/lives/subtitles
-  glpass.js     WebGL2 material shaders: riso, crayon, CRT, ink, blueprint paper
+  glpass.js     Numba SIMD shaders / ModernGL material shaders: riso, crayon, CRT, ink, blueprint paper
   g_crayon.js g_ink.js g_ascii.js g_riso.js g_pixel.js g_blue.js g_swiss.js g_boss.js   one module per medium (scene + hero translation)
-  frames.js     model sheets & style frames      music/score.py   original score      mix.py   foley + voices + ducking
-  tools/        trim_cmd.py cuecheck.py subs.py final_asr.py review.sh mux.sh dump_timeline.mjs
+  demo/film.py --still     model sheets & style frames      music/score.py   original score      demo/film.py   foley + voices + ducking
+  tools/        trim_cmd.py cuecheck.py subs.py final_asr.py review.sh opus.film mux dump_timeline.mjs
 ```
-1. Write `timeline.js` (tempo grid), then the cue table, then hand the grid and cue table to a music sub-agent. Draw in parallel with it.
+1. Write `demo/film.py` (tempo grid), then the cue table, then hand the grid and cue table to a music sub-agent. Draw in parallel with it.
 2. Build the home style and characters first, then **one `sceneX(g, lt)` per medium**. Review each with `?scene=g_x.sceneX` stills.
-3. `sh demo/build.sh` rebuilds everything: TTS → trim → whisper → score → events → cue check → mix → srt → render (~25 s for 1436 frames) → mux (−14 LUFS, grain 0), about 1.5 minutes in total.
+3. `sh demo/demo/film.py` rebuilds everything: TTS → trim → whisper → score → events → cue check → mix → srt → render (~25 s for 1436 frames) → mux (−14 LUFS, grain 0), about 1.5 minutes in total.
 4. Review with `bash demo/tools/review.sh out/revN 6 $(seq 0.5 1 59.5)` at least twice, plus frame strips of every key action.
 
 ### Pitfalls

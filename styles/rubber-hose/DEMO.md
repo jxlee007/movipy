@@ -37,7 +37,7 @@ The hesitation beat before the leap, as held-frame acting: crouch (hold) → eye
 
 ## Score structure
 
-Original big-band score (`demo/music/score.py`, VSCO 2 CE / VCSL samples via `core/audio/sampler.py`, banjo via `pluck.py`). **144 BPM, 4/4 → 1 beat = 10 frames**, 1 bar = 1.667 s, 28 bars. One original 4-bar syncopated theme, stated for the title, the chase, a slow solo-clarinet version for the tender beat, and a key-change full-band out-chorus for the climax.
+Original big-band score (`demo/music/score.py`, VSCO 2 CE / VCSL samples via `opus.audio.sampler.py`, banjo via `pluck.py`). **144 BPM, 4/4 → 1 beat = 10 frames**, 1 bar = 1.667 s, 28 bars. One original 4-bar syncopated theme, stated for the title, the chase, a slow solo-clarinet version for the tender beat, and a key-change full-band out-chorus for the climax.
 
 Stops (hard silence including reverb tails) on the lock-eyes beat, on the suspense before a gag, and a full 2 beats of silence right after the stretch; stingers on every gag; slide whistle for every stretch / slide / fall; the xylophone *is* the plates. The projector clatter is the only sound inside the silence.
 
@@ -74,19 +74,19 @@ styles/rubber-hose/demo/
   story.js   144 BPM bar grid, VO times, subtitle cards, shots, key moments, music cues  (single source of truth)
   scenes.js  every shot: camera, props, acting            events.js  foley event list → events.json
   ui.js      title lettering, announcer title card        sheet.js   model sheets (?mode=sheet / ?mode=kitchen)
-  music/score.py  original big-band score (VSCO 2 CE / VCSL samples via core/audio/sampler.py, banjo via pluck.py)
-  mix.py     foley synthesis + radio-voice chain + ducking + optical-track aging
-  build.sh   one-command rebuild (≈9 min, mostly TTS/whisper/sample loading; frames render in ~50 s)
+  music/score.py  original big-band score (VSCO 2 CE / VCSL samples via opus.audio.sampler.py, banjo via pluck.py)
+  demo/film.py     foley synthesis + radio-voice chain + ducking + optical-track aging
+  demo/film.py   one-command rebuild (≈9 min, mostly TTS/whisper/sample loading; frames render in ~50 s)
 ```
 
 1. Write the bar grid first (`story.js`), then the cue map; score to it (a forked sub-agent can write `music/score.py` in parallel from `story.js` + the cue list).
-2. Model sheets: `node demo/tools/still.mjs demo 0 --q 'mode=sheet&w=2880&h=1620' --w 2880 --h 1620`.
-3. `core/tts/tts.py lines.json voices` → `core/tts/asr_check.py`.
-4. Review: `core/render/still.mjs demo --range a:b:1` + `core/render/sheet.py` (two full passes), and frame strips at 1/12 s on key acting beats.
-5. `node core/render/events.mjs demo` → `python music/score.py` → `python mix.py`.
-6. `node core/render/video.mjs demo --fps 24 --workers 3` → `sh core/render/mux.sh out/video24.mp4 mix.wav rubber-hose.mp4 24 3` → `python demo/tools/final_asr.py rubber-hose.mp4`.
+2. Model sheets: `python demo/film.py demo 0 --q 'mode=sheet&w=2880&h=1620' --w 2880 --h 1620`.
+3. `opus.tts.engine (--tts kokoro) lines.json voices` → `opus.tts.asr_check`.
+4. Review: `python demo/film.py --draft|--hd|--still demo --range a:b:1` + `opus.checks.sheet` (two full passes), and frame strips at 1/12 s on key acting beats.
+5. `python demo/film.py demo/film.py --draft|--hd|--still demo` → `python music/score.py` → `python demo/film.py`.
+6. `python demo/film.py demo/film.py --draft|--hd|--still demo --fps 24 --workers 3` → `sh opus.film mux out/video24.mp4 mix.wav rubber-hose.mp4 24 3` → `python demo/tools/final_asr.py rubber-hose.mp4`.
 
-Or simply `sh styles/rubber-hose/demo/build.sh`.
+Or simply `sh styles/rubber-hose/demo/demo/film.py`.
 
 Pitfalls tied to this demo:
 - **Kokoro's "bitter" is heard as "better"** after an ellipsis (`is... bitter!`). "And boy, is this coffee bitter!" passes. Check every line with whisper; also check the final mp4 (whisper writes "7am" / "they're": normalise before comparing).
@@ -95,6 +95,6 @@ Pitfalls tied to this demo:
 - A kicking leg drawn behind the mug body is hidden by the handle: kick outward past the silhouette.
 - A prop can "grow" out of a character's head at one camera position (a pot out of the mug's head): check every shot's final frame.
 - A leap arc that is too high leaves the frame; keep arcs inside the gate at the camera's zoom.
-- `sfx`-style clips of different lengths → numpy broadcast errors. Place clips into a fixed-length buffer (`seq()` in `mix.py`).
+- `sfx`-style clips of different lengths → numpy broadcast errors. Place clips into a fixed-length buffer (`seq()` in `demo/film.py`).
 - zsh: `echo =====` fails (`=word` expansion) and `timeout` doesn't exist on macOS.
 - JS: `-x ** 6` is a syntax error; write `-(x ** 6)`.

@@ -2,18 +2,18 @@
  "slug": "whiteboard",
  "num": "15",
  "en": "Whiteboard Explainer",
- "cn": "白板讲解",
  "category_en": "Sketch & Board",
- "category_cn": "速写板书",
  "film": "Einstein in Your Pocket",
- "film_cn": "口袋里的爱因斯坦",
  "line": "How your phone knows where you are: GPS, atomic clocks, and the 38 microseconds relativity adds every day.",
- "line_cn": "手机怎么知道你在哪：GPS、原子钟，和相对论每天多出的 38 微秒。",
  "uses": [
   "Explainers",
   "Online courses",
   "Science"
  ],
  "frame_sec": 55.5,
- "dur": 111.0
+ "dur": 111.0,
+ "hi": "व्हाइटबोर्ड व्याख्या",
+ "category_hi": "स्केच और बोर्ड",
+ "film_hi": "जेब में आइंस्टीन",
+ "line_hi": "साफ़ सफ़ेद बोर्ड पर मार्कर से बनते आरेख और सहज वैचारिक स्पष्टीकरण।"
 }

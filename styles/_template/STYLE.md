@@ -63,7 +63,8 @@ Mistakes that come from the medium itself, each with its fix. Pitfalls tied to o
 
 ## 10. Engine
 
-Which files in `demo/` hold reusable recipes (engine, rig, compositor, sampler set-up), their main functions and parameters, and a minimal example that draws something that is not in the demo. Point to the code; don't restate it.
+Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `_template` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+
 
 ## 11. Variation space
 

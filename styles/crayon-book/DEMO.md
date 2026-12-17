@@ -77,21 +77,21 @@ End card: the next page of the book — "The End" (Gaegu Bold), a small crescent
 
 ```
 styles/crayon-book/demo/
-  gl.js      WebGL2 compositor: paper, wax adhesion, knock-out, watercolour + resist, image pass, final emboss/vignette/lamp
+  gl.js      Numba SIMD shaders / ModernGL compositor: paper, wax adhesion, knock-out, watercolour + resist, image pass, final emboss/vignette/lamp
   crayon.js  stroke engine: line (ribbons, taper, streaks, boil), fill (zig-zag hatching, overshoot), text, shapes
   rig.js     parts with occlusion + knock-out, limb tubes, curves
   chars.js   the girl (views × expressions × poses), the sheep, the moon (expressions, nightcap, quilt, crescent face)
   world.js   the page: house, tree, grass, ladder, 250 white-wax stars, 3 wash bands
   film.js    timeline, one-take camera, events, subtitles     end.js  book on a crayon desk, page turn, The End
-  sheet.js   model sheets (?test=model&page=girl|moon)        lines.json, mix.py, music/score.py, build.sh
+  sheet.js   model sheets (?test=model&page=girl|moon)        lines.json, demo/film.py, music/score.py, demo/film.py
 ```
 
-1. `node core/render/still.mjs styles/crayon-book/demo 0.5 --q 'test=model&page=girl'` — model sheet first; iterate the character before any shot.
-2. `core/tts/tts.py lines.json voices` → `asr_check.py` until all OK.
+1. `python demo/film.py demo/film.py --draft|--hd|--still styles/crayon-book/demo 0.5 --q 'test=model&page=girl'` — model sheet first; iterate the character before any shot.
+2. `opus.tts.engine (--tts kokoro) lines.json voices` → `asr_check.py` until all OK.
 3. Build the timeline in `film.js`; review with `still.mjs --range 0.5:51.5:1` + `sheet.py` (two rounds minimum).
-4. `node core/render/events.mjs` → `music/score.py` (cues on the 72 BPM grid, glockenspiel from `glint` events) → `mix.py`.
-5. `node core/render/video.mjs styles/crayon-book/demo --fps 24 --workers 3` (1248 frames ≈ 80 s on an M-series Mac).
-6. `CRF=26 sh demo/tools/mux.sh out/video24.mp4 mix.wav crayon-book.mp4 24 0` — no added grain (the paper is the grain); the local mux copy exposes CRF. `demo/build.sh` runs the whole chain from TTS to the finished film.
+4. `python demo/film.py demo/film.py --draft|--hd|--still` → `music/score.py` (cues on the 72 BPM grid, glockenspiel from `glint` events) → `demo/film.py`.
+5. `python demo/film.py demo/film.py --draft|--hd|--still styles/crayon-book/demo --fps 24 --workers 3` (1248 frames ≈ 80 s on an M-series Mac).
+6. `CRF=26 sh demo/tools/opus.film mux out/video24.mp4 mix.wav crayon-book.mp4 24 0` — no added grain (the paper is the grain); the local mux copy exposes CRF. `demo/demo/film.py` runs the whole chain from TTS to the finished film.
 
 File size: anchor the tooth, don't boil background fills, add no extra grain and use CRF 26: the film is 74 MB with no visible loss (screen-fixed tooth makes it 190 MB).
 

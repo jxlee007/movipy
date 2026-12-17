@@ -2,9 +2,9 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *Borrowed Light* 《借来的光》 (46.8 s) · `gilded-illumination.mp4` · source in [`demo/`](demo/)
+Demo: *Borrowed Light* 《उदाहरण》 (46.8 s) · `gilded-illumination.mp4` · source in [`demo/`](demo/)
 
-A fable built on the material's own physics: gold leaf has no light of its own. In a painted world where everything that shines is gold, the sun goes out one night; a girl carries the last lamp up the mountain, gold wakes beside her and sleeps again behind her; at the top she lifts the lamp to the dark sun and it burns again; the light runs back down the path, and the pull back shows that the whole journey was one painting with five of her in it. Every frame is the painting itself, full screen: no book, no page, no desk. Narration in English (Kokoro `bf_emma`), with Chinese and English subtitles on a speech scroll.
+A fable built on the material's own physics: gold leaf has no light of its own. In a painted world where everything that shines is gold, the sun goes out one night; a girl carries the last lamp up the mountain, gold wakes beside her and sleeps again behind her; at the top she lifts the lamp to the dark sun and it burns again; the light runs back down the path, and the pull back shows that the whole journey was one painting with five of her in it. Every frame is the painting itself, full screen: no book, no page, no desk. Narration in English (Kokoro `bf_emma`), with Hindi and English subtitles on a speech scroll.
 
 ## Story & structure
 
@@ -33,24 +33,24 @@ Transitions: one match cut on circles, one push through a frame, two foreground 
 
 ## Voice and subtitles
 
-Ten lines (`demo/voice/lines.json`), Kokoro `bf_emma` at speed 0.8 (about 2.45 words a second), each clip checked with `core/tts/asr_check.py` (line 7's "disc" is heard as "disk" and declared in the `asr` field; line 8 is "And she lifted her lamp." because the shorter wording was misheard). Each cue holds at least its voice length + 0.6 s (the shortest is 2.45 s).
+Ten lines (`demo/voice/lines.json`), Kokoro `bf_emma` at speed 0.8 (about 2.45 words a second), each clip checked with `opus.tts.asr_check` (line 7's "disc" is heard as "disk" and declared in the `asr` field; line 8 is "And she lifted her lamp." because the shorter wording was misheard). Each cue holds at least its voice length + 0.6 s (the shortest is 2.45 s).
 
-| # | Time | English (spoken) | 中文 |
+| # | Time | English (spoken) | उदाहरण |
 |---|---|---|---|
-| 1 | 0.6–4.85 | In the painted world, everything that shines is gold. | 在这个画出来的世界里，会发光的都是金子。 |
-| 2 | 5.5–8.65 | But gold has no light of its own. | 可金子自己不会发光。 |
-| 3 | 8.85–11.95 | One night, even the sun went out. | 有一天夜里，连太阳也熄了。 |
-| 4 | 12.15–16.15 | So a girl took the last lamp, and began to climb. | 于是一个女孩提起最后一盏灯，开始往山上走。 |
-| 5 | 16.6–20.75 | Wherever she passed, the gold remembered how to shine. | 她走到哪里，哪里的金子就想起了怎么发光。 |
-| 6 | 20.9–24.1 | Behind her, it fell asleep again. | 她一走过，金子又睡着了。 |
-| 7 | 24.5–28.5 | At the top, the sun was only a cold disc of leaf. | 到了山顶，太阳只是一片冰冷的金箔。 |
-| 8 | 28.75–31.2 | And she lifted her lamp. | 她举起了灯。 |
-| 9 | 34.0–37.15 | Gold keeps no light of its own. | 金子不留自己的光。 |
-| 10 | 37.3–40.6 | It only gives back what it is given. | 它只把得到的，还回去。 |
+| 1 | 0.6–4.85 | In the painted world, everything that shines is gold. | उदाहरण，उदाहरण。 |
+| 2 | 5.5–8.65 | But gold has no light of its own. | उदाहरण。 |
+| 3 | 8.85–11.95 | One night, even the sun went out. | उदाहरण，उदाहरण。 |
+| 4 | 12.15–16.15 | So a girl took the last lamp, and began to climb. | उदाहरण，उदाहरण。 |
+| 5 | 16.6–20.75 | Wherever she passed, the gold remembered how to shine. | उदाहरण，उदाहरण。 |
+| 6 | 20.9–24.1 | Behind her, it fell asleep again. | उदाहरण，उदाहरण。 |
+| 7 | 24.5–28.5 | At the top, the sun was only a cold disc of leaf. | उदाहरण，उदाहरण。 |
+| 8 | 28.75–31.2 | And she lifted her lamp. | उदाहरण。 |
+| 9 | 34.0–37.15 | Gold keeps no light of its own. | उदाहरण。 |
+| 10 | 37.3–40.6 | It only gives back what it is given. | उदाहरण，उदाहरण。 |
 
 The line falls on the picture: line 3 as the sun goes out, "began to climb" as she steps off, line 8 ends 0.1 s before the flame touches, lines 9–10 while the band runs down and the four hers are painted.
 
-The subtitles are drawn by the page as a vellum speech scroll at the bottom centre (Noto Serif SC 36 px over IM Fell English italic 32 px, brown ink), one width for the whole film (the longest line, about 1036 px), the same height and size for every cue; between close cues the scroll stays open, the old words fade and the new ones are pen-wiped on. Shots were composed around it: on the bridge she walks high and to the left, the climb is shot from lower, the close-up of the lifted lamp keeps her left and the sun in the middle, the quatrefoil sits higher, the pull back of shot 7 runs higher. `gilded-illumination.srt` is written from the same `SUBS` table (`make_srt.py`).
+The subtitles are drawn by the page as a vellum speech scroll at the bottom centre (Noto Sans Devanagari 36 px over IM Fell English italic 32 px, brown ink), one width for the whole film (the longest line, about 1036 px), the same height and size for every cue; between close cues the scroll stays open, the old words fade and the new ones are pen-wiped on. Shots were composed around it: on the bridge she walks high and to the left, the climb is shot from lower, the close-up of the lifted lamp keeps her left and the sun in the middle, the quatrefoil sits higher, the pull back of shot 7 runs higher. `gilded-illumination.srt` is written from the same `SUBS` table (`make_srt.py`).
 
 ## Score structure
 
@@ -67,7 +67,7 @@ A small medieval band in D dorian (solo violin for the fiddle, harp, recorder, s
 | Down the path | 33.7–41.0 | band in D major | a hand bell as each her is painted; a low bell when the border is complete |
 | The plaque | 41.0–46.8 | held D major | a flash on the gilded title, a far bell; 1.4 s fade at the end |
 
-Foley is the painted world's own: wind, steps on stone, the lantern's ring, the flame, a brush and a burnishing hiss on the plaque (procedural). Mix: the voice compressed and set about 10 dB over the music by RMS; while she speaks the music loses part of its 300 Hz–4 kHz band; −14 LUFS, true peak −1 dB from `core/render/mux.sh`. All cue times come from `events.json` (`window.EV`), so the score follows any retiming.
+Foley is the painted world's own: wind, steps on stone, the lantern's ring, the flame, a brush and a burnishing hiss on the plaque (procedural). Mix: the voice compressed and set about 10 dB over the music by RMS; while she speaks the music loses part of its 300 Hz–4 kHz band; −14 LUFS, true peak −1 dB from `opus.film mux`. All cue times come from `events.json` (`Film.render_frame / Film.cue`), so the score follows any retiming.
 
 ## Palette & props
 
@@ -80,28 +80,28 @@ How the light was kept in check: the average brightness of the frame stays betwe
 
 ## End card
 
-In the plaque in the lower border, part of the painting: *Borrowed Light* first lettered in red bole, then gilded and flashed (Uncial Antiqua); a line in brown ink "借来的光 · 金箔彩绘 *Gilded Illumination*" (Noto Serif SC, IM Fell italic); `LemoLab × Claude Opus 5.5` in vermilion (IM Fell). The plaque starts at 41.25 and is complete about 4 s before the end; the card then holds still. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+In the plaque in the lower border, part of the painting: *Borrowed Light* first lettered in red bole, then gilded and flashed (Uncial Antiqua); a line in brown ink "उदाहरण · उदाहरण *Gilded Illumination*" (Noto Sans Devanagari, IM Fell italic); `LemoLab × Claude Opus 5.5` in vermilion (IM Fell). The plaque starts at 41.25 and is complete about 4 s before the end; the card then holds still. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
 
 ## Build notes
 
 ```
 demo/
-  build.sh       one command: fonts and voice (if missing) → speech check → events → score and mix → subtitles → picture → master → readcheck → poster, styleframe
-  index.html     one canvas, the fonts
+  demo/film.py       one command: fonts and voice (if missing) → speech check → events → score and mix → subtitles → picture → master → readcheck → poster, styleframe
+  demo/film.py     one canvas, the fonts
   lib.js         math and easing, monotone/track, pigments, the leaf-square gold texture (makeGold, leafAt, leafSquares), gold()/goldStroke() with the glint mask (MK),
-                 shape, rimShade, hiLine, triad/pearls/pearlLine (white lead), spirePts, camMatrix, reg() for window.TEXTS
+                 shape, rimShade, hiLine, triad/pearls/pearlLine (white lead), spirePts, camMatrix, reg() for Film.render_frame / Film.cue
   world.js       the one painted world: leaf() with its dark state, rock clusters and mesas (cluster, mesa, drawSpire), drawSun, trees, chapel, bridge, castle,
                  drawGirl (painted in layers), the lantern, halos, drawBorder (grows from the corners), the end plaque
   film.js        render(t): WK time map, the 8 shots, glintPass (lamps, bands, rings per leaf square, capped gold tone), the quatrefoil, the macro leaf,
-                 the speech scroll (SUBS), occlusion for the hidden cuts, window.EV for the sound, window.TEXTS
+                 the speech scroll (SUBS), occlusion for the hidden cuts, Film.render_frame / Film.cue for the sound, Film.render_frame / Film.cue
   audio.py       score, foley and voice from events.json → out/mix.wav
   make_srt.py    the .srt from SUBS in film.js
   voice/         lines.json (Kokoro bf_emma 0.8; clips are recorded to out/voice/)
-  fonts/         make_fonts.py (Noto Serif SC subset for the Chinese on screen) and the OFL licence texts
+  fonts/         make_fonts.py (Noto Sans Devanagari subset for the Hindi on screen) and the OFL licence texts
 ```
 
-- `sh styles/gilded-illumination/demo/build.sh` from the library root renders at 30 fps with `--workers 2` (`WORKERS=3` for more). On a fresh clone first run `sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments vsco2ce` and `sh tools/fetch.sh instruments vcsl`; the fonts are downloaded from github.com/google/fonts on the first run. After any change to Chinese text (subtitles or plaque), add the characters to `fonts/make_fonts.py` and delete `fonts/zh-serif-*.ttf`.
-- Canvas 2D only, no WebGL. `render(t)` depends on `t` only; every frame redraws everything (the 1,404 frames took about 4 minutes with two workers on Apple silicon; the glint pass is per pixel).
+- `sh styles/gilded-illumination/demo/demo/film.py` from the library root renders at 30 fps with `--workers 2` (`WORKERS=3` for more). On a fresh clone first run `sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments vsco2ce` and `sh tools/fetch.sh instruments vcsl`; the fonts are downloaded from github.com/google/fonts on the first run. After any change to Hindi text (subtitles or plaque), add the characters to `fonts/make_fonts.py` and delete `fonts/zh-serif-*.ttf`.
+- opus.Canvas only, no Numba SIMD shaders / ModernGL. `render(t)` depends on `t` only; every frame redraws everything (the 1,404 frames took about 4 minutes with two workers on Apple silicon; the glint pass is per pixel).
 - Gold drawn in screen space (the quatrefoil) uses a red mask channel and a screen-space leaf grid; everything else uses the world grid, so the leaf squares stay put as the camera moves.
 - Line weight follows the camera (`setZoom`, ink ≈ 4·z^0.38 px), so the ink never thins to a hairline in the whole picture.
-- Readcheck: `node core/render/readcheck.mjs styles/gilded-illumination/demo` checks the end plaque's three lines (the speech scroll is the subtitle and is held by the `.srt` rule instead).
+- Readcheck: `python demo/film.py demo/film.py --check styles/gilded-illumination/demo` checks the end plaque's three lines (the speech scroll is the subtitle and is held by the `.srt` rule instead).
