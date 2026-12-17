@@ -1,7 +1,7 @@
-"""Visual Investigation (विज़ुअल इन्वेस्टिगेशन) — Declarative opus Python demo (vector_print)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""Visual Investigation (विज़ुअल इन्वेस्टिगेशन) — Declarative movipy Python demo (vector_print)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "visual-investigation"
 P = get_preset(STYLE)

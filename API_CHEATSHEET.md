@@ -1,7 +1,7 @@
-# `opus` Python DSL Cheatsheet
+# `movipy` Python DSL Cheatsheet
 
 Write deterministic 45–80 line Python films with zero JS/Node and <150 MB RAM.
-Import: `from opus import Film, Scene, cam, ui, fx, seg, lerp, eio, eo, ss, spring, env`
+Import: `from movipy import Film, Scene, cam, ui, fx, seg, lerp, eio, eo, ss, spring, env`
 
 ## 1. Film & CLI
 ```python
@@ -59,7 +59,8 @@ if __name__ == "__main__":
 - Foley: `"click"`, `"clack"`, `"whoosh"`, `"thump"`, `"ding"`, `"pop"`, `"step"`, `"brush"`, `"ignite"`
 
 ## 6. CLI Commands
-- `python -m opus styles [--cat ...] [--search ...]`
-- `python -m opus preview <slug> [--mode draft|hd] [--still t]`
-- `python -m opus render-demos --mode draft|hd [--styles all|<slug>]`
-- `python -m opus verify-hindi`
+- `movipy list` (or `python -m movipy styles [--cat ...] [--search ...]`)
+- `movipy preview <slug> [--mode draft|hd] [--still t]`
+- `movipy render-demos --mode draft|hd [--styles all|<slug>]`
+- `movipy serve [--host 127.0.0.1] [--port 3000]`
+- `movipy verify-hindi`

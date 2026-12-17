@@ -15,7 +15,7 @@ Not Halftone Dossier (cream archive paper, soft colours, characters), not Risogr
 
 ## 2. Materials & rendering
 
-- **Three layers, one print pass** (`opus/pop.js`): a plates canvas whose R, G, B channels hold the density of the red, yellow and blue plates (1 = solid, 0.05–0.95 = dots, 0 = paper), a black key canvas (alpha), and a spot canvas for the rare unscreened colour. A Numba SIMD shaders / ModernGL shader turns densities into round Ben-Day dots (dots up to 50 %, round holes above), multiplies the inks over paper and lays the key on top.
+- **Three layers, one print pass** (`movipy/pop.js`): a plates canvas whose R, G, B channels hold the density of the red, yellow and blue plates (1 = solid, 0.05–0.95 = dots, 0 = paper), a black key canvas (alpha), and a spot canvas for the rare unscreened colour. A Numba SIMD shaders / ModernGL shader turns densities into round Ben-Day dots (dots up to 50 %, round holes above), multiplies the inks over paper and lays the key on top.
 - **Opaque fills knock out what is beneath** (plates, key and spot), so painter's order holds; `over` adds ink to what is already printed (red dots over yellow = orange shading, red and blue dots growing over anything = the print darkening).
 - **Dot screen in page space**, converted from screen pixels by the camera's inverse. Below about 2–4 px per cell on screen the dots fade into flat tint, so a wide shot never moirés.
 - **Misregistration**: each colour plate is offset from the key by a few page units (clamped to a few pixels on screen), so a white sliver shows beside the outline. Per copy, offset the fill from its key line by a different small amount: repeated prints are never identical.
@@ -99,7 +99,7 @@ Our demo opens on the *dot pull*, uses the *colour wave* as its turn and ends on
 
 ## 10. Engine
 
-Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `pop-art` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+Pure Python (`movipy/`), deterministic in `t`, built on `movipy.Film`, `movipy.Scene`, `movipy.Canvas`, `movipy.cam`, `movipy.ui`, `movipy.fx`, and style preset `pop-art` (`movipy/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
 
 
 ## 11. Variation space

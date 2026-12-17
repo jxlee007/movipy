@@ -14,7 +14,7 @@ Not a papercut silhouette film (no one-colour lace, no backlight), not a 3D cart
 ## 2. Materials & rendering
 
 - **Real units** (metres): page 0.3–0.5 m wide, actors 3–5 cm, near plane a few mm, so HDRI, shadows and depth of field behave like a real macro shot.
-- **Cut-paper finish**: opus.Canvas art with a dark ink outline; its silhouette dilated (drawn at many angles on several rings, recoloured `source-in`) into a grey cardboard edge offset slightly down (thickness) and a wide off-white border; a shared paper grain on top (`source-atop`).
+- **Cut-paper finish**: movipy.Canvas art with a dark ink outline; its silhouette dilated (drawn at many angles on several rings, recoloured `source-in`) into a grey cardboard edge offset slightly down (thickness) and a wide off-white border; a shared paper grain on top (`source-atop`).
 - **Drawing**: one dark-brown ink (never black), thick outline + thinner detail line, round joins; shading = one hard **crescent** (fill with shade, refill shifted with base); wobbly shapes (low-harmonic noise), never perfect geometry; simple faces.
 - **Pop-up pieces**: planes with art on the front and plain paper on the back (same alpha); `alphaTest` + `alphaToCoverage`; a custom depth material with the alpha map so **the shadow is the cut-out silhouette**. Anything "3D" is several flat cards (front/back layers, triangles hinged on a keel).
 - **The book** is modelled: cloth cover with foil title (roughness/metalness map), page block with edge lines, a curling leaf.
@@ -102,7 +102,7 @@ A menu: use the ones your story needs.
 
 ## 10. Engine
 
-Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `paper-popup` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+Pure Python (`movipy/`), deterministic in `t`, built on `movipy.Film`, `movipy.Scene`, `movipy.Canvas`, `movipy.cam`, `movipy.ui`, `movipy.fx`, and style preset `paper-popup` (`movipy/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
 
 
 ## 11. Variation space

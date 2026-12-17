@@ -1,7 +1,7 @@
-"""Paper Pop-up Book (पेपर पॉप-अप बुक) — Declarative opus Python demo (three_d)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""Paper Pop-up Book (पेपर पॉप-अप बुक) — Declarative movipy Python demo (three_d)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "paper-popup"
 P = get_preset(STYLE)

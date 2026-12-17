@@ -15,7 +15,7 @@ Not **Crayon Picture Book**: that style is a flat page drawn while you watch, th
 
 ## 2. Materials & rendering
 
-- **Two passes per frame.** (1) An invisible half-resolution render: region id (R), light (G), depth. (2) Marching squares trace each region into smoothed rings; crayon strokes are drawn from them into opus.Canvas pressure layers (RGB = colour, A = pressure), and a Numba SIMD shaders / ModernGL compositor lets wax stick only to the paper's tooth.
+- **Two passes per frame.** (1) An invisible half-resolution render: region id (R), light (G), depth. (2) Marching squares trace each region into smoothed rings; crayon strokes are drawn from them into movipy.Canvas pressure layers (RGB = colour, A = pressure), and a Numba SIMD shaders / ModernGL compositor lets wax stick only to the paper's tooth.
 - **A region is a drawing recipe**, not a material: crayon colour, pressure, hatching angle, row gap and width, overshoot, outline width (0 = none), layer group, and whether its dark side gets a second, denser pass.
 - **Outlines** follow each region's ring but are never drawn along the frame edge (that would box the picture in). One dark outline colour for everything.
 - **Hatching** is a child's scribble: bowed, leaning rows, uneven spacing, a skipped row now and then, long rows broken into overlapping strokes; a lighter cross-hatch on big areas. Every row and random value is counted from an anchor projected from the object, so it is coloured the same way in every drawing.
@@ -95,7 +95,7 @@ Our demo opens riding something that sways in the *wind*, with *the camera as so
 
 ## 10. Engine
 
-Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `crayon-world` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+Pure Python (`movipy/`), deterministic in `t`, built on `movipy.Film`, `movipy.Scene`, `movipy.Canvas`, `movipy.cam`, `movipy.ui`, `movipy.fx`, and style preset `crayon-world` (`movipy/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
 
 
 ## 11. Variation space

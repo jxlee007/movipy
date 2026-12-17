@@ -71,7 +71,7 @@ A 2D camera on the particle world, with parallax by depth layer (screen offset �
 
 ## 7. Sound palette
 
-- Real sampled instruments (`opus.audio.sampler.py`): harp (glissandi for flows, arpeggios for gathering, chords for landing), glockenspiel, hand chimes, glass harp and vibraphone for single lights, touches and flashes, string pads and tremolo, flute melody, timpani and suspended cymbal for forming and wind. Major with a Lydian ♯4 colour: bright and magical, not sad; a minor turn is available for loss.
+- Real sampled instruments (`movipy.audio.sampler.py`): harp (glissandi for flows, arpeggios for gathering, chords for landing), glockenspiel, hand chimes, glass harp and vibraphone for single lights, touches and flashes, string pads and tremolo, flute melody, timpani and suspended cymbal for forming and wind. Major with a Lydian ♯4 colour: bright and magical, not sad; a minor turn is available for loss.
 - **Particle action ↔ sound**: gathering = rising arpeggio or glissando plus cymbal swell, landing exactly on the chord; scattering = wind and a falling glockenspiel run; a landing = a harp pluck or a hand chime; a synchronous flash = a fast harp sweep.
 - Procedural ambience: crickets (short 4–5 kHz pulse trains), wind, rain; footsteps of animals from the gait phase.
 - A light can carry a motif: a two-note rising figure for a "question", a falling figure to the tonic for an "answer".
@@ -105,7 +105,7 @@ Our demo opens on *the pour-in*, uses *going out* followed by a *synchronous fla
 
 ## 10. Engine
 
-Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `firefly-pointillism` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+Pure Python (`movipy/`), deterministic in `t`, built on `movipy.Film`, `movipy.Scene`, `movipy.Canvas`, `movipy.cam`, `movipy.ui`, `movipy.fx`, and style preset `firefly-pointillism` (`movipy/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
 
 
 ## 11. Variation space

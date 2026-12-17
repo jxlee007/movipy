@@ -1,7 +1,7 @@
-"""Glass Product Render (ग्लास प्रोडक्ट रेंडर) — Declarative opus Python demo (three_d)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""Glass Product Render (ग्लास प्रोडक्ट रेंडर) — Declarative movipy Python demo (three_d)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "glass-product"
 P = get_preset(STYLE)

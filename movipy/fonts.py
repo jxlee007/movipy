@@ -18,50 +18,74 @@ from PIL import Image, ImageDraw, ImageFont
 
 DEVANAGARI_RE = re.compile(r"[\u0900-\u097F\uA8E0-\uA8FF]")
 
+_WIN_FONTS = os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "Fonts")
+
 _FONT_CANDIDATES = {
     "hi_sans": [
         "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
         "/usr/share/fonts/noto/NotoSansDevanagari-Regular.ttf",
+        os.path.join(_WIN_FONTS, "Nirmala.ttf"),
+        os.path.join(_WIN_FONTS, "mangal.ttf"),
     ],
     "hi_sans_bold": [
         "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf",
         "/usr/share/fonts/noto/NotoSansDevanagari-Bold.ttf",
+        os.path.join(_WIN_FONTS, "NirmalaB.ttf"),
+        os.path.join(_WIN_FONTS, "mangalb.ttf"),
     ],
     "hi_serif": [
         "/usr/share/fonts/truetype/noto/NotoSerifDevanagari-Regular.ttf",
         "/usr/share/fonts/noto/NotoSerifDevanagari-Regular.ttf",
+        os.path.join(_WIN_FONTS, "Nirmala.ttf"),
+        os.path.join(_WIN_FONTS, "mangal.ttf"),
     ],
     "hi_serif_bold": [
         "/usr/share/fonts/truetype/noto/NotoSerifDevanagari-Bold.ttf",
         "/usr/share/fonts/noto/NotoSerifDevanagari-Bold.ttf",
+        os.path.join(_WIN_FONTS, "NirmalaB.ttf"),
+        os.path.join(_WIN_FONTS, "mangalb.ttf"),
     ],
     "en_sans": [
         "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        os.path.join(_WIN_FONTS, "segoeui.ttf"),
+        os.path.join(_WIN_FONTS, "arial.ttf"),
     ],
     "en_sans_bold": [
         "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        os.path.join(_WIN_FONTS, "segoeuib.ttf"),
+        os.path.join(_WIN_FONTS, "arialbd.ttf"),
     ],
     "en_serif": [
         "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+        os.path.join(_WIN_FONTS, "georgia.ttf"),
+        os.path.join(_WIN_FONTS, "times.ttf"),
     ],
     "en_serif_bold": [
         "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+        os.path.join(_WIN_FONTS, "georgiab.ttf"),
+        os.path.join(_WIN_FONTS, "timesbd.ttf"),
     ],
     "mono": [
         "/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Regular.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+        os.path.join(_WIN_FONTS, "consola.ttf"),
+        os.path.join(_WIN_FONTS, "cour.ttf"),
     ],
     "mono_bold": [
         "/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Bold.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+        os.path.join(_WIN_FONTS, "consolab.ttf"),
+        os.path.join(_WIN_FONTS, "courbd.ttf"),
     ],
 }
 
-_FONT_CACHE_DIR = os.path.expanduser(os.environ.get("OPUS_CACHE_DIR", "~/.cache/lemo-opuscar"))
+_FONT_CACHE_DIR = os.path.expanduser(
+    os.environ.get("MOVIPY_CACHE_DIR") or os.environ.get("OPUS_CACHE_DIR", "~/.cache/movipy")
+)
 _TEXT_LRU: OrderedDict[tuple, tuple[np.ndarray, int, int]] = OrderedDict()
 _MAX_LRU = 256
 

@@ -1,7 +1,7 @@
-"""1920s Newsreel (1920s न्यूज़रील) — Declarative opus Python demo (vector_print)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""1920s Newsreel (1920s न्यूज़रील) — Declarative movipy Python demo (vector_print)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "newsreel"
 P = get_preset(STYLE)

@@ -1,7 +1,7 @@
-"""Satellite Briefing (सैटेलाइट ब्रीफ़िंग) — Declarative opus Python demo (instruments)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""Satellite Briefing (सैटेलाइट ब्रीफ़िंग) — Declarative movipy Python demo (instruments)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "satellite-briefing"
 P = get_preset(STYLE)

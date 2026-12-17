@@ -20,7 +20,7 @@ out/
 *.mp3
 *.srt
 !styles/*/*.srt
-opus/audio/instruments/
-!opus/audio/instruments/.gitkeep
+movipy/audio/instruments/
+!movipy/audio/instruments/.gitkeep
 *.log
 .DS_Store

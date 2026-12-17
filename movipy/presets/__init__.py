@@ -1,4 +1,4 @@
-"""Parameterized style presets across 4 visual families covering all 99 Lemo-Opuscar styles."""
+"""Parameterized style presets across 4 visual families covering all 99 Movipy styles."""
 from __future__ import annotations
 
 import json
@@ -209,5 +209,5 @@ def load_all_presets() -> dict[str, StylePreset]:
 def get_preset(slug: str) -> StylePreset:
     presets = load_all_presets()
     if slug not in presets:
-        raise KeyError(f"Unknown style {slug!r}. Run `python -m opus styles` to list all 99 styles.")
+        raise KeyError(f"Unknown style {slug!r}. Run `movipy list` (or `python -m movipy styles`) to list all 99 styles.")
     return presets[slug]

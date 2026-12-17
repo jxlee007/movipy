@@ -3,9 +3,10 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "lemo-opuscar"
+name = "movipy"
 version = "3.0.0"
 description = "Pure-Python filmmaking engine (Hindi + English) for coding agents and low-RAM CPU systems"
+authors = [{ name = "jxlee" }]
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -35,10 +36,10 @@ dev = [
 ]
 
 [project.scripts]
-opus = "opus.cli:main"
+movipy = "movipy.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["opus*"]
+include = ["movipy*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

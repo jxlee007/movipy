@@ -15,7 +15,7 @@ Not Swiss Motion Graphics (there type is the material; here type is a label and 
 
 ## 2. Materials & rendering
 
-- **opus.Canvas, flat fills, hard edges.** No gradients, shadows, glows, transparency between shapes, outlines on filled shapes or rounded rectangles.
+- **movipy.Canvas, flat fills, hard edges.** No gradients, shadows, glows, transparency between shapes, outlines on filled shapes or rounded rectangles.
 - **Opaque ink on matte card.** One full-frame finish pass: fine paper tooth and fibre (about ±7 levels, a touch more in dark inks) and a very slow, barely visible ink-density drift inside colour fields. Edges stay sharp; no misregistration, no ageing, no halftone. The finish is static (it is the paper), the shapes move over it.
 - **Lines**: one weight for paths (5 px), one for construction and leaders (2–3 px), butt caps. Lines only draw a path, a tangent, a leader or the grid; never a decorative frame.
 - **Compass marks**: a small cross at the centre a circle was drawn from may stay visible; it is the Vorkurs construction layer, not decoration.

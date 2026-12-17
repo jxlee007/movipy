@@ -1,5 +1,5 @@
 """Firefly Pointillism (जुगनू बिंदुवाद) — Procedural Shader & Particle Demo."""
-from opus import Film, cam, ui, fx, seg, eio, eo
+from movipy import Film, cam, ui, fx, seg, eio, eo
 
 STYLE = "firefly-pointillism"
 DUR = 14.0

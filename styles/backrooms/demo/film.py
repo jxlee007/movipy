@@ -1,7 +1,7 @@
-"""Liminal Found Footage (लिमल फ़ाउंड फ़ुटेज) — Declarative opus Python demo (instruments)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""Liminal Found Footage (लिमल फ़ाउंड फ़ुटेज) — Declarative movipy Python demo (instruments)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "backrooms"
 P = get_preset(STYLE)

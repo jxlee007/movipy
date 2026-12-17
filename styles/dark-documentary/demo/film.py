@@ -1,7 +1,7 @@
-"""Radar Sweep Documentary (रडार स्वीप वृत्तचित्र) — Declarative opus Python demo (instruments)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""Radar Sweep Documentary (रडार स्वीप वृत्तचित्र) — Declarative movipy Python demo (instruments)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "dark-documentary"
 P = get_preset(STYLE)

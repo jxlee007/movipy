@@ -1,7 +1,7 @@
-"""Crayon World 3D (क्रेयॉन 3D संसार) — Declarative opus Python demo (three_d)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""Crayon World 3D (क्रेयॉन 3D संसार) — Declarative movipy Python demo (three_d)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "crayon-world"
 P = get_preset(STYLE)

@@ -4,9 +4,9 @@ from __future__ import annotations
 import numpy as np
 from PIL import Image
 
-from opus import cli, fonts, ui
-from opus.canvas import Canvas
-from opus.checks import readcheck
+from movipy import cli, fonts, ui
+from movipy.canvas import Canvas
+from movipy.checks import readcheck
 
 
 def test_devanagari_harfbuzz_shaping_produces_valid_glyphs():

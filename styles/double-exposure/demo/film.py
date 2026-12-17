@@ -1,7 +1,7 @@
-"""Double Exposure (डबल एक्सपोज़र) — Declarative opus Python demo (instruments)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""Double Exposure (डबल एक्सपोज़र) — Declarative movipy Python demo (instruments)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "double-exposure"
 P = get_preset(STYLE)

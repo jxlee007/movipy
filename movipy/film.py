@@ -222,7 +222,7 @@ class Film:
             print(still_png)
             return still_png
 
-        with tempfile.TemporaryDirectory(prefix="opus_") as tmpdir:
+        with tempfile.TemporaryDirectory(prefix="movipy_") as tmpdir:
             wav_path = os.path.join(tmpdir, "mix.wav")
             raw_mp4 = os.path.join(tmpdir, "raw.mp4")
             self.build_audio(wav_path, tts_mode=tts)

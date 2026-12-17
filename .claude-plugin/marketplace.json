@@ -1,15 +1,14 @@
 {
-  "name": "lemolab",
+  "name": "movipy",
   "owner": {
-    "name": "Lemomo",
-    "url": "https://github.com/lemomo-ai"
+    "name": "jxlee"
   },
   "metadata": {
-    "description": "LemoLab skills: film styles for coding agents."
+    "description": "Movipy: pure-Python film styles for coding agents."
   },
   "plugins": [
     {
-      "name": "lemo-opuscar",
+      "name": "movipy",
       "source": "./plugin",
       "description": "Make a film in one of the library's code-rendered styles: your agent directs, draws, scores and mixes it."
     }

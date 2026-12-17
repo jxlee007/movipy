@@ -1,7 +1,7 @@
-"""Exploded Teardown (प्रोडक्ट टियरडाउन) — Declarative opus Python demo (sketch_ink)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""Exploded Teardown (प्रोडक्ट टियरडाउन) — Declarative movipy Python demo (sketch_ink)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "teardown"
 P = get_preset(STYLE)

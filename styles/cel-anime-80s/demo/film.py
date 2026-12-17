@@ -1,7 +1,7 @@
-"""80s Cel Anime (80s सेल एनीमे) — Declarative opus Python demo (vector_print)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""80s Cel Anime (80s सेल एनीमे) — Declarative movipy Python demo (vector_print)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "cel-anime-80s"
 P = get_preset(STYLE)

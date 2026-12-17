@@ -1,5 +1,5 @@
 """Swiss Motion Graphics (स्विस मोशन ग्राफ़िक्स) — 2D Vector & Typography Demo."""
-from opus import Film, cam, ui, seg, lerp, eio, eo
+from movipy import Film, cam, ui, seg, lerp, eio, eo
 
 STYLE = "swiss-motion"
 DUR = 14.0

@@ -72,7 +72,7 @@ One colour, one identity, throughout the film: a label's left bar takes the colo
 
 ## 7. Grade and image quality
 
-- Footage: `hqdn3d=1.2:1.2:2.5:2.5` → lanczos to 1920×1080 (modern footage at most 1.5×) → `unsharp=5:5:0.55` → `eq=saturation=0.9:contrast=1.04:gamma=0.97` + slightly cool shadows; one grade for every clip; film grain 2 added once at the master (`opus.film mux`).
+- Footage: `hqdn3d=1.2:1.2:2.5:2.5` → lanczos to 1920×1080 (modern footage at most 1.5×) → `unsharp=5:5:0.55` → `eq=saturation=0.9:contrast=1.04:gamma=0.97` + slightly cool shadows; one grade for every clip; film grain 2 added once at the master (`movipy.film mux`).
 - Broadcaster logos and URLs are covered by the packaging (bug and score bar placed exactly over them, present from frame 1), or kept outside split-screen windows — never by cropping past 1.5×.
 - Prefer a broadcaster's native resolution over an "AI-upscaled" stream.
 
@@ -81,7 +81,7 @@ One colour, one identity, throughout the film: a label's left bar takes the colo
 - **Layers**: English voice-over (one line per freeze, ≈2.5–3 s) → match sound (commentary + crowd at full level in live play; under freezes only a low-passed crowd bed, looped; the goal roar on the goal frame) → score → foley. Voice ducks everything else to 0.55.
 - **Score**: sampled band (drum kit, electric bass, staccato trumpet and trombone, timpani, horn, cellos, glockenspiel), about 120 BPM. The groove restarts at the head of each played segment, so cuts don't need a global bar grid. **On a freeze the drums stop**: one brass stab + timpani + low thump + camera shutter, then only closed hi-hat — the music freezes with the picture. Goals: a big brass chord with crash and glockenspiel on the score-bar flip.
 - **Foley**: marker squeak (2–5 kHz band-passed noise with flutter) for each line, pops for rings, a tick per landed label, whoosh on every wipe, tape-motor whine on a rewind, a stopwatch tick every 0.2 s, a thump for the stamp, a long whoosh and a timpani roll under the flatten.
-- Mix limited before `opus.film mux` normalises to −14 LUFS.
+- Mix limited before `movipy.film mux` normalises to −14 LUFS.
 
 ## 9. Native moves (and how the code does them)
 
@@ -108,7 +108,7 @@ One colour, one identity, throughout the film: a label's left bar takes the colo
 
 ## 11. Engine
 
-opus.Canvas, one page: `Film.render_frame / Film.cue(t)` is async and deterministic, frames load on demand from JPEG sequences (one folder per clip, 90-frame cache). `demo/film.pyon` (segments with clip and source frame range, voice lines) drives the page, `tools/demo/film.py` and `tools/cues.py`. `Film.render_frame / Film.cue(t)` reports the text that must be read, for `python demo/film.py --check`. `python demo/film.py --draft|--hd|--still` renders at 30 fps.
+movipy.Canvas, one page: `Film.render_frame / Film.cue(t)` is async and deterministic, frames load on demand from JPEG sequences (one folder per clip, 90-frame cache). `demo/film.pyon` (segments with clip and source frame range, voice lines) drives the page, `tools/demo/film.py` and `tools/cues.py`. `Film.render_frame / Film.cue(t)` reports the text that must be read, for `python demo/film.py --check`. `python demo/film.py --draft|--hd|--still` renders at 30 fps.
 
 ## 12. Pitfalls
 

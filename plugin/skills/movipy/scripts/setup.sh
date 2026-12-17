@@ -1,11 +1,12 @@
 #!/bin/sh
-# Lemo-Opuscar pure-Python setup helper (zero Node.js, zero OS FFmpeg required).
+# Movipy pure-Python setup helper (zero Node.js, zero OS FFmpeg required).
 #   sh setup.sh              check Python 3.11+ and .venv status, print LIB=<path>
 #   sh setup.sh deps [voice] install core pure-Python dependencies (and optional [voice])
 set -e
 
-is_lib() { [ -f "$1/AGENTS.md" ] && [ -d "$1/opus" ]; }
-if [ -n "$LEMO_OPUSCAR_HOME" ]; then LIB=$LEMO_OPUSCAR_HOME
+is_lib() { [ -f "$1/AGENTS.md" ] && [ -d "$1/movipy" ]; }
+if [ -n "$MOVIPY_HOME" ]; then LIB=$MOVIPY_HOME
+elif [ -n "$LEMO_OPUSCAR_HOME" ]; then LIB=$LEMO_OPUSCAR_HOME
 elif top=$(git rev-parse --show-toplevel 2>/dev/null) && is_lib "$top"; then LIB=$top
 else LIB=$(pwd)
 fi
@@ -34,6 +35,6 @@ fi
 if [ -x "$LIB/.venv/bin/python" ]; then
   echo "packages: python ✓ (core ready; optional voice: sh setup.sh deps voice)"
 else
-  echo "packages: not installed yet (run: sh plugin/skills/lemo-opuscar/scripts/setup.sh deps)"
+  echo "packages: not installed yet (run: sh plugin/skills/movipy/scripts/setup.sh deps)"
 fi
 echo "LIB=$LIB"

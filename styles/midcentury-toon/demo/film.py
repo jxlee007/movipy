@@ -1,7 +1,7 @@
-"""Mid-century Cartoon (50s फ़्लैट कार्टून) — Declarative opus Python demo (vector_print)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""Mid-century Cartoon (50s फ़्लैट कार्टून) — Declarative movipy Python demo (vector_print)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "midcentury-toon"
 P = get_preset(STYLE)

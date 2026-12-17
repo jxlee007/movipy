@@ -4,15 +4,15 @@
 # contributed styles, then third-party material.
 # Every table overrides what a file says about itself, so this file and LICENSE are the only rules.
 version = 1
-SPDX-PackageName = "Lemo-Opuscar"
-SPDX-PackageSupplier = "Lemomo (LemoLab)"
+SPDX-PackageName = "Movipy"
+SPDX-PackageSupplier = "jxlee"
 SPDX-PackageDownloadLocation = "https://github.com/lemomo-ai/lemo-opuscar"
 
-# 1. Code: everything of ours that no later table names (code, data, configuration, CREDITS, small assets)
+# 1. Code: Movipy package, CLI, tests, and Python demo scripts (MIT)
 [[annotations]]
 path = "**"
 precedence = "override"
-SPDX-FileCopyrightText = "2026 Lemomo (LemoLab)"
+SPDX-FileCopyrightText = "2026 jxlee"
 SPDX-License-Identifier = "MIT"
 
 # 2. Docs: every Markdown file, and the image-generation prompts

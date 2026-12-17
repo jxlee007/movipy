@@ -1,4 +1,4 @@
-"""Pure-Python zero-JS HTTP server on port 3000 for inspecting Lemo-Opuscar styles and renders."""
+"""Pure-Python zero-JS HTTP server on port 3000 for inspecting Movipy styles and renders."""
 from __future__ import annotations
 
 import html
@@ -79,7 +79,7 @@ def _render_home_html() -> bytes:
         media_html = (
             f'<div class="links">{" · ".join(media_parts)}</div>'
             if media_parts
-            else f'<div class="cmd">python -m opus preview {html.escape(slug)} --mode draft</div>'
+            else f'<div class="cmd">movipy preview {html.escape(slug)} --mode draft</div>'
         )
         cards_html.append(
             f"""<article class="card">
@@ -123,7 +123,7 @@ def _render_home_html() -> bytes:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lemo-Opuscar · Pure-Python Film Engine (Hindi + English)</title>
+<title>Movipy · Pure-Python Film Engine (Hindi + English)</title>
 <style>
   :root {{ color-scheme: dark; --bg:#0d0f12; --card:#161920; --line:#272c36; --fg:#f2f4f8; --muted:#9aa3b2; --accent:#e63946; }}
   * {{ box-sizing: border-box; }}
@@ -156,11 +156,11 @@ def _render_home_html() -> bytes:
 </head>
 <body>
 <header>
-  <h1>Lemo-Opuscar · Pure-Python Film Engine</h1>
+  <h1>Movipy · Pure-Python Film Engine</h1>
   <p class="sub">{len(styles)} styles · Zero JavaScript · HarfBuzz Hindi (Devanagari) + English · Single-buffer CPU/SIMD + FFmpeg pipe</p>
   <div class="cli">
-    <code>python -m opus list</code>
-    <code>python -m opus preview swiss-motion --mode draft</code>
+    <code>movipy list</code>
+    <code>movipy preview swiss-motion --mode draft</code>
     <code>python styles/swiss-motion/demo/film.py --hd</code>
   </div>
 </header>
@@ -176,7 +176,7 @@ def _render_home_html() -> bytes:
     return doc.encode("utf-8")
 
 
-class OpusPreviewHandler(BaseHTTPRequestHandler):
+class MovipyPreviewHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args) -> None:
         pass
 
@@ -259,8 +259,8 @@ class OpusPreviewHandler(BaseHTTPRequestHandler):
 
 def main(host: str = "127.0.0.1", port: int | None = None) -> None:
     bind_port = int(port if port is not None else os.environ.get("PORT", "3000"))
-    srv = ThreadingHTTPServer((host, bind_port), OpusPreviewHandler)
-    print(f"Lemo-Opuscar pure-Python preview server listening on http://{host}:{bind_port}", flush=True)
+    srv = ThreadingHTTPServer((host, bind_port), MovipyPreviewHandler)
+    print(f"Movipy pure-Python preview server listening on http://{host}:{bind_port}", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import numpy as np
 
-from opus import cam
-from opus import math as m
-from opus.audio import pluck, sfx
-from opus.checks import srt
-from opus.server import _render_home_html
+from movipy import cam
+from movipy import math as m
+from movipy.audio import pluck, sfx
+from movipy.checks import srt
+from movipy.server import _render_home_html
 
 
 def test_math_easing_and_tracks():
@@ -65,6 +65,6 @@ def test_srt_bilingual_format(tmp_path):
 def test_preview_server_zero_js_html():
     raw = _render_home_html().decode("utf-8")
     assert "<script" not in raw.lower()
-    assert "Lemo-Opuscar" in raw
+    assert "Movipy" in raw
     assert "swiss-motion" in raw
     assert "firefly-pointillism" in raw

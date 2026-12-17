@@ -1,7 +1,7 @@
-"""Neon Tubes (नियॉन ट्यूब्स) — Declarative opus Python demo (sketch_ink)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""Neon Tubes (नियॉन ट्यूब्स) — Declarative movipy Python demo (sketch_ink)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "neon-tubes"
 P = get_preset(STYLE)

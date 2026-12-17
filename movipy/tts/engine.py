@@ -62,14 +62,14 @@ def synthesize_cues(
         return None
 
     voice_buf = np.zeros(max(1, int(dur * SR)), dtype=np.float32)
-    cdir = cache_dir or os.path.expanduser("~/.cache/lemo-opuscar/tts")
+    cdir = cache_dir or os.path.expanduser("~/.cache/movipy/tts")
     os.makedirs(cdir, exist_ok=True)
 
     if mode == "edge":
         try:
             import edge_tts  # noqa: F401
         except ImportError:
-            raise RuntimeError("edge-tts is not installed. Run: uv pip install 'lemo-opuscar[voice]'") from None
+            raise RuntimeError("edge-tts is not installed. Run: uv pip install 'movipy[voice]'") from None
         for cue in cues:
             hi = cue.get("hi", "").strip()
             en = cue.get("en", "").strip()
@@ -92,7 +92,7 @@ def synthesize_cues(
         try:
             from kokoro_onnx import Kokoro  # lazy import
         except ImportError:
-            raise RuntimeError("kokoro-onnx is not installed. Run: uv pip install 'lemo-opuscar[voice]'") from None
+            raise RuntimeError("kokoro-onnx is not installed. Run: uv pip install 'movipy[voice]'") from None
         here = os.path.dirname(os.path.abspath(__file__))
         model = os.path.join(here, "kokoro-v1.0.onnx")
         voices = os.path.join(here, "voices-v1.0.bin")

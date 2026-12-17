@@ -15,7 +15,7 @@ It is not a lyric video (type is not synced to a song and never animates letter 
 ## 2. Materials & rendering
 
 - Characters: generated cel art, clean thin uniform black lines, completely flat fills with a single hard shadow tone, no gradients, no paper grain. Keyed from a chroma-green background into RGBA; any pure generated red is pulled to the film's red.
-- Everything code-drawn is hard-edged polygons on opus.Canvas. No blur, no glow, no grain (mux grain 0). The only smear is the head-tilt ghosting (three 28 % copies of the head layer).
+- Everything code-drawn is hard-edged polygons on movipy.Canvas. No blur, no glow, no grain (mux grain 0). The only smear is the head-tilt ghosting (three 28 % copies of the head layer).
 - Silhouettes are the same art filled with one colour (`source-in`), so a character can be black, white or red without new images.
 
 ## 3. Colour logic
@@ -116,7 +116,7 @@ Our demo opens on a one-point tunnel rush into *flash cards* that spell the firs
 - Centred cards on plain fields read as slides → always bleed, offset, rail or object.
 - Generated red (`#ff0000`-like) breaks the palette → pull saturated reds to `#d4162b` when preparing assets.
 - Steady drones and pads fill the silences → gate everything but one sound before the peak.
-- Very sharp hits plus loudness normalisation overshoot the peak → limit the mix before `opus.film mux`.
+- Very sharp hits plus loudness normalisation overshoot the peak → limit the mix before `movipy.film mux`.
 - A subset font misses a new glyph and Canvas falls back to a system serif → build the subset from the source text (`tools/fonts.sh` collects every non-ASCII character in `main.js`).
 
 ## 11. Variation space

@@ -1,7 +1,7 @@
-"""2.5D Pixel Art (2.5D पिक्सेल कला) — Declarative opus Python demo (vector_print)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""2.5D Pixel Art (2.5D पिक्सेल कला) — Declarative movipy Python demo (vector_print)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "hd-2d"
 P = get_preset(STYLE)

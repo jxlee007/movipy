@@ -1,7 +1,7 @@
-"""Projection-Mapped Model (प्रोजेक्शन व्हाइट मॉडल) — Declarative opus Python demo (three_d)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""Projection-Mapped Model (प्रोजेक्शन व्हाइट मॉडल) — Declarative movipy Python demo (three_d)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "white-model"
 P = get_preset(STYLE)

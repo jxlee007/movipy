@@ -1,6 +1,6 @@
-# Technique: Pure-Python Filmmaking Pipeline (`opus/`)
+# Technique: Pure-Python Filmmaking Pipeline (`movipy/`)
 
-Every film is generated deterministically from Python code using `opus/`—zero JavaScript, zero Node.js, zero headless browsers, and <150 MB peak RAM even on low-end Intel Core i3 laptops (4–8 GB RAM, CPU-only).
+Every film is generated deterministically from Python code using `movipy/`—zero JavaScript, zero Node.js, zero headless browsers, and <150 MB peak RAM even on low-end Intel Core i3 laptops (4–8 GB RAM, CPU-only).
 
 Pair this guide with [`API_CHEATSHEET.md`](API_CHEATSHEET.md), [`DIRECTOR.md`](DIRECTOR.md), and one `styles/<slug>/STYLE.md`.
 
@@ -29,7 +29,7 @@ uv pip install --python .venv/bin/python -e ".[voice]"
 
 ## 2. Draft vs HD Modes & Low-RAM Architecture
 
-Every `opus` film script exposes `--draft` and `--hd` automatically via `film.cli()`:
+Every `movipy` film script exposes `--draft` and `--hd` automatically via `film.cli()`:
 
 | Mode | Resolution & FPS | Encoder Strategy | Peak RAM |
 |---|---|---|---|
@@ -48,12 +48,12 @@ Rules that keep renders fast and deterministic:
 - **Default (`--tts none`):** Renders full procedural music score, synchronized foley, burned-in bilingual plates (**Hindi on top, English below**), and `.srt` cues without loading any neural TTS models into RAM.
 - **Cloud Neural Voice (`--tts edge`):** Lazy-invokes Microsoft `edge-tts` (`hi-IN-SwaraNeural` / `hi-IN-MadhurNeural` for Devanagari, `en-IN-NeerjaNeural` for English) with 0 local model RAM.
 - **Local Neural Voice (`--tts kokoro`):** Lazy-loads `kokoro-onnx` only when explicitly passed.
-- Whenever a voice track is active, `opus.audio.sfx.duck_speech_band` automatically ducks music and foley by **−10 dB** across 300 Hz–4 kHz and masters the final mix to **−14 LUFS**.
+- Whenever a voice track is active, `movipy.audio.sfx.duck_speech_band` automatically ducks music and foley by **−10 dB** across 300 Hz–4 kHz and masters the final mix to **−14 LUFS**.
 
 ## 4. Reading-Time & Quality Checks
 
-`opus.checks.readcheck` inspects every tracked text box across sampled frames using Devanagari reading density:
+`movipy.checks.readcheck` inspects every tracked text box across sampled frames using Devanagari reading density:
 
 $$\text{need} = \max\left(1.8,\ \frac{\text{Hindi chars}}{6.5} + \frac{\text{English chars}}{15.0} + 1.5\right)\ \text{seconds}$$
 
-Run `python path/to/film.py --check` or `python -m opus render-demos --mode draft --check` to verify every caption stays readable and inside frame bounds before encoding HD.
+Run `python path/to/film.py --check` or `movipy render-demos --mode draft --check` to verify every caption stays readable and inside frame bounds before encoding HD.

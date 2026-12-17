@@ -1,4 +1,4 @@
-"""Unified CLI for Lemo-Opuscar: styles catalog, preview, batch demo runner, and Hindi shaping verification."""
+"""Unified CLI for Movipy: styles catalog, preview, batch demo runner, and Hindi shaping verification."""
 from __future__ import annotations
 
 import argparse
@@ -103,7 +103,7 @@ def _cmd_verify_hindi(out_png: str = "out/hindi_verify.png") -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="opus", description="Lemo-Opuscar Pure-Python Filmmaking CLI")
+    ap = argparse.ArgumentParser(prog="movipy", description="Movipy Pure-Python Filmmaking CLI")
     sub = ap.add_subparsers(dest="cmd")
 
     p_st = sub.add_parser("styles", aliases=["list"], help="Browse all 99 styles")
@@ -121,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     p_rd.add_argument("--styles", default="all")
     p_rd.add_argument("--check", action="store_true")
 
-    p_run = sub.add_parser("run", help="Run any declarative opus film script")
+    p_run = sub.add_parser("run", help="Run any declarative movipy film script")
     p_run.add_argument("script")
     p_run.add_argument("args", nargs=argparse.REMAINDER)
 

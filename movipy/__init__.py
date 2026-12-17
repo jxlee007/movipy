@@ -1,4 +1,4 @@
-"""Lemo-Opuscar pure-Python filmmaking DSL (Hindi + English Edition)."""
+"""Movipy pure-Python filmmaking DSL (Hindi + English Edition)."""
 from .math import (
     PI,
     TAU,

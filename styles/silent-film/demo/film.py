@@ -1,7 +1,7 @@
-"""1920s Silent Film (1920s मूक फ़िल्म) — Declarative opus Python demo (instruments)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""1920s Silent Film (1920s मूक फ़िल्म) — Declarative movipy Python demo (instruments)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "silent-film"
 P = get_preset(STYLE)

@@ -16,7 +16,7 @@ jobs:
           python-version: '3.11'
       - run: |
           pip install -e ".[dev]"
-          ruff check opus tests styles
+          ruff check movipy tests styles
           pytest
-          python -m opus list >/dev/null
-          python -m compileall -q opus styles
+          python -m movipy list >/dev/null
+          python -m compileall -q movipy styles

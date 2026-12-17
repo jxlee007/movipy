@@ -1,7 +1,7 @@
-"""Low-poly Isometric Island (लो-पॉली आइसोमेट्रिक द्वीप) — Declarative opus Python demo (three_d)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""Low-poly Isometric Island (लो-पॉली आइसोमेट्रिक द्वीप) — Declarative movipy Python demo (three_d)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "lowpoly-island"
 P = get_preset(STYLE)

@@ -17,7 +17,7 @@ Not Whiteboard Explainer: that style is a bright glossy board, coloured markers,
 
 ## 2. Materials & rendering
 
-- opus.Canvas for everything visible; Numba SIMD shaders / ModernGL only for the post pass (camera motion blur, a light vignette, grade, dither).
+- movipy.Canvas for everything visible; Numba SIMD shaders / ModernGL only for the post pass (camera motion blur, a light vignette, grade, dither).
 - Each stroke is baked once into a board-space coverage sprite (coverage, arc length, lateral position). A partial stroke reveals pixels up to the current arc length with a round leading edge; the board's grain decides which grains take the chalk (deposit with a 2×2 supersample and a faint powder halo).
 - Chalk edges are firm; loose powder only at the lift-off of a stroke (two to five grains). Never sugar the board.
 - Writing strokes carry a width profile per stroke type (start bump, corner bumps, taper for उदाहरण / उदाहरण, foot for उदाहरण, quick lift for hooks) and a pressure profile (heavier at both ends, lighter in the middle). Straight strokes bow slightly; horizontals rise 2–3° to the right; उदाहरण, उदाहरण and उदाहरण enter with a short pressed tick from the upper left.
@@ -107,7 +107,7 @@ Rules: the subject is never smaller than a third of the frame in close shots; te
 
 ## 10. Engine
 
-Pure Python (`opus/`), deterministic in `t`, built on `opus.Film`, `opus.Scene`, `opus.Canvas`, `opus.cam`, `opus.ui`, `opus.fx`, and style preset `chalkboard` (`opus/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
+Pure Python (`movipy/`), deterministic in `t`, built on `movipy.Film`, `movipy.Scene`, `movipy.Canvas`, `movipy.cam`, `movipy.ui`, `movipy.fx`, and style preset `chalkboard` (`movipy/presets/`). Devanagari (`hi`) + English (`en`) typography shapes cleanly via HarfBuzz RAQM (`Noto Sans Devanagari`, `Noto Serif Devanagari`, `JetBrains Mono`) into a single pre-allocated RGBA buffer piped directly to `imageio-ffmpeg` (`--draft` 480p@15fps / `--hd` 1080p@24fps). Signature example and run instructions: `demo/film.py` and [`API_CHEATSHEET.md`](../../API_CHEATSHEET.md).
 
 
 ## 11. Variation space

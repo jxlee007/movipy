@@ -1,7 +1,7 @@
-"""Brick Toy (ब्रिक टॉय 3D) — Declarative opus Python demo (three_d)."""
-from opus import Film, cam, ui, fx, seg, eio, eo
-from opus.presets import get_preset
-from opus.presets.families import render_style_frame
+"""Brick Toy (ब्रिक टॉय 3D) — Declarative movipy Python demo (three_d)."""
+from movipy import Film, cam, ui, fx, seg, eio, eo
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 
 STYLE = "brick-toy"
 P = get_preset(STYLE)

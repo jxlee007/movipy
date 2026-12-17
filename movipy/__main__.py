@@ -1,4 +1,4 @@
-"""Module entry point for `python -m opus`."""
+"""Module entry point for `python -m movipy`."""
 import sys
 from .cli import main
 

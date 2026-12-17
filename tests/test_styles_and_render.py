@@ -10,7 +10,7 @@ import sys
 
 import pytest
 
-from opus.presets import load_all_presets
+from movipy.presets import load_all_presets
 
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 VALID_FAMILIES = {"vector_print", "sketch_ink", "three_d", "instruments"}

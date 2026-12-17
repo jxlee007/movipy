@@ -1,15 +1,15 @@
-# Lemo-Opuscar: Master Instructions for Coding Agents
+# Movipy: Master Instructions for Coding Agents
 
-This repository is a 100% pure-Python library of **99 film styles** powered by the `opus/` filmmaking engine (zero JavaScript, zero Node.js, <150 MB peak RAM). Every style has `styles/<slug>/STYLE.md` and a compact declarative Python demo (`styles/<slug>/demo/film.py`).
+This repository is a 100% pure-Python library of **99 film styles** powered by the `movipy/` filmmaking engine (zero JavaScript, zero Node.js, <150 MB peak RAM). Every style has `styles/<slug>/STYLE.md` and a compact declarative Python demo (`styles/<slug>/demo/film.py`).
 
 ## Quick Reference
-- **DSL Cheatsheet (<1,200 tokens):** [`API_CHEATSHEET.md`](API_CHEATSHEET.md) — read this first; never read raw engine internals unless debugging `opus/`.
+- **DSL Cheatsheet (<1,200 tokens):** [`API_CHEATSHEET.md`](API_CHEATSHEET.md) — read this first; never read raw engine internals unless debugging `movipy/`.
 - **Directing & Story:** [`DIRECTOR.md`](DIRECTOR.md) — story structure, sound, rhythm, camera grammar, Hindi + English subtitle pacing.
 - **Engine & Mastering:** [`TECHNIQUE.md`](TECHNIQUE.md) — `--draft` / `--hd` modes, HarfBuzz Devanagari shaping, `--tts none|edge|kokoro`, LUFS mastering.
-- **Browse All 99 Styles:** `python -m opus styles` or [`styles/README.md`](styles/README.md).
+- **Browse All 99 Styles:** `movipy list` (or `python -m movipy styles`) or [`styles/README.md`](styles/README.md).
 
 ## Universal Rules (All Agents & IDEs)
-1. **Pure Python Only:** Write film scripts in 45–80 lines using `from opus import Film, Scene, cam, ui, fx`. Never introduce JS, Node.js, npm, HTML5 Canvas, or Playwright.
+1. **Pure Python Only:** Write film scripts in 45–80 lines using `from movipy import Film, Scene, cam, ui, fx`. Never introduce JS, Node.js, npm, HTML5 Canvas, or Playwright.
 2. **Hindi (`hi`) + English (`en`) Bilingual Standard:** Place Hindi (Devanagari script) on top and English directly below via `Film.cue(...)`, `ui.title_card(...)`, `ui.subtitle_plate(...)`, and `Canvas.text(...)`.
 3. **Never Use Raw `drawString()` for Hindi:** Always render text through `Canvas.text(...)` or `ui.subtitle_plate(...)`, which shape Devanagari matras and conjuncts cleanly via HarfBuzz RAQM.
 4. **Low-RAM Discipline:** Keep scripts deterministic in `t` (`mulberry`, `hash1`). Iterate using `--draft` (`854×480 @ 15fps`) and `--check` (reading time + `.srt` validation) before rendering final `--hd` (`1920×1080 @ 24fps`).
@@ -36,4 +36,4 @@ This repository is a 100% pure-Python library of **99 film styles** powered by t
 - **Instruments & Evidence · उपकरण और साक्ष्य** (8): सैटेलाइट ब्रीफ़िंग Satellite Briefing (`satellite-briefing`), इंजीनियरिंग ब्रीफ़िंग बोर्ड Engineering Briefing Board (`briefing-board`), LiDAR पॉइंट क्लाउड LiDAR Survey (`lidar-survey`), सूक्ष्मदर्शी के नीचे Under the Microscope (`microscope`), आर्काइव लाइट टेबल Archive Light Table (`archive-lighttable`), सुरक्षा एक्स-रे Security X-ray (`security-xray`), रडार स्वीप वृत्तचित्र Radar Sweep Documentary (`dark-documentary`), थर्मल कैमरा Thermal Camera (`thermal-camera`)
 - **Data & Maps · डेटा और मानचित्र** (6): डेटा स्टोरीटेलिंग Data Storytelling (`dataviz`), प्रोजेक्शन व्हाइट मॉडल Projection-Mapped Model (`white-model`), डेटा भौतिकीकरण Data Physicalization (`data-physical`), मेट्रो रूट मानचित्र Transit Map (`transit-map`), 3D मानचित्र व्याख्या 3D Map Explainer (`map-explainer`), ब्लॉब सिमुलेशन Blob Simulation (`pip-simulation`)
 
-✦ Styles marked `✦` optionally pair with external image assets (`opus/image_gen.py`).
+✦ Styles marked `✦` optionally pair with external image assets (`movipy/image_gen.py`).

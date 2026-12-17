@@ -1,8 +1,8 @@
 # Style Index · शैली सूची
 
-Browse all 99 styles in Python with `python -m opus styles`, or read `styles/<slug>/STYLE.md`.
+Browse all 99 styles in Python with `movipy list` (or `python -m movipy styles`), or read `styles/<slug>/STYLE.md`.
 
-सभी 99 शैलियों की सूची देखने के लिए `python -m opus styles` चलाएं।
+सभी 99 शैलियों की सूची देखने के लिए `movipy list` (या `python -m movipy styles`) चलाएं।
 
 
 ## Edit & Documentary · संपादन और वृत्तचित्र

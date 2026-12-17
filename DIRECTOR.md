@@ -1,4 +1,4 @@
-# Directing a Lemo-Opuscar Film
+# Directing a Movipy Film
 
 The directing method behind every film in this library. Pair it with one `styles/<slug>/STYLE.md`, [`API_CHEATSHEET.md`](API_CHEATSHEET.md), and [`TECHNIQUE.md`](TECHNIQUE.md).
 
@@ -34,7 +34,7 @@ Before reading `DEMO.md` or demo code, draft `TREATMENT.md` in your film folder 
 ## 4. Sound & Rhythm
 
 - **Every visible action gets a sound:** `film.hit(...)` (`click`, `clack`, `whoosh`, `thump`, `ding`, `pop`, `step`, `brush`, `ignite`).
-- **Score in the style's palette:** Choose authentic voices from `opus.audio` (`sitar`, `sarod`, `santoor`, `tanpura`, `guqin`, `pipa`, `koto`, `banjo`, `harp`, `kalimba`, `music_box`, `nylon_guitar`, `brass`, `bell`, `bass`, `pad`, `bansuri`, `chip`, `tabla`, `piano`).
+- **Score in the style's palette:** Choose authentic voices from `movipy.audio` (`sitar`, `sarod`, `santoor`, `tanpura`, `guqin`, `pipa`, `koto`, `banjo`, `harp`, `kalimba`, `music_box`, `nylon_guitar`, `brass`, `bell`, `bass`, `pad`, `bansuri`, `chip`, `tabla`, `piano`).
 - **At least two silences or near-silences** before key turns, plus sound bridges (J/L-cuts).
 - **Reading time:** Hold every Hindi+English caption at least `max(1.8 s, hi_chars / 6.5 + en_chars / 15.0 + 1.5 s)`. Verify via `--check`.
 
