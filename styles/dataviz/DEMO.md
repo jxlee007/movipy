@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *A Hundred Summers* (50.0 s) · `dataviz.mp4` · source in [`demo/`](demo/)
 
-
 A hundred and one summers of real global temperature (NASA GISTEMP v4, June–August), told as one woman's life from 1926 to 2026.
 
 ## Story & structure
@@ -61,60 +60,11 @@ Motion numbers: 90 BPM (chosen because a 1/32 note is exactly 2 frames at 24 fps
 
 ## End card
 
-Inside the dashed "next cell": title, `DATA STORYTELLING`, a miniature of the stripes plus an empty dashed cell, `Lemo-Opuscar · LemoLab × Claude Opus 5.5`, data, font, voice and music credits (including "2026 value preliminary, retrieved 2026-09-26"), and a handwritten "Her story is fiction. Every number is real." The LemoLab sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Inside the dashed "next cell": title, `DATA STORYTELLING`, a miniature of the stripes plus an empty dashed cell, `Movipy ·`, data, font, voice and music credits (including "2026 value preliminary, retrieved 2026-09-26"), and a handwritten "Her story is fiction. Every number is real."
 
 ## Build notes
 
-```
-styles/dataviz/demo/
-  data/        GLB.Ts+dSST.csv (as downloaded) + jja.json      tools/extract_data.py  column → json + story facts
-  demo/film.py  90 BPM grid, year → beat map, every key beat, chart geometry (single source of truth)
-  engine.js    the style: paper, camera, pencil strokes, handwriting, dots, stripes, morph, pencil, caption, shapes
-  film.js      the story: annotations, camera path, pencil activities, chart layers, end card, events for the mix
-  music/score.py   sonification + modular bed (reads events.json)      demo/film.py   ambience + foley + narration + ducking
-  tools/       words.py subs.py cuecheck.py final_asr.py
-```
-1. Download the dataset and write the extractor. Print every fact the narration will claim.
-2. Write `demo/film.py` (grid plus year → beat map) before any drawing.
-3. Build `engine.js`, then `film.js`, and render gate frames from the real engine (`python demo/film.py demo/film.py --draft|--hd|--still … --range`).
-4. `sh demo/demo/film.py` rebuilds everything from scratch in about 2 minutes: extract → TTS → whisper → words → events → score → cuecheck (107 cues, max 0.03 ms) → mix → subtitles → render (1200 frames, ~30 s with 2 workers) → mux (−14 LUFS, grain 0) → styleframe and poster.
-5. Review: a 1 s contact sheet from the final mp4 twice (offset by 0.25 s), 0.1 s strips of the break, the cut and the morph, per-line whisper on the final mix, and a sample-accurate silence check.
-
-Pitfalls tied to this demo: GISTEMP has J-D and D-N before the seasonal columns, so the column is selected by header name (`JJA`). Rescale on the frame break itself: a rescale 0.17 s after it goes unseen. Right-aligned notes: the pencil hop takes 16 % of the text phase. `pencilStroke`, `dashedCell` and `dataDot` set `globalAlpha` themselves. In tracking shots the frame edge cuts a world-space title. At 32nd-note density the pencil body lies across fresh dots.
-
-## Engine reference
-
-`demo/engine.js` (ES module, opus.Canvas, 1920×1080; imports `/opus.math`). World units are chart pixels at zoom 1. Call `applyCam(g, cam)` before any world-space drawing.
-
-| Function | What it does | Key parameters |
-|---|---|---|
-| `drawPaper(g, cam, {dots})` | cream paper, fibre noise and dot grid, fixed in world space | `dots` 0–1 grid alpha |
-| `applyCam(g, cam)` / `w2s` / `s2w` / `viewRect` | 2D camera transform and conversions | `cam = {x, y, zoom, roll, sx, sy}` (sx/sy = shake in px) |
-| `valueColor(v, {center, half, alpha})` / `rampRGB(u)` | diverging stripes ramp | reference-mean `center`, symmetric `half` |
-| `pencilStroke(g, pts, o)` | **draw any polyline in pencil**: wobble, taper, graphite grain, write-on; returns the tip | `color, width, progress, seed, wobble, passes, grain` |
-| `inkShape(g, path, o)` | **any closed shape** as a pencil-annotated mark: flat fill + hatching + hand outline | `fill` (accent) or `value` (ramp), `hatch, progress` |
-| `plotShape(g, path, o)` | sample any path into a dot-and-line data series | `n, r, values, accent, progress` |
-| `stripesFill(g, path, values, o)` | fill any closed shape with warming stripes | ramp options, `accent` + `accentIndex` |
-| `dotTrail(g, pts, o)` | tapering dot trail (cursor tail / comet) | `color, r0, r1` |
-| `handText(g, text, x, y, o)` | handwriting with grain and left→right reveal; returns `{tip, w}` | `size, color, progress, align, zoom` |
-| `setType(g, text, x, y, o)` | printed type, letter-by-letter typesetting | `size, font, weight, progress, rise, track` |
-| `dataDot(g, x, y, r, fill, o)` | data point with landing pop and ripple | `fresh` (s since landing), `ripple, accent, alpha` |
-| `inkLine`, `stripe`, `morphMark(g, u, dot, box, fill)` | series line, one stripe, dot→stripe morph at 0..1 | |
-| `leader`, `ringPath`, `wavePath`, `heartPath`, `bracketPath`, `sparklePath`, `quadPath` | annotation geometry | |
-| `dashedCell(g, x0, y0, x1, y1, o)` | the dashed "next value" cell, drawn on | `progress, color, dash, gap` |
-| `drawPencil(g, o)` | the red–blue pencil (screen space) | `tip [sx,sy], s, lift 0–1.2, flip 0–1 (blue→red), blur, focus, ang` |
-| `caption(g, words, t, o)` | figure-caption subtitle with timed words | `t0, t1, kicker, x, y, size` |
-
-Minimal example: a warm orange `#D97757` four-point spark with a cursor tail, drawn in this style (full version: `?engine=1` → `demo/stills/engine_demo.jpg`).
-
-```js
-import * as E from './engine.js';
-const g = canvas.getContext('2d'), cam = { x: 0, y: 0, zoom: 1, roll: 0 };
-E.drawPaper(g, cam); E.applyCam(g, cam);
-E.dotTrail(g, Array.from({ length: 9 }, (_, i) => [-300 + i * 26, 170 - i * 14]), { color: '#D97757', r0: 9, r1: 2 });
-E.inkShape(g, E.sparklePath(0, 0, 150), { fill: '#D97757' });            // accent bypasses the ramp
-E.leader(g, [110, -200], [40, -110], { color: E.P.blue });
-E.handText(g, 'the spark, in pencil', 120, -210, { size: 34, color: E.P.blue });
-const tip = E.w2s(cam, 150, 0);
-E.drawPencil(g, { tip, s: .8, lift: .2, flip: 0 });                        // flip: 1 = red end
-```
+- Declarative pure-Python script: `styles/dataviz/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/dataviz/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview dataviz --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/dataviz/demo/film.py --hd --out out/dataviz.mp4`

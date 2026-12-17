@@ -16,8 +16,8 @@ Not Exploded Teardown (no product photography, no materials, no real-brand objec
 ## 2. Materials & rendering
 
 - **Geometry is engineered, not sculpted**: involute gears with real module and tooth counts, extruded profiles (wheels, bridges, levers), cylinders for arbors. No bevels (a bevel doubles the outline). Choose module and camera so one tooth pitch is ≥ 12 px at 1080p.
-- **Soft cel shading** (`cel()` in `demo/film.js`): lit faces are the flat colour, shade faces × 0.80 and slightly cool, a third tone for faces turned away. No environment map, no cast shadows between parts.
-- **Outlines** (`demo/film-outline.js`): a second pass of view normals and depth; an edge on the near side of a depth step or on a crease is drawn in the part's own colour × 0.52 mixed with 28 % ink. 2× supersampling; lines 1–1.3 px.
+- **Soft cel shading** (`demo/film.py`): lit faces are the flat colour, shade faces × 0.80 and slightly cool, a third tone for faces turned away. No environment map, no cast shadows between parts.
+- **Outlines**: edge passes on depth steps or creases are drawn in the part's own colour × 0.52 mixed with 28 % ink; lines 1–1.3 px.
 - **Section cuts**: clipping planes through an axis; the back faces seen through the cut are shaded as the cut face, with 45° hatching computed where the view ray meets the cut plane, in world units (it never swims when the camera moves). Cut only the housing, never the part it reveals.
 - **Dye**: colour arrives as a spherical front spreading from the point where energy enters a part (a mesh point, an arbor, an impulse pin), with a thin pale wet edge. Never a global crossfade.
 - **One soft contact shadow** under the base plate (a blurred silhouette, 20 % opacity), drawn in the colour pass only.

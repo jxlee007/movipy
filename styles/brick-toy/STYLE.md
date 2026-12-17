@@ -34,7 +34,7 @@ Not a low-poly isometric island (no flat-shaded facets, no floating diorama), no
 
 ## 4. Type & subtitles
 
-- A rounded, friendly OFL face (e.g. Fredoka, in `core/fonts`) for titles and subtitles.
+- A rounded, friendly OFL face (e.g. Fredoka or Noto Sans Devanagari via `movipy.fonts`) for titles and subtitles.
 - Subtitles live on a **toy element**: a dark rounded pill low in the frame with a small brick icon beside the text, or a printed tile, or a sign built into the set. White on dark, ≤ 2 lines. A second speaker type (radio, device, narrator) gets its own icon colour or tag. Hold ≥ max(1.8 s, speech + 0.6 s).
 - Titles pop in on 12 fps steps, like a piece being placed; a short sub-line in a brick colour.
 

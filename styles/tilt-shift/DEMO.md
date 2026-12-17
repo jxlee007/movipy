@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *Toy Town Rush Hour* (38 s) · `tilt-shift.mp4` · source in [`demo/`](demo/)
 
-
 ## Story & structure
 
 An original procedural town wakes up at dawn and builds to rush-hour gridlock; at the peak, time crashes to real speed on a family of ducks crossing the main avenue in front of a hero car, then releases and rises until the town is a circuit board.
@@ -54,31 +53,11 @@ Voice: relaxed American male, Kokoro `am_adam`, speed 0.9–0.95, 5–6 short li
 
 - Subtitles: a green `#0f5e3c` rounded road-sign panel with an inset white keyline, Overpass 600 44 px white, a tiny traffic-light icon lit green on the left, 118 px above the bottom inside the lower blur band.
 - Time-lapse clock top-left (Overpass Mono): `07:12` with small seconds, `×24 TIME-LAPSE` in amber, `×1 REAL TIME` in green.
-- End card: the same road-sign language over the top-down town: the title, the style name and `LemoLab × Claude Opus 5.5`. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+- End card: the same road-sign language over the top-down town: the title, the style name and ``. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-styles/tilt-shift/demo/
-  post.js    tilt-shift DOF (band + physical), grade      city.js   procedural town, facade shader, sign
-  geo.js     merged-geometry builder                      sky.js    clock → sun/sky/fog/env, dawn glow
-  traffic.js lanes, lights, IDM sim, fleet, trails, walkers   train.js commuter train
-  ducks.js   lathe ducks + hop choreography               story.js  120 BPM timeline, time windows, rate curves
-  main.js    cameras, stepping, crowds, HUD, events       demo/film.py    ambience + foley + VO + score
-  music/score.py  sampled marimba score (skeleton + event gating)   subs.mjs  subtitle export
-```
-
-1. `sh styles/tilt-shift/demo/demo/film.py` rebuilds everything from scratch: TTS → whisper → events → subtitles → score → mix → 912-frame render (~60–80 s on an M-series GPU with 3 workers) → mux (−14 LUFS, grain 1) → styleframe and poster.
-2. Iterate with `python demo/film.py demo/film.py --draft|--hd|--still styles/tilt-shift/demo <t…> --q noev` (`noev` skips the event scan). Debug flags: `nohud`, `nodof`, `nostep`, `az=<deg>`, `cam=x,y,z,lx,ly,lz,fov`, `aper=`, `bamp=`, `bmix=`.
-
-Pitfalls tied to this demo's props:
-- Don't build a skyscraper forest: the streets must be visible.
-- Route the dawn car on the camera-side lane, or it hides in a street canyon.
-- Put the neon sign on a building facing a wide avenue, or it is occluded.
-- An instance cap below the number of cars alive (1,400 vs 2,800) silently drops the hero car.
-- Cars stop 2 m short of the ducks' crossing (the IDM jam gap): move the stop line closer and subtract the jam gap.
-- Gridlock can leave the story lane empty, because box-blocking starves the segment in front of the crossing: exempt the main avenue so the queue forms behind the hero.
-- Check the top-down → oblique dive for a 180° twist.
-- Don't shoot the peak from a high long-lens view: the ducks are only 1/15 of the frame. Put the headlights on the car's top front edge so they read from above, and hold the hero car until the rising camera lifts clear of it.
-- Clouds can wash out the ending and streetlight pools can read as bubbles; keep street furniture out of the close-up area.
-- One fixed sun leaves half the film backlit and grey. Dawn needs the pink east fill and few lit windows (~9 %); about three times as many reads as midnight.
+- Declarative pure-Python script: `styles/tilt-shift/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/tilt-shift/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview tilt-shift --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/tilt-shift/demo/film.py --hd --out out/tilt-shift.mp4`

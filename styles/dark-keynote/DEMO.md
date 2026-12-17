@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *Room to Think* (42 s) · `dark-keynote.mp4` · source in [`demo/`](demo/) · a launch film for **Tidy**, a fictional app that sorts your desktop, photos and inbox in one press.
 
-
 ## Story & structure
 
 The demo's brief: a 30–45 second launch film for a software product (topic → story, shots, sound, music, captions → finished film).
@@ -63,26 +62,26 @@ Every shot change is a UI expand / collapse; no fades, no blank frames.
 
 ## Palette & props
 
-**Stage**: base `#0A0B0F`, radial lift to `#151822` at the upper centre, one large cool glow `#3B4CCA` at 8 % in the upper right, vignette 50–55 % at the corners. Hairline grid `rgba(255,255,255,.032)` every 48 px with every 4th line at `.06`. Grain: none (`opus.film mux` grain 0).
+**Stage**: base `#0A0B0F`, radial lift to `#151822` at the upper centre, one large cool glow `#3B4CCA` at 8 % in the upper right, vignette 50–55 % at the corners. Hairline grid `rgba(255,255,255.032)` every 48 px with every 4th line at `.06`. Grain: none (`movipy.film` grain 0).
 
 | Role | Value |
 |---|---|
 | Window surface / raised / raised-2 | `#12151C` / `#1A1E28` / `#222734` |
-| Border / inner top highlight | `rgba(255,255,255,.08)` / `rgba(255,255,255,.07)` (1 px) |
+| Border / inner top highlight | `rgba(255,255,255.08)` / `rgba(255,255,255.07)` (1 px) |
 | Text / secondary / label | `#E8EAF0` / `#8A90A0` / `#5C6272` |
-| **Brand accent (the one colour)** | lime `#B7F34A`, glow `rgba(183,243,74,.35)` — the cursor, the "Tidy up" pill, the checkmarks, "0.8" |
+| **Brand accent (the one colour)** | lime `#B7F34A`, glow `rgba(183,243,74.35)` — the cursor, the "Tidy up" pill, the checkmarks, "0.8" |
 | Noise red (problem section only) | `#FF5A5F` badges. After the press, no red ever appears again |
 | Three flow colours (collapse trails) | files `#C9D3E6`, photos `#F2A65A`, notifications `#7E95FF` |
 
 **Props**: the Tidy brand mark (squircle + cursor) and wordmark; windows (radius 14, 40 px title bar); notification cards with "now"; folded-corner file icons with mono filenames (`final_FINAL_2.pdf`, `Untitled 38.txt`); procedural landscape photo thumbnails; inbox rows with unread dots; a tab strip that keeps splitting (148 tabs); a 999+ badge; a red storage bar; uniform snap tiles (60–64 px, radius 20 %). Product shots rotate up to 24°.
 
-**Captions as used**: toast `rgba(12,14,19,.72)` pill (`.88` during the mess), 1 px `rgba(255,255,255,.09)` border, Inter 500 40 px `#E8EAF0`, 8 px accent dot, 12 px rise + fade in 0.16 s. The title and final line are typed by the cursor in frame (only in the .srt). The product window is lifted 25 px while captions are up.
+**Captions as used**: toast `rgba(12,14,19.72)` pill (`.88` during the mess), 1 px `rgba(255,255,255.09)` border, Inter 500 40 px `#E8EAF0`, 8 px accent dot, 12 px rise + fade in 0.16 s. The title and final line are typed by the cursor in frame (only in the .srt). The product window is lifted 25 px while captions are up.
 
 ## End card
 
-**Title card** = the cursor typing the film title in the close-up, with a small mono overline `TIDY · A LAUNCH FILM`. **End card** = the typed tagline plus, left-aligned beneath it: film title, "a launch film for Tidy, a fictional app", style name, `Lemo-Opuscar`, `LemoLab × Claude Opus 5.5`, credits. Then everything fades except the cursor, which blinks twice and goes out.
+**Title card** = the cursor typing the film title in the close-up, with a small mono overline `TIDY · A LAUNCH FILM`. **End card** = the typed tagline plus, left-aligned beneath it: film title, "a launch film for Tidy, a fictional app", style name, `Movipy`, ``, credits. Then everything fades except the cursor, which blinks twice and goes out.
 
-The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Rights
 
@@ -90,64 +89,7 @@ Tidy is fictional. Every interface element is original and drawn in code; no rea
 
 ## Build notes
 
-```
-styles/dark-keynote/demo/
-  engine.js     the style engine (see Engine reference)   demo/film.py  tempo grid + pattern + phasing note tables + key times
-  world.js      the mess: 264 elements generated from the note tables, spawn poses, freeze, type-row snap targets
-  film.js       scenes: mess / inserts / collapse / product reveal / number / breath / echo, captions, event list
-  demo/film.py --still     engine demo scene          main.js / demo/film.py   page (Film.render_frame / Film.cue(t), Film.render_frame / Film.cue)
-  music/score.py   original score (sub-agent), stems, score.json      demo/film.py   foley + voices + ducking + silences
-  tools/        dump_timeline.mjs export.mjs cuecheck.py
-```
-1. Write `demo/film.py` (grid, pattern, voices, key times) → `python demo/film.py` → hand `demo/film.pyon` + the cue map to a music sub-agent. Draw in parallel.
-2. Build the engine and the product window first (they are the style frames), then the mess generator from the note tables, then the collapse.
-3. `sh demo/demo/film.py` rebuilds everything: TTS → whisper → score → events → cue check → mix → srt → render → mux (−14 LUFS, grain 0).
-4. Review with `python demo/film.py demo/film.py --draft|--hd|--still demo --range 0.5:42:1` + `sheet.py` at least twice, plus frame strips of the collapse and the press.
-
-Pitfalls tied to this demo's props:
-- Send each type to its own rows (Desktop / Photos / Inbox) along curved paths with trails: nearest-slot snapping of the 264 elements looks like a flicker.
-- Trim or pad each group to exactly its slot count, or the grid has holes.
-- For the "window closes", squash and tint the real window, only in the last 45 %: a flat tinted rectangle doesn't read as the window.
-- Hold the fan and coil whine (300 Hz–7 kHz) down until the last line of the section ends: it masks the voice.
-- Lift the product window 25 px while captions are up, or the caption toasts clip its bottom.
-
-## Engine reference
-
-`demo/engine.js` is a plain ES module (opus.Canvas, no dependencies besides `opus.math`). All drawing functions take the context first. Coordinates are in pixels of whatever transform is active.
-
-| Function | What it does |
-|---|---|
-| `setAccent(hex)` | Set the one brand colour (default `#B7F34A`). Everything accent-driven follows: cursor, toast dot, `litShape({accent:true})`, `trail`. |
-| `bg(g, {lift, cool, dark})` | Near-black stage with radial lift and cool glow. |
-| `grid(g, {ox, oy, scale, module, alpha, rect})` | Hairline grid that can follow a camera. |
-| `glow(g, x, y, r, color, a)` · `vignette(g, a)` | Soft light pools, corner falloff. |
-| `panel(g, x, y, w, h, {r, fill, shadow, cheap})` | Rounded UI surface: soft shadow, top-lit fill, 1 px border, inner highlight. `cheap` = offset shadow for hundreds of items. |
-| `litShape(g, path2d, {accent, color, glowR, sweep, bbox})` | **Draw any shape in this style**: dark lit surface with rim light, or (with `accent`) a glowing accent fill; `sweep` 0..1 adds a moving light band. |
-| `sparklePath(cx, cy, r, k, rot)` | A four-point star path (for sparkles, "new" marks). |
-| `trail(g, pts, {color, width, caretH})` | A fading light trail along points, optionally ending in a cursor. |
-| `caret(g, x, y, h, {sx, sy, on, glow, color})` | The cursor with squash/stretch and blink. |
-| `tidyMark(g, x, y, s)` · `wordmark(g, x, y, px)` | Brand mark (squircle + cursor) and word + cursor. Rename for your product. |
-| `windowBox` / `windowContent(kind)` / `notif` / `fileIcon` / `photo` / `badge` / `appIcon` / `storageBar` | The UI kit. `windowContent` kinds: note, inbox, browser, sheet, chat, viewer, code. |
-| `flyPose(from, to, p)` · `motionBlur(p, span, n, draw)` | Snap flight with overshoot, spring rotation and morph; multi-sample motion blur. |
-| `lightReveal(g, src, x, y, w, h, p, {base, soft, band, glint, angle})` | Light-sweep reveal of any canvas. |
-| `perspective(g, src, cx, cy, w, h, rotY, {slices})` | Strip-rendered Y-rotation of a flat canvas; returns `map(u,v)` to screen. |
-| `scramble(g, text, x, y, t, locks, {px, fam, color, tracking})` | Glyph-noise-to-number roll with per-character lock times. |
-| `toast(g, text, a, {dense})` | The caption component. |
-| `camera({x, y, zoom, rot, sx, sy})` | 2.5D camera: `.apply(g, z)` transforms to depth z; `.proj(x, y, z)` returns screen position and scale. |
-| `buf(name, w, h)` · `rr(g, …)` · `font(px, wt, fam)` · `rgba` · `mix` | Helpers. |
-
-**Minimal example: a warm orange four-point spark with a cursor tail, in this style.**
-```js
-import * as E from './engine.js';
-const g = document.querySelector('canvas').getContext('2d');
-E.setAccent('#D97757');                       // the one colour
-E.bg(g); E.grid(g, { ox: 960, oy: 540 });
-const pts = []; for (let i = 0; i <= 40; i++) { const u = i / 40; pts.push([360 + u * 1100, 640 - Math.sin(u * Math.PI) * 260]); }
-E.trail(g, pts, { width: 8 });                // the cursor's path as a fading light trail
-E.litShape(g, E.sparklePath(1480, 380, 90, 0.2), { accent: true, glowR: 40, bbox: [1390, 290, 180, 180] });
-E.caret(g, 1560, 380, 120);                   // a cursor riding the spark
-const card = new Path2D(); card.roundRect(300, 200, 420, 160, 28);
-E.litShape(g, card, { sweep: 0.5, bbox: [300, 200, 420, 160] });   // any shape as a lit dark UI surface
-E.vignette(g);
-```
-Render it with `?scene=engineDemo` (see `demo/film.py --still`). To keep a single element in colour in an otherwise neutral frame, draw everything with default `litShape` and only that element with `{accent: true}`.
+- Declarative pure-Python script: `styles/dark-keynote/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/dark-keynote/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview dark-keynote --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/dark-keynote/demo/film.py --hd --out out/dark-keynote.mp4`

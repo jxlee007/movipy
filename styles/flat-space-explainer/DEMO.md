@@ -86,29 +86,11 @@ Mix (in `demo/film.py`): voice compressed, music ducked ~10 dB under the voice a
 
 ## End card
 
-From 49.1 s, bottom right of the final ribbon shot, wiped in line by line and held to the end (2.5 s fully written): `THE LONG WAY DOWN · उदाहरण`, `Scale Zoom Explainer · उदाहरण`, `LemoLab × Claude Opus 5.5` in sun yellow. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+From 49.1 s, bottom right of the final ribbon shot, wiped in line by line and held to the end (2.5 s fully written): `THE LONG WAY DOWN · उदाहरण`, `Scale Zoom Explainer · उदाहरण`, `` in sun yellow. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py       one command: fonts (if missing) → voice (if missing) + asr_check → events → video → mix → master → .srt → readcheck → poster
-  demo/film.py     the page; ?f=1|2|3|options draws the three style frames and the character sheet, no ?f draws the film
-  flat.js        palette and flat-drawing helpers
-  orbi.js        Orbi with continuous pose parameters (the film)
-  heroes.js      the guide, Orbi, as drawn in the style frames and the character sheet
-  sheet.js       the guide's character sheet (?f=options)
-  film.js        0–10 s: camera and parallax, Orbi's first performance, title, first sight line, next-stop ring
-  scenes.js      10–52 s: every later level and transition, scale ribbon, subtitles, end card, sound events
-  demo/film.py         narration placement, score, foley, mix → out/mix.wav and out/cues.json
-  shoot.mjs      the style frames as PNGs
-  vo/            lines.json (voice text, speeds, asr fields), dur.json; the clips are local
-  tools/fonts.py fetch Jost and the Noto Sans Devanagari subset
-  FACTS.md, CREDITS, stills/styleframe.jpg
-```
-
-- `sh demo/demo/film.py` takes about 4 minutes on Apple silicon with 2 render workers (1,248 frames in under a minute; the rest is the mix). In a fresh clone first run `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice`, `sh tools/fetch.sh voice` and `sh tools/fetch.sh instruments vcsl`, `… vsco2ce`, `… freepats`; or set `LIB` to a library folder that already has `.venv` and `opus.audio.instruments`.
-- Fonts are not in git: `tools/fonts.py` downloads Jost from github.com/google/fonts and the Noto Sans Devanagari Bold subset from the Google Fonts CSS2 API. Delete `fonts/NotoSansSC-Bold-sub.woff2` and rerun after adding Hindi text.
-- `?from=a&to=b` renders a slice of the film; `Film.render_frame / Film.cue` reports every label for `python demo/film.py --check` (subtitles and the two counters are left out).
-- `python demo/film.py --check` (written to `demo/out/readcheck.txt`) passes 48 labels and flags 7 as shorter than its rule: the next-stop labels "You" (0.8 s), "Into your blood" (0.2 s) and "A virus, 0.1 µm" (1.3 s), which the camera dives through; "on a basketball Earth: < 1 cm" (2.7 s of 3.0 s); and the three end-card lines (2.7–2.9 s against 2.9–4.1 s, because the film stops at 52 s). The build reports them and carries on.
-- Demo-specific pitfalls: the inner world of a ring or lens needs its own background disc, or its rectangle shows inside the circle; the cloud cut happens when the covering bank is culled, so that bank must cover the whole frame at that moment.
+- Declarative pure-Python script: `styles/flat-space-explainer/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/flat-space-explainer/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview flat-space-explainer --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/flat-space-explainer/demo/film.py --hd --out out/flat-space-explainer.mp4`

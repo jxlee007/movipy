@@ -34,7 +34,7 @@ The comic page has six panels: 1871 (wide), Alsace (narrow), 1918 (wide), 1940 (
 
 ## Score structure
 
-120 bpm (a bar is 2 s), B-flat major, about 25½ bars; every cue is written in film seconds in `demo/demo/film.py`.
+120 bpm (a bar is 2 s), B-flat major, about 25½ bars; every cue is written in film seconds in `demo/film.py`.
 
 | Time | Section | Instruments |
 |---|---|---|
@@ -47,7 +47,7 @@ The comic page has six panels: 1871 (wide), Alsace (narrow), 1918 (wide), 1940 (
 
 Foley is all synthesised in `demo/film.py`: paper slaps, scissors, rubbing paper flat, tearing, the slide whistle of a flying hat, pin clicks, tape, paper clouds.
 
-Mix: the voice is compressed and set by RMS about 10 dB over the music; while it speaks the music and foley dip 3 dB and the music's 300 Hz–4 kHz band another 7 dB. `opus.film mux` masters to −14 LUFS (−13.9 LUFS, true peak −1.2 dB measured) with grain level 1.
+Mix: the voice is compressed and set by RMS about 10 dB over the music; while it speaks the music and foley dip 3 dB and the music's 300 Hz–4 kHz band another 7 dB. `movipy.film` masters to −14 LUFS (−13.9 LUFS, true peak −1.2 dB measured) with grain level 1.
 
 ## Palette & props
 
@@ -58,30 +58,11 @@ Mix: the voice is compressed and set by RMS about 10 dB over the music; while it
 
 ## End card
 
-The title card slaps into the last (narrow) panel at 47.0 s: *ONE PIECE OF PAPER* · उदाहरण · *Alsace-Lorraine 1871–1945*; under a thin printed rule, the style name *Comic History Cartoon* / उदाहरण and `LemoLab × Claude Opus 5.5` (IM FELL English, about 29 px on screen). Held to 51.0 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+The title card slaps into the last (narrow) panel at 47.0 s: *ONE PIECE OF PAPER* · उदाहरण · *Alsace-Lorraine 1871–1945*; under a thin printed rule, the style name *Comic History Cartoon* / उदाहरण and `` (IM FELL English, about 29 px on screen). Held to 51.0 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py         one command: fonts (if missing) → parts (if missing) → voice (if missing) + speech check → events → picture → mix → master → subtitles → readcheck → poster, styleframe
-  demo/film.py       render(t): the page camera PCAM, six panels drawn into their own canvases, the printed map, puppet rigs RIG (FK + two-bone IK),
-                   patches (cut, tear, fold, stack), bubbles, year tags, caption boxes from SUBS, fillMixed()/numFont() for numbers, EV, TEXTS
-  demo/film.py           narration + foley + score from out/events.json → out/mix.wav (film seconds; --from/--to render a span)
-  europe.json      the printed map's data (Natural Earth 1:50m, Europe only; from tools/europe_map.py)
-  tools/europe_map.py  builds europe.json from world-atlas 2.0.2 (Natural Earth 1:50m countries)
-  tools/extract.py keys and cuts src/sheet-*.png into parts/*.png, parts/index.json and parts/*_debug.jpg (numbered parts, for reading pivots)
-  tools/srt.mjs    the .srt from the page's SUBS table
-  tools/sheets.json  the prompts the three part sheets were generated from
-  vo/lines.json    the voice script (numbers spelled out for the voice, digits in the subtitles)
-  FACTS.md         every fact in the film with its source
-  CREDITS
-```
-
-- `sh styles/comic-history/demo/demo/film.py` from anywhere (renders 1,224 frames at 24 fps with `--workers 2`, about 30 s; the whole build takes about two minutes). On a fresh clone first run `sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments vsco2ce`, `sh tools/fetch.sh instruments vcsl` and `sh tools/fetch.sh instruments freepats` (the accordion). The first run also needs the network for the fonts. `VOICE=1` regenerates the narration, `PARTS=1` re-keys the part sheets, `FRAME=<s>` picks another poster time.
-- **The part sheets are Codex image generations and are not in git** (`demo/src/*.png`, `demo/parts/*.png`, gitignored). A clone cannot rebuild this film as it is (`demo/film.py` stops and says so): a fresh generation from `tools/sheets.json` will not match these sheets, and the pivots and part numbers in `demo/film.py` (`RIG`) are read off them. To build a working copy, generate new sheets with `core/image/gen_image.py` (it needs the Codex CLI): each prompt in `tools/sheets.json` with `--aspect 16:9 --out demo/src --name sheet-fr` (`sheet-pr`, then `sheet-al` with `--ref demo/src/sheet-fr_*.png` as the style reference), rename the results to `src/sheet-fr.png`, `sheet-pr.png`, `sheet-al.png`, run `PARTS=1`, and re-read the pivots in `RIG` from `parts/*_debug.jpg`. The film will then look different from `comic-history.mp4`.
-- The map is `demo/europe.json` (committed, 95 KB): the countries in `GROUPS`, clipped to a box well outside every baked view. `python3 tools/europe_map.py` rebuilds it from world-atlas on the npm CDN (needs the network); points inside the box keep the source's exact values, so the picture doesn't change. A new map region needs a new box and country list, and DIRECTOR.md §13 for any border data.
-- `?from=A&to=B` renders a span of the one timeline (`Film.render_frame / Film.cue = B − A`); the picture is never re-made for a cut. One frame: `python demo/film.py demo/film.py --draft|--hd|--still styles/comic-history/demo 42`.
-- Readcheck: all 24 pieces of on-screen text pass (the tightest is HEY!, 1.92 s against 1.77 s). Subtitles are checked against the `.srt`: every cue holds at least max(1.8 s, speech + 0.6 s); the tightest is cue 7 (*Four layers. One lifetime.*), 2.98 s against 2.97 s.
-- Known limits: in the 1940 panel the grey patch is low in contrast against the printed German grey (the panel is dark on purpose); the side of the final stack is built layer by layer in 2.5D, not true 3D, and its four colours read dark from the side.
-- Demo-specific pitfalls: IM FELL has only old-style figures (1871 reads "I87I"), so every number is set in Old Standard TT's lining figures; a narrow panel centred on screen leaves a third of the frame as bare table, so it parks at one side; a patch in its owner's exact printed colour disappears once it moves.
+- Declarative pure-Python script: `styles/comic-history/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/comic-history/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview comic-history --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/comic-history/demo/film.py --hd --out out/comic-history.mp4`

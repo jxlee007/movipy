@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *Five Rules for a Poster* (44 s) · `swiss-motion.mp4` · source in [`demo/`](demo/)
 
-
 A 30–60 second film: five rules build one concert poster on a grid; a red circle breaks the grid, and the poster turns out to be the score of the music. The demo sets Archivo as its one family.
 
 ## Story & structure
@@ -42,7 +41,7 @@ The "camera" is a 2D matrix (centre, scale, rotation). It moves only with the pr
 | Scale reveal | Rotate back while pulling out to a wall of artifacts from the same system |
 | Ending | The red line strikes again and cuts the other artifacts away. Push back to the opening spread, end card on the left page, hero artifact on the right |
 
-- **Two curves only.** Precise ease `cubic-bezier(.7,0,.2,1)` for snaps, linear for lines being drawn, the playhead and the rule-breaker. No overshoot, no spring, no bounce.
+- **Two curves only.** Precise ease `cubic-bezier(.7,0.2,1)` for snaps, linear for lines being drawn, the playhead and the rule-breaker. No overshoot, no spring, no bounce.
 - **Durations are note values** at the film's BPM (120: 1/8 = 0.25 s, 1/16 = 0.125 s). A snap starts one note value early and **lands on the beat**.
 - **Entrances are wipes or clip-reveals, never fades.** Words rise out of a clip rect from below the baseline (1/16 note) and leave upward (1/8 note). Lines grow along their length. Paper appears by a vertical wipe. Big numerals climb in **4 eased steps** ("one module at a time").
 - **Deletions are knife cuts.** A 2 px line crosses the element in 1/16, then the element collapses vertically to its midline in 1/8.
@@ -53,24 +52,24 @@ The "camera" is a 2D matrix (centre, scale, rotation). It moves only with the pr
 ## Score structure
 
 - **Music**: Motorik / krautrock, 120 BPM, A dorian (not a generic piano-and-strings bed). Layer one instrument per rule:
-  1. hats only;
-  2. + full motorik kit (`drum_kit`: kick 1, 3, 3&; snare 2, 4; closed hat eighths);
-  3. + `electric_bass` eighth-note root pulse;
-  4. + numpy saw arpeggio sixteenths with an opening filter;
-  5. + `glockenspiel` doubled by a soft numpy square lead.
+ 1. hats only;
+ 2. + full motorik kit (`drum_kit`: kick 1, 3, 3&; snare 2, 4; closed hat eighths);
+ 3. + `electric_bass` eighth-note root pulse;
+ 4. + numpy saw arpeggio sixteenths with an opening filter;
+ 5. + `glockenspiel` doubled by a soft numpy square lead.
 
-  **Drop the drums for the one bar of the break**, return on the landing. Before the reveal add one bar of near-silence (bass pedal + quarter-note tick). During the reveal keep only kick + bass + melody so every note is audible.
+ **Drop the drums for the one bar of the break**, return on the landing. Before the reveal add one bar of near-silence (bass pedal + quarter-note tick). During the reveal keep only kick + bass + melody so every note is audible.
 - **The melody comes from the same JSON as the picture** (`score.json`: column → pitch, row → onset, length → duration). "The poster is the score" is true in code, not faked.
 - **Foley follows materials**, dry and close, no reverb:
-  - letterpress clack (metal transient + 3.3 / 5.1 kHz resonances + wooden tray);
-  - ruling pen "tss";
-  - guillotine (band-pass sweep + metal snick);
-  - paper slap / slide;
-  - numeral "thunk" per step;
-  - block snap;
-  - circle landing (58 Hz felt thump).
+ - letterpress clack (metal transient + 3.3 / 5.1 kHz resonances + wooden tray);
+ - ruling pen "tss";
+ - guillotine (band-pass sweep + metal snick);
+ - paper slap / slide;
+ - numeral "thunk" per step;
+ - block snap;
+ - circle landing (58 Hz felt thump).
 
-  The rule-breaker is the only element that *sings*: a sine glide that follows its position.
+ The rule-breaker is the only element that *sings*: a sine glide that follows its position.
 - **Voice**: cool, crisp female narrator, Kokoro `af_sarah` at speed 1.0. It has ~7× the 3–8 kHz consonant energy of `af_kore`. Keep lines rule-like: "Rule one. Build a grid." Check every line with whisper (write numbers as `"asr": "Rule 1, …"`).
 - **Mix**: voice compressed, music ducked ~−10 dB under voice (voice ≥ 6 dB above music), −14 LUFS.
 
@@ -79,13 +78,13 @@ The "camera" is a 2D matrix (centre, scale, rotation). It moves only with the pr
 - **Frame grid**: 1920×1080, 12 columns, 96 px side margins, 24 px gutters (122 px columns), 24 px baseline. Treat the frame as a **spread**: left page (cols 1–6) = the "programme" (numeral, rule text, notes); right page (cols 8–12) = the artifact (poster 706×1008, ratio 0.70 ≈ Swiss world format).
 - **Artifact grid**: derive it from the content (Gerstner). In the demo the poster has 7 columns × 91 px and 16 rows × 40 px, with a 26 px baseline grid in the text zone. Not 12 semitone columns: bars would be only 43 px wide and the poster looks like a data chart. **Choose module sizes that give the bars mass.**
 - **Palette**: page `#EAE9E5`, paper `#FFFFFF`, ink `#111111`, signal red `#E30613`, grid lines `#CFCEC9` on the page / `#C9C8C2` while building / `#E2E1DC` on paper, secondary bars `#CFCEC9`. No gradients, no shadows, no particles, no grain (mux grain 0).
-- **Type**: one family for the whole film (demo: **Archivo** variable, weights 400–800). Letter-spacing −2.2% at ≥ 90 px. Lowercase headlines (`neue musik`). Rule numerals at ~980 px (700 px figure height), bottom-aligned with the poster's bottom edge, **optically** flush left (subtract the glyph's left bearing). Notes 19 px Medium. Always `document.fonts.load` every weight before drawing.
+- **Type**: one family for the whole film (demo: **Archivo** variable, weights 400–800). Letter-spacing −2.2% at ≥ 90 px. Lowercase headlines (`neue musik`). Rule numerals at ~980 px (700 px figure height), bottom-aligned with the poster's bottom edge, **optically** flush left (subtract the glyph's left bearing). Notes 19 px Medium. Always `movipy.fonts` every weight before drawing.
 - **Composition**: flush left, ragged right. Everything on a grid line. Big white spaces are part of the layout. The final composition must be **visibly bolder** than the "correct" one:
-  - one main diagonal with a strong long-short rhythm;
-  - the red element at ~2× scale;
-  - elements **bleeding** off the paper edge;
-  - type overprinting the red circle (black on red).
-  Merely tilting the correct layout is not enough.
+ - one main diagonal with a strong long-short rhythm;
+ - the red element at ~2× scale;
+ - elements **bleeding** off the paper edge;
+ - type overprinting the red circle (black on red).
+ Merely tilting the correct layout is not enough.
 - **Bars as notes**: bar width = column minus 8 px; consecutive cells of one note merge into one bar (overdraw 1 px at the seams or antialiasing shows hairlines, especially when rotated).
 - **The secondary voice** (bass) is light-grey bars under the black ones. They read as a shadow diagonal and give depth without a second colour.
 
@@ -94,7 +93,7 @@ The "camera" is a 2D matrix (centre, scale, rotation). It moves only with the pr
 - **Subtitles are part of the layout**, not a bar at the bottom. Each line sits at column 1 on the spread's left page: the first sentence as a 30 px Medium grey lead-in, the rest as a 76 px Bold statement. Each word clip-reveals on its whisper timestamp. Non-rule lines use Regular weight ("Perfect. And a little dull."). In other shots the line sits at column 1 of that shot, at the artifact's headline baseline or under the wall like a museum label.
 - **Title card**: `Five Rules / for a Poster`, 120 px Bold, two lines flush left, sitting on the opening red line. A 19 px caption row with a 1 px rule above it (`A programme in five steps · 1961 · ♩ = 120`).
 - **Caption row + notes**: top of the left page (title / `Rule 0n / 05` / keyword); bottom of column 5: 2–3 technical notes per rule (`Columns 7 · Rows 16 · Module 91 × 40`). Bottom of column 7: a bar counter `bar 04.3`.
-- **End card**: the opening spread again. `Swiss Motion / Graphics` 120 px, red line under it, `LemoLab × Claude Opus 5.5` 36 px, notes at the bottom (typeface, score, voice, and the licence credit for the MuldjordKit drums, CC BY 4.0, revealed early enough to hold 2.7 s), hero poster on the right. The LemoLab sign-off belongs to this library's demo only: a user's film carries no LemoLab credit and no copy of this card.
+- **End card**: the opening spread again. `Swiss Motion / Graphics` 120 px, red line under it, `` 36 px, notes at the bottom (typeface, score, voice, and the licence credit for the MuldjordKit drums, CC BY 4.0, revealed early enough to hold 2.7 s), hero poster on the right.
 
 ## Pitfalls
 
@@ -111,19 +110,7 @@ The "camera" is a 2D matrix (centre, scale, rotation). It moves only with the pr
 
 ## Build notes
 
-```
-styles/swiss-motion/demo/
-  score.json  grid = score: stiff / final melody, bass, circle, bleeds, timeline
-  ease.js     cubic-bezier(.7,0,.2,1), snap(t, t_arrive, dur), steps(), track()
-  film.js     layout system, rules, poster, circle, reveal, wall, end card, foley events
-  main.js     loads fonts, score, lines, whisper word times; ?nosub=1, ?poster=1
-  lines.json  voice script (af_sarah)          tools/words.py  word timings → subtitle reveal
-  music/score.py  motorik score from score.json   demo/film.py  foley + ducked voice + music
-  tools/subs.py   subtitle intervals (asserted) → srt     demo/film.py  one-shot rebuild
-```
-
-1. Design the layout system first: frame grid, artifact grid, what columns and rows *mean*. Write `score.json`.
-2. `python demo/film.py demo/film.py --draft|--hd|--still styles/swiss-motion/demo --range 0.5:43.5:1 --out …` then `sheet.py`. Review a 1 s overview plus dense 0.25 s strips around the break and each transition.
-3. `tts.py` → `asr_check.py` (0 mismatches) → `tools/words.py`.
-4. `music/score.py` (onsets from `score.json`; check sweep onsets ≤ 5 ms) → `events.mjs` → `demo/film.py` (prints voice/music/foley dB per line).
-5. `video.mjs --workers 3` (1056 frames in ~12 s) → `opus.film mux … 24 0`. Or simply `sh styles/swiss-motion/demo/demo/film.py` (~55 s from zero).
+- Declarative pure-Python script: `styles/swiss-motion/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/swiss-motion/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview swiss-motion --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/swiss-motion/demo/film.py --hd --out out/swiss-motion.mp4`

@@ -67,7 +67,7 @@ One palette per print, ≤ 6 inks plus a lit-face ink; paper `#F3EAD8`. The tick
 
 La Boca's split-fountain bead: `#D9483B #F2B63D #2F86B5 #4E9C5E #E07B4A #8E5BA6`.
 
-Landmarks are stylised silhouettes, built from paths in `engine/scenes.js`, not traced from photographs; no logos, no brands, no maps. Bare paper does the bright work: the marble terraces and the walkway in Beijing, the Obelisco, the stars.
+Landmarks are stylised silhouettes, built from paths in `demo/film.py`, not traced from photographs; no logos, no brands, no maps. Bare paper does the bright work: the marble terraces and the walkway in Beijing, the Obelisco, the stars.
 
 ## Titles & text
 
@@ -78,55 +78,11 @@ Landmarks are stylised silhouettes, built from paths in `engine/scenes.js`, not 
 
 ## End card
 
-At 46.2 s a wider ticket (560×600) is pulled over the right side of the night print, then its type: THE LONG WAY HOME / उदाहरण, SILKSCREEN TRAVEL POSTER / उदाहरण and `LemoLab × Claude Opus 5.5`. It holds to the end (3 s). The sign-off belongs to this library's demo only; a user's film carries no LemoLab credit.
+At 46.2 s a wider ticket (560×600) is pulled over the right side of the night print, then its type: THE LONG WAY HOME / उदाहरण, SILKSCREEN TRAVEL POSTER / उदाहरण and ``. It holds to the end (3 s). The sign-off belongs to this library's demo only; a user's film carries no Movipy credit.
 
-## Build
+## Build notes
 
-`sh styles/silkscreen-poster/demo/demo/film.py` (or `LIB=<library> sh demo/demo/film.py`) rebuilds everything: fonts (`tools/fetch_fonts.sh`), narration if missing (`opus.tts.engine (--tts kokoro)` → `demo/out/voice/`) and the speech-to-text check, subtitles (`tools/cues.py` → `voice/cues.json` and `../silkscreen-poster.srt`), events, score (`music/compose.py`), mix (`demo/film.py`), picture (`--workers 2`), master (−14 LUFS), readcheck, `poster.jpg` and `demo/stills/styleframe.jpg`. `sh demo/demo/film.py 28 36` renders a span. About one minute on Apple silicon.
-
-Facts on the stubs (distances by the haversine formula, landmark years) and their sources: [`demo/FACTS.md`](demo/FACTS.md). Third-party material: [`demo/CREDITS`](demo/CREDITS).
-
-Rules the build follows:
-- A knocked-out shape (`knock`) is filled even-odd together with its parent, so its sub-paths must not overlap; to cut one layer out of another use `cut`, which clips with the inverse.
-- Every ellipse added to a `Path2D` starts with its own `moveTo` and ends with `closePath`, or the arcs join into stray wedges.
-- Stub type, header type and end card type pick inks by contrast against `near` with a light fallback, so night palettes stay legible.
-- The ticket stub and the push into it live in screen space (`OZ`), so a crane or a truck over a tall or wide print doesn't move them.
-- Bars, beats and every hit come from one timeline in `film.js`; `events.json` drives the score and the foley.
-
-## Engine reference
-
-`engine/silk.js` prints **any shape** in this style: it only needs a `Path2D` in whatever units the current transform uses.
-
-| Function | What it does |
-|---|---|
-| `makeTextures(paperHex, seed)` | paper, mottle and pinhole tiles (once) |
-| `paperSheet(ctx, T, x, y, w, h)` | paper stock |
-| `ink(ctx, part, o)` | one ink layer. `part = { path, knock?, paint? }` (`knock` = knocked-out holes, `paint(ctx)` = custom fill such as text). `o = { color, reg:[dx,dy], clip, sheen, trap }` |
-| `wipeRegion(box, dir, p, seed)` / `wipeFront(...)` | the ragged squeegee front as a clip path, and where the blade is |
-| `squeegee(ctx, a, b, lead, o)` | blade from `a` to `b` moving along `lead`; `o.beads=[{t0,t1,color}]` (split fountain), `roll`, `handle` 0–1, `scale` |
-| `screenFrame(ctx, box, o)` | hinged screen with mesh, emulsion and tape; `lift` 0–1 |
-| `inkFinish(ctx, T, x, y, w, h)` | mottle and pinholes over the sheet |
-| `bandSteps(x, w, y0, y1, n)` | stepped colour bands (the gradient substitute) |
-| `ridgeLine`, `polyPath`, `circlePath`, `ringPath`, `rectPath`, `unionPath` | shape helpers |
-
-`engine/scenes.js`: `temple`, `istanbul`, `paris`, `boca`, `sea` return `{ w, h, header, depth, parts: [{ pull, ink, path, knock?, cut?, lit? }] }` (a print of any size; `pull` names the squeegee pass, `depth` drives parallax and paper gaps).
-`engine/poster.js`: `drawArt(ctx, scene, { pal, T, prog, off, sep, header })` prints a scene (partial pulls, loose layers, split fountain via `ink: 'fountain'`); `drawStub`, `drawEndCard`, `pickInk`; `drawPrint` is the opening's Beijing print with the stub in art units.
-`film.js`: the timeline, cameras (`camS` art camera inside a screen-space zoom `OZ`), `sweep()` (a diagonal pull that prints the next print behind the blade), `treeWipe()`, subtitles, `Film.render_frame / Film.cue`.
-
-Minimal example: a warm-orange `#D97757` four-point spark with a cursor tail, printed in two inks and knocked out of a sky, then pulled in by the squeegee:
-```js
-import { makeTextures, paperSheet, ink, wipeRegion, wipeFront, squeegee, inkFinish, polyPath, rectPath, circlePath } from './engine/silk.js';
-const T = makeTextures('#F2E8D2');
-paperSheet(ctx, T, 0, 0, 800, 600);
-const spark = polyPath([[400,180],[430,270],[520,300],[430,330],[400,420],[370,330],[280,300],[370,270]]);
-const tail = rectPath(540, 285, 160, 30);
-const p = 0.7;                                                    // 70 % of the pull done
-const clip = wipeRegion([0, 0, 800, 600], 'right', p, 3);
-ink(ctx, { path: rectPath(0, 0, 800, 600), knock: circlePath(400, 300, 150) }, { color: '#1C2A33', clip, sheen: 1 });   // sky with a knocked-out halo
-ink(ctx, { path: spark }, { color: '#D97757', reg: [2, -1], clip, sheen: 1, trap: 1 });
-ink(ctx, { path: tail }, { color: '#D97757', reg: [2, -1], clip, sheen: 1 });
-const x = wipeFront([0, 0, 800, 600], 'right', p);
-squeegee(ctx, [x + 10, -20], [x + 10, 620], [1, 0], { color: '#D97757', roll: x / 30 });
-inkFinish(ctx, T, 0, 0, 800, 600);
-```
-A new place is a new scene in `scenes.js` (its parts in print order, one palette in `film.js`); the story and timeline stay yours to write.
+- Declarative pure-Python script: `styles/silkscreen-poster/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/silkscreen-poster/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview silkscreen-poster --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/silkscreen-poster/demo/film.py --hd --out out/silkscreen-poster.mp4`

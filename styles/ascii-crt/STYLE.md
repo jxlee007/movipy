@@ -19,7 +19,7 @@ The mood is cold, patient and machine-calm: typed text, a blinking cursor as sus
 - **Picture pipeline**: paint grayscale into an offscreen "negative" aligned exactly to the grid (several samples per cell; channels for phosphor, second colour, a flag), average per cell, pick a glyph. Interiors get local contrast (`m + 0.9·(m − mean)`) to keep outlines.
 - **Recognisable subjects**: silhouettes, not noise (real coastline polygons, a face from a few planes); dark = sparse dim glyphs, bright = dense bold, shadow sides sparse `.` only; an angle with a clear silhouette.
 - **Depth on a grid**: far = darker and sparser, near = brighter and denser; a thin bright rim separates planes.
-- **CRT post** (Numba SIMD shaders / ModernGL, adapted from `core/post/crt.js`):
+- **CRT post** (Numba SIMD shaders / ModernGL via `movipy.fx.post_pass(..., mode="crt")`):
   - **Phosphor colour**: luminance maps along the phosphor's ramp (dim deep orange → amber → overexposed near-white for P3).
   - **Glow**: multi-level bloom plus a faint halo.
   - **Glass**: fine scanlines (narrower on bright areas), slight barrel curvature, rounded mask, warm near-black unlit glass, faint reflection, ~1 % flicker, fine noise. **No RGB grille: monochrome tubes have none.**

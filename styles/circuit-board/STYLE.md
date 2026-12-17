@@ -3,7 +3,7 @@
 > The subject is drawn as a printed circuit board seen from straight above: the world is copper under green solder mask, routes are traces, places are pads, words are white silkscreen, and what flows (power, water, signals, goods) is light running along the copper. The camera rides that light and jumps between the scale of a map and the scale of a single component.
 > References (grammar only): real PCB design files and assembly drawings (layers, clearances, designators, detail callouts); macro photography of boards (shallow depth of field, gold sheen, soft key light); schematic and single-line diagrams (one symbol stands for one function). Draw your own boards: never copy a real board layout, a logo or a part marking.
 >
-> **Frame rate: 30 fps.** Pass `--fps 30` to `video.mjs` and `30` to `movipy.film mux`; this overrides the 24 fps in the DIRECTOR.md and TECHNIQUE.md examples.
+> **Frame rate: 30 fps.** Set `fps=30` on `Film(..., fps=30)`; this overrides the 24 fps default in `DIRECTOR.md` and `TECHNIQUE.md`.
 
 ## 1. Essence, and what it is not
 
@@ -41,7 +41,7 @@ Example: laminate #05190F, pour #1C6A44, rim #4AA977, gold #D9B25B, silk #F2EEE1
 - Roles: labels (a Hindi line above a smaller English line, same stroke width), board-native text in one language (designators, voltages, timestamps, km, values), micro texture (pinyin tags, notes, REV/sheet lines) which may fade below reading size.
 - Reading: a label must be fully in frame and stay there for its reading time (≥ 1.5 s + characters at 4.5/s CJK, 15/s Latin). Never let text sit in the depth-of-field bands; never cut text at the frame edge in a held shot. Title caps ≥ 60 px at 1080p.
 - Moving camera: `python demo/film.py --check` starts a label's clock when it is first fully in frame and stops it the first time it leaves, so a label that slides out during a ride or whip fails even if it comes back. Before plotting a label, check where the camera path takes it for its whole reading time: place it where the path keeps it in frame, print it once the camera settles, or let it be micro texture (under ~9 px tall it is not reported).
-- Glyph coverage: the routed font draws only the characters it has. The demo's `hanzi.js` holds just the hanzi its film needed, and the Latin set is capitals, digits, common signs and a few lowercase letters (`a b d e k l m o p s u z`, enough for units like ms, km, kV). A missing character prints as `?` with no error. Check every label string against the font before building, write English labels in capitals (or add the lowercase you need), and route the hanzi you lack (§10, New hanzi).
+- Glyph coverage: routed/vector display lettering supports capitals, digits, common signs, and units (`ms`, `km`, `kV`), while Hindi and full labels render through `Canvas.text(...)` (`movipy.fonts` with HarfBuzz Devanagari shaping). Verify every label string via `python demo/film.py --check`.
 - With a voice, every line gets a subtitle in the bottom safe area: a dark translucent plate, Hindi over English (an open-licence sans, e.g. Noto Sans Devanagari, subset to the characters used; never a system font), 34 px / 24 px at 1080p. The board then prints only the voice's key words and numbers, never whole sentences. Keep picture text above the subtitle band.
 
 ## 5. Motion quality

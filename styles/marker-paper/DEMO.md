@@ -37,7 +37,7 @@ Native moves spent: the unknown in red (sheet ①), push through a shape (the ri
 
 ## Narration and subtitles
 
-English, Kokoro `bm_george` at speed 0.84 (≈ 2.5 words/s); numbers spelled out in the voice text ([`demo/vo/lines.json`](demo/vo/lines.json)), digits in the subtitles. Every line passes `opus.tts.asr_check`.
+English, Kokoro `bm_george` at speed 0.84 (≈ 2.5 words/s); numbers spelled out in the voice text ([`demo/vo/lines.json`](demo/vo/lines.json)), digits in the subtitles. Every line passes `movipy.tts.asr_check`.
 
 | Start (s) | English | उदाहरण |
 |---|---|---|
@@ -68,29 +68,11 @@ Paper `#FAF9F5`; black `#1B1C20`; red `#E23B2E`; blue `#2456D6`; peel back `#E2E
 
 ## End card
 
-Written in the empty bottom-right corner of sheet ③ with the black marker, 47.62–48.35 s, held to 52.0 s (3.65 s whole): a short rule, *How far can you see?*, उदाहरण？, *Marker on Paper उदाहरण*, and **LemoLab × Claude Opus 5.5** (Kalam Bold 34 px). The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Written in the empty bottom-right corner of sheet ③ with the black marker, 47.62–48.35 s, held to 52.0 s (3.65 s whole): a short rule, *How far can you see?*, उदाहरण？, *Marker on Paper उदाहरण*, and. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```sh
-sh styles/marker-paper/demo/demo/film.py              # the whole film → marker-paper.mp4, marker-paper.srt, poster.jpg, demo/stills/styleframe.jpg
-sh styles/marker-paper/demo/demo/film.py 0 12 out/cut.mp4   # any stretch of the timeline
-python demo/film.py demo/film.py --draft|--hd|--still styles/marker-paper/demo 27.5 --q nosubs=1   # one moment, without the subtitle slip
-```
-
-| File | What it is |
-|---|---|
-| `demo/demo/film.py` | the page; loads `film.js` |
-| `demo/film.js` | three sheets on one timeline: every pen action and its time, camera keys, the push-through match cut, the peel, the subtitle slip, `Film.render_frame / Film.cue` (pen-downs, peel, cues, voice) and `Film.render_frame / Film.cue` |
-| `demo/pen.js` | the marker brush, ink-density layers, glyph-skeleton handwriting, paper, compositor |
-| `demo/glyphs.json`, `demo/tools/skeleton.py`, `demo/tools/zh_chars.txt` | glyph centre lines for Kalam Bold / Regular and LXGW Marker Gothic, the script that makes them, and every Devanagari Hindi characters the film writes or subtitles |
-| `demo/tools/subset_film.py` | the LXGW Marker Gothic subset (`fonts/LXGWMarkerGothic-film.ttf`) |
-| `demo/vo/lines.json`, `demo/vo/dur.json`, `demo/vo/words.json` | the narration text (and the transcript each line must match), durations, word times |
-| `demo/demo/film.py` | voice, felt-marker foley from the pen-down events, peel and push sounds, the score; balance by RMS |
-| `demo/tools/srt.mjs` | subtitle cues from the page → `out/cues.json` → `opus.checks.srt` |
-| `demo/demo/film.py` | fonts (downloaded when missing), subset, skeletons, voice (when missing), events, picture, sound, master, subtitles, poster |
-| `demo/CREDITS`, `demo/FACTS.md` | fonts, voice, samples; every number with its source |
-
-On a fresh clone `demo/film.py` first fetches the voice model and the two sample packs the score uses (`sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments vsco2ce`, `sh tools/fetch.sh instruments vcsl`). Order: fonts → subset → skeletons → voice + speech check → `events.mjs` → `video.mjs` (2 workers ≈ 4 min) → `demo/film.py` → `opus.film mux` → subtitles → poster. The fonts, the voice WAVs and the renders stay local; `demo/film.py` makes them again. Review: a contact sheet every 1.5 s, a speech-to-text pass over the finished film against the subtitles, `ebur128`, `blackdetect`, `python demo/film.py --check`.
-
-Pitfalls tied to this demo: every lean-in starts only after the texts it pushes out have had their reading time (`python demo/film.py --check` measures a text until it leaves the frame); the push-through needs the sheet-② mark built in sheet ①'s turn (the geometry is rotated by the line-of-sight angle) and its size × zoom equal on both sides of the cut (28 px × 7 = 64 px × 3.06); the arc on sheet ② must stop short of the algebra column.
+- Declarative pure-Python script: `styles/marker-paper/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/marker-paper/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview marker-paper --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/marker-paper/demo/film.py --hd --out out/marker-paper.mp4`

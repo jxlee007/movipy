@@ -36,7 +36,7 @@ What our end card shows. A user's film carries no library sign-off and no copy o
 
 ## Build notes
 
-File map of `demo/`, build order, commands (`sh demo/demo/film.py`), review steps, render times, and pitfalls tied to this demo's props.
+File map of `demo/film.py`, build order, commands (`movipy preview <slug> --mode draft`, `python styles/<slug>/demo/film.py --check|--draft|--hd|--still <t>`), review steps, render times, and pitfalls tied to this demo's props.
 
 ## content.json fields (scene styles only)
 

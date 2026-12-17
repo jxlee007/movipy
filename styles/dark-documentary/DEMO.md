@@ -31,11 +31,11 @@ Native moves spent: the scan reveal and the sky behind the beam (opening), scan 
 
 ## Voice and subtitles
 
-Eight lines, Kokoro `bm_lewis` at speed 0.82 (about 2.6 words a second), each checked with `opus.tts.asr_check` (`asr` overrides in `demo/vo/lines.json` for "Parkes", heard as "parks", and for numbers written as digits). Numbers are spelled out in the voice text and written as digits in the subtitles. Each cue starts 0.15 s before its line and ends 0.45 s after it, one Hindi line over one English line, bottom left; `dark-documentary.srt` is generated from the same timing.
+Eight lines, Kokoro `bm_lewis` at speed 0.82 (about 2.6 words a second), each checked with `movipy.tts.asr_check` (`asr` overrides in `demo/vo/lines.json` for "Parkes", heard as "parks", and for numbers written as digits). Numbers are spelled out in the voice text and written as digits in the subtitles. Each cue starts 0.15 s before its line and ends 0.45 s after it, one Hindi line over one English line, bottom left; `dark-documentary.srt` is generated from the same timing.
 
 ## Score structure
 
-96 bpm, around D minor, one timeline (`demo/demo/film.py`):
+96 bpm, around D minor, one timeline (`demo/film.py`):
 
 - Night: contrabass D2 and A2 held, bowed vibraphone open fifth under the title, four glockenspiel notes as the stars appear; one sonar ping per scan surge.
 - Storm: cellos D3 → F3 → E♭3 tightening, high violin tremolo; a timpani stroke, a deep hit, a metal groan and gear chatter on each gust; the alarm bell; wind and rain loud.
@@ -50,29 +50,15 @@ Eight lines, Kokoro `bm_lewis` at speed 0.82 (about 2.6 words a second), each ch
 
 Echo blue-white `#B3DBFF`, scan white, text greys `#EEF2F6` / `#C4CED8` / `#96A2B0`, one warm accent `#F2C48D` for the Moon and the signal, warning red `#FF8C78` for the over-limit values; storm cloud base up to `#3B3F44`.
 
-Props, all built in code: the Parkes dish (lathe bowl, truss, feed tripod, focus cabin, tower, gear house, elevation gear sectors), terrain from noise, the lunar module, a wireframe Earth and Moon with coarse coastlines, the control room (desk, switches, meter, column, monitor, window), the TV picture (`demo/tvart.js`).
+Props, all built in code: the Parkes dish (lathe bowl, truss, feed tripod, focus cabin, tower, gear house, elevation gear sectors), terrain from noise, the lunar module, a wireframe Earth and Moon with coarse coastlines, the control room (desk, switches, meter, column, monitor, window), the TV picture (`demo/film.py`).
 
 ## End card
 
-48.0–52.0 s, bottom right of the last shot, written by the scan bar: `Catching the Moon` / `उदाहरण RADAR SWEEP DOCUMENTARY` / `LemoLab × Claude Opus 5.5` (28 px). It stays on the black after the picture sinks at 50.6 s.
+48.0–52.0 s, bottom right of the last shot, written by the scan bar: `Catching the Moon` / `उदाहरण RADAR SWEEP DOCUMENTARY` / `` (28 px). It stays on the black after the picture sinks at 50.6 s.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py        one command: fonts and voice (if missing) → speech check → readcheck → events → picture → mix → master → subtitles → poster, styleframe
-  demo/film.py      two Numba SIMD shaders / ModernGL canvases (the second only during scan wipes) and the 2D overlay; fonts
-  main.js         render(t): timeline, VO, the Parkes world (terrain, dish, sky, rain), scans, cameras per shot, overlays, TV, end card, EV, TEXTS
-  scenes2.js      the Moon (lander, Earth), the Earth–Moon globe, the control room; each with its own scan
-  tvart.js        the TV picture (moonwalker, lander leg, ladder, regolith), drawn once at 960×720
-  demo/film.py          wind, rain, foley, score and voice from events.json -> out/mix.wav
-  vo/             lines.json (Kokoro bm_lewis, asr overrides) and the rendered clips with their durations
-  tools/          fetch_fonts.sh (OFL fonts, Hindi subset from main.js), make_srt.py (subtitles from events.json)
-  FACTS.md        every fact, its source and the quoted wording
-```
-
-- `sh demo/demo/film.py` (24 fps, `--workers 2`; `WORKERS=3` for more). On a fresh clone first run `sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments vsco2ce` and `sh tools/fetch.sh instruments vcsl`; fonts are downloaded on the first run (the Hindi subset needs network access to the Google Fonts CSS API). After any change to Hindi text in `main.js`, delete `demo/fonts/NotoSansSC-Light-subset.woff2` so it is fetched again.
-- About 60–110 ms a frame at 1080p on Apple silicon (2× supersampling, bloom); scan-wipe frames render two views.
-- `render(t)` depends on `t` only: scans, gusts, the dish pose, the wind and rain offsets are closed-form.
-- `?t0=&t1=` renders a cut of the timeline; `&sign=1` adds the signature line over the last 2.5 s of a cut.
-- Demo-specific pitfalls: the star shot keeps the camera unrotated; the scan front is faded near the lens on the Moon; the lunar module casts its shadows by projecting each solid part onto the ground along the sun direction; the TV readout sits on a dark plate because the ladder in the picture crosses it.
+- Declarative pure-Python script: `styles/dark-documentary/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/dark-documentary/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview dark-documentary --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/dark-documentary/demo/film.py --hd --out out/dark-documentary.mp4`

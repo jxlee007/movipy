@@ -27,7 +27,7 @@ Why it fits: building-envelope inspection at night is the most common real job o
 
 ## Score structure
 
-D minor, 72 BPM where there is a pulse. 0–4.6 bowed vibraphone and glass harp swelling under the scan; 4.6–16.2 harp eighths over a cello pedal (Dm–B♭–Gm–A), violin tremolo from the isotherm alarm; 16.2–22.6 a contrabass pizzicato heartbeat (lub-dub once a second) with a slow cello line for the veins; 22.6–29.6 D major for the cat: glockenspiel and harp, sparse, ducked under the meow; 29.6–35.2 strings rise with the crane; 35.2–40.4 a held fifth while the report is read; 40.4 the verdict lands on D major (strings, horn, harp roll, vibraphone, soft gran cassa); 43.4–end the cat motif again and a last harp chord on the end card. Foley: wind (louder on the roof), camera fan, scan sweeps, lock beeps with tick rolls, isotherm two-tone alarm, span click, detector shutter clacks at 8.2, 20.6 and 33.9 s, water gurgling in the pipes, fur rustles and one recorded meow (CC0). Mix (`audio.py`): −16.1 LUFS integrated, −3.2 dBTP, music ducked 3–5 dB under readouts; `opus.film mux` masters the film to −14 LUFS with the true peak at or under −1 dBTP.
+D minor, 72 BPM where there is a pulse. 0–4.6 bowed vibraphone and glass harp swelling under the scan; 4.6–16.2 harp eighths over a cello pedal (Dm–B♭–Gm–A), violin tremolo from the isotherm alarm; 16.2–22.6 a contrabass pizzicato heartbeat (lub-dub once a second) with a slow cello line for the veins; 22.6–29.6 D major for the cat: glockenspiel and harp, sparse, ducked under the meow; 29.6–35.2 strings rise with the crane; 35.2–40.4 a held fifth while the report is read; 40.4 the verdict lands on D major (strings, horn, harp roll, vibraphone, soft gran cassa); 43.4–end the cat motif again and a last harp chord on the end card. Foley: wind (louder on the roof), camera fan, scan sweeps, lock beeps with tick rolls, isotherm two-tone alarm, span click, detector shutter clacks at 8.2, 20.6 and 33.9 s, water gurgling in the pipes, fur rustles and one recorded meow (CC0). Mix (`audio.py`): −16.1 LUFS integrated, −3.2 dBTP, music ducked 3–5 dB under readouts; `movipy.film` masters the film to −14 LUFS with the true peak at or under −1 dBTP.
 
 ## Palette & props
 
@@ -35,17 +35,11 @@ Iron palette as in STYLE.md; ranges −9…+7 °C (facade), −8…+2 °C (veins
 
 ## End card
 
-"उदाहरण，उदाहरण / A Building on a Winter Night / उदाहरण / Thermal Camera / LemoLab × Claude Opus 5.5", top left over the night sky of the final visible frame, 45.5–49.0 s (3.5 s: the title needs 3.34 s at the library's reading speed). The sign-off belongs to this library's demo only.
+"उदाहरण，उदाहरण / A Building on a Winter Night / उदाहरण / Thermal Camera /, top left over the night sky of the final visible frame, 45.5–49.0 s (3.5 s: the title needs 3.34 s at the library's reading speed). The sign-off belongs to this library's demo only.
 
 ## Build notes
 
-- `demo/film.py` → `src/film.js` (scene, timeline `T`, `shotCam(t)`, `splitAt(t)`, `rangeAt(t)`, sound events `Film.render_frame / Film.cue`, `Film.render_frame / Film.cue`, `Film.render_frame / Film.cue`).
-- `src/layout.js` facade layout, window list and the steady-state temperature constants (`PHYS`); `src/building.js` walls, glass with fake rooms, frames, balconies, entrances, fittings, roof, flue plumes; `src/street.js` ground, lamps, trees, lofted cars, blocks, sky, snowfall; `src/cat.js` SDF cat; `src/thermal.js`, `src/photo.js`, `src/glsl.js`, `src/post.js`, `src/hud.js` as in STYLE.md §10.
-- `tools/heatloss.py` the heat-loss estimate; `tools/measure.mjs` medians of the on-screen readings (copied into `STATE` in `hud.js`); `make_fonts.py` CJK subset; `audio.py` score and foley from `events.json`.
-- `tools/probe.mjs` prints the two tracked markers (the leak crosshair, the eye marker) frame by frame with their step and change of step, to check that they glide.
-- `sh demo/demo/film.py`: fonts and the meow recording (if missing) → `events.mjs` → `python demo/film.py --check` → `audio.py` (→ `demo/out/mix.wav`) → `video.mjs` at 30 fps with `--workers 2` (`WORKERS=3` for more) → `opus.film mux … 30 1` (grain 1, −14 LUFS) → poster and `demo/stills/styleframe.jpg` at 1.3 s. Needs the VSCO 2 CE, VCSL and FreePats sample libraries (`sh tools/fetch.sh instruments vsco2ce`, `… vcsl`, `… freepats`); no voice tier. Fonts are downloaded on the first run; delete `demo/fonts/NotoSansSC-*.ttf` (or run `make_fonts.py`) after any text change. opus.gl3d comes from the library's `node_modules`.
-- 1080p frames take 100–135 ms on an M-series Mac (the cat frames remesh about 280 k field samples each). `render(t)` depends on `t` only; frames rendered out of order differ from in-order frames only in a handful of pixels (GPU sampling), invisible.
-- Needs `EXT_color_buffer_float` (the float temperature buffer and its read-back).
-- Readings: every value on screen is the median measured from the temperature buffer over its hold (`tools/measure.mjs`, copied into `STATE` in `hud.js`), with a ±0.1 flicker at the meter's 6 Hz refresh; spot meters roll up from the ambient value to that median.
-- Every text the viewer has to read passes `python demo/film.py --check` (74 items; Hindi and English lines of a label counted together).
-- Demo-specific pitfalls: the two equally warm eyes made a per-frame max marker flip between them, so the eye marker is pinned to a fixed point on the left eye (`EYE_HOT` in `hud.js`, head coordinates) and the leak crosshair to a world point (`LEAK_HOT`), both found once from the buffer; the bonnet top is drawn by the loft's roof strip, so the warm-bonnet logic lives there; lerp the cat's head yaw through the shortest angle; keep the fur short on the face or it hides the eyes.
+- Declarative pure-Python script: `styles/thermal-camera/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/thermal-camera/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview thermal-camera --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/thermal-camera/demo/film.py --hd --out out/thermal-camera.mp4`

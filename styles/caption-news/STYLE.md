@@ -42,14 +42,14 @@ Vertical 9:16 is a different layout, not a crop: put the caption under a 1080×1
 - **Keyword**: `{…}` inside a chunk; a honey-yellow block `#FFC21A` wipes left → right in 0.12 s behind it, text turns ink `#0E0E0C`. One keyword per caption, at most.
 - **English line**: Inter Tight 500, 33 px, ivory, fades and rises 10 px in 0.18 s, 0.1 s after the first chunk. It is the spoken line (numbers as digits), not a translation of the Hindi.
 - **One line per language, always.** If either language would wrap, split the sentence into two captions. A caption is on screen ≥ 1.8 s and ideally ≥ the spoken line + 0.6 s; the Hindi is a paraphrase short enough to read in that time (≤ ~14 characters).
-- The `.srt` is generated from the same timeline (`demo/film.pyon` → `tools/cues.py` → `movipy.checks.srt`): one Hindi line, one English line per cue.
+- The `.srt` is generated automatically from `Film.cue(...)` (`movipy.checks.srt`): one Hindi line, one English line per cue.
 - A text-only beat (caption with no voice) is native to the style: use it for the breath after the turn.
 
 ## 5. Graphics
 
 - **Ledger card** (the data-card ground): `#151512` sheet, faint ruled lines every 54 px (4.5 % white), a thin red double margin at x 78/86 — the "account book" that ties every chart together. It slides in from the right over 0.18 s; inside, a slow push (×1.025–1.03 over the shot).
 - **Colour meaning**: honey `#FFC21A` = the point / gains / the highlight; red `#FF4A3D` = losses, the spike, the bad number; ivory = everything else; grey `#8D8B83` = labels and units; `#5E5C55` = the bars that don't matter.
-- **Numbers**: Inter Tight 800 with fixed-width digit cells (`num()` in `demo/main.js`), so a rolling counter never jitters. Counters roll with ease-out and turn their colour when they arrive. Units in Hindi (उदाहरण, उदाहरण) set smaller after the number.
+- **Numbers**: Inter Tight 800 / monospace with fixed-width digit formatting in `Canvas.text(..., role="mono")`, so a rolling counter never jitters. Counters roll with ease-out and turn their colour when they arrive. Units in Hindi (उदाहरण, उदाहरण) set smaller after the number.
 - **Charts**: titled top left in Hindi (Noto Sans Devanagari 900 64 px, ≤ 6 characters so it can be read in the shot) with one grey English line; lines draw segment by segment (eio); the key point gets a bigger dot, an expanding ring (0.7 s) and a block label; bars grow from the left one after another (first one slower and longer if it is the point).
 - **Map**: state shapes from Natural Earth (maps follow DIRECTOR.md §13), projected (Albers), sequential fill in five steps of one hue, states without data in dark grey with a "उदाहरण" legend swatch; the subject state outlined in yellow with a leader and a label; the map pushes in on it.
 - **Documents**: the PDF page rendered at 220 dpi as white paper on a dark desk (±1–2° tilt, soft shadow, vignette), pushed in slowly; highlighter rectangles placed from `pdftotext -bbox` coordinates (1 pt = 3.0556 px), `multiply` blend, swept left → right in 0.3–0.5 s; the number read from it is re-set as a big yellow block beside the page. The printed text is picture; what must be read is re-set in type.
@@ -60,7 +60,7 @@ Vertical 9:16 is a different layout, not a crop: put the caption under a 1080×1
 
 ## 6. Grade and image quality
 
-- One grade for every piece of footage: `contrast(1.07) saturate(0.92) brightness(0.98)` + a 6 % warm soft-light layer; documents 4 %. Light grain in the master (`movipy.film mux … 30 1`).
+- One grade for every piece of footage: `contrast(1.07) saturate(0.92) brightness(0.98)` + a 6 % warm soft-light layer; documents 4 %. Light grain in the master (`movipy.fx.post_pass`).
 - **Scale limits**: modern footage ≤ 1.5× (prepare frames at their final size with ffmpeg: crop, lanczos, `unsharp=5:5:0.45`); photos ≤ 1:1 of their source; archive material ≤ 2.5× after deblocking. Pushes stay inside those limits — a 720p source already at 1.5× gets no push.
 - Remove station logos by cropping (never cover them with a caption), blur legible private details (phone numbers, names on hives, number plates) with `delogo`, skip shots with burned-in text.
 - Captions, numbers and charts are always vector, never scaled footage.
@@ -75,7 +75,7 @@ Vertical 9:16 is a different layout, not a crop: put the caption under a 1080×1
 | Foley | every graphic action has a sound: chunk slam (click + thump), counter rattle (a tick every 45 ms), whoosh into each card, highlighter squeak, camera shutter on the freeze, stamp thump on a big number, pops for labels, ticks as map states fill, a riser into the map push | |
 | Natural sound | the subject's own location sound (here a swarm), J-cut 0.3 s before the freeze, bed under the ending | not ducked below audibility |
 
-Master −14 LUFS, true peak ≤ −1 dBTP (`movipy.film mux`).
+Master −14 LUFS, true peak ≤ −1 dBTP (`movipy.film` loudnorm mux).
 
 ## 8. Native moves
 

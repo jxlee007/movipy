@@ -101,6 +101,6 @@ Our demo opens on *the snowball* with the title built on the grid, turns on *the
 - Topics: mechanisms that reduce to geometry (levers, gears, pulleys, supply and demand, orbits), shares and growth, titles and chapter cards.
 - Palettes: any six-colour set that keeps the roles and a light ground.
 - Length: from a 10-second title to a 50-second explainer; a voice is optional, the shapes must read without it.
-- Still layouts work as well (title, mechanism, data): `demo/demo/film.py?frame=1|2|3`.
+- Still layouts work as well (title, mechanism, data): `python demo/film.py --still <t>`.
 
 Our demo, its story and build: [DEMO.md](DEMO.md)

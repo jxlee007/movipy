@@ -1,7 +1,7 @@
-"""Builds demo/europe.json, the only map data the page loads: python3 tools/europe_map.py (needs network).
+"""Builds demo/europe.json: python3 tools/europe_map.py (needs network).
 
-Reads world-atlas 2.0.2 countries-50m.json (Natural Earth 1:50m admin-0, public domain; ISC) from the npm CDN in
-memory, keeps the countries the page prints (GROUPS in index.html) and clips them to a box around the frame
+Reads world-atlas 2.0.2 countries-50m.json (Natural Earth 1:50m admin-0, public domain; ISC) in
+memory, keeps the target European countries (GROUPS), and clips them to a box around the frame
 (12°W–30°E, 36°N–71°N). The output is TopoJSON with the source's quantisation, one arc per ring, so every point
 inside the box decodes to exactly the value it had in the source. The box edges stay far outside every view the
 film bakes (the tallest is the crane shot's sheet, about 8°W–22°E, 43°N–66°N).

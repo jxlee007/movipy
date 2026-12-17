@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *The Runaway Loaf* (54.2 s) · `silent-film.mp4` · source in [`demo/`](demo/)
 
-
 A 40–60 second one-reel comedy: a baker's perfect round loaf escapes and ends up with a hungry girl. The references it leans on hardest: Keaton's locked-off chain gag and Lloyd's near-miss; the score follows a photoplay cue sheet (Maestoso / Andante / Hurry / Misterioso / Agitato / Tenderly).
 
 ## Story & structure
@@ -58,20 +57,20 @@ Adapting any topic: find the object that escapes, the person it should end up wi
 - **Print** (`FilmPost`): silver tone with 0.10–0.36 sepia, print black 0.055 / white 0.93, S-curve, halation on highlights, uneven density, flicker, gate weave with the occasional perforation jump, broken vertical scratches (white = scraped emulsion, dark = dirt on the negative), brown burn creeping from the edges, vignette, two-octave silver grain. Then `damage()` adds dust, a hair in the gate and the rare blotch.
 - **Frame**: 1440×1080 in the centre of 1920×1080, rounded 22 px aperture with a soft dark rim; the sides are the theatre — velvet drapes lit by the screen's spill and by footlights. The curtains part at the start and close at the end.
 - **Characters**: realistic 7.5-head adults and a 5-head child on a 2.5D rig (joints solved in 3D, projected with a yaw), silent-era make-up (pale skin, dark lids and lips). Silhouette marks of the demo hero: a pleated baker's cap, a dark waistcoat over a white shirt, a long white apron.
-  The hero's model sheet, with grey values as print densities, four expressions and key poses, is `?scene=frames.modelSheet`. A tender-scene style frame through the full pipeline (Redraw, sepia, iris, theatre): [`demo/stills/frame_tender.jpg`](demo/stills/frame_tender.jpg).
+ The hero's model sheet, with grey values as print densities, four expressions and key poses, is `?scene=frames.modelSheet`. A tender-scene style frame through the full pipeline (Redraw, sepia, iris, theatre): [`demo/stills/frame_tender.jpg`](demo/stills/frame_tender.jpg).
 - **Intertitles**: a black painted card with a deco border whose ornament follows the emotion — one heavy rule for a shout (text shakes), a double rule with stepped corners and fans for narration, vines and small flowers for tenderness. Playfair Display SC for titles and shouts, Old Standard TT Italic for narration and dialogue.
-  The four card types side by side: [`demo/stills/frame_cards.jpg`](demo/stills/frame_cards.jpg).
+ The four card types side by side: [`demo/stills/frame_cards.jpg`](demo/stills/frame_cards.jpg).
 
 ## Titles, intertitles & end card
 
 - The intertitles *are* the subtitles; the `.srt` lists their text. Each card holds 2.5–3.75 s.
 - Title: THE RUNAWAY LOAF / *a photoplay in one reel*.
-- End card (tender border): The End · title and style name · LEMO-OPUSCAR · LemoLab × Claude Opus 5.5 · asset credits; the curtains close over it. The LemoLab sign-off belongs to this library's demo only: a user's film carries no LemoLab credit and no copy of this card.
+- End card (tender border): The End · title and style name · Movipy · asset credits; the curtains close over it.
 
 ## Pitfalls
 
-- **Puppet arms**: an arm drawn as a separate tube with its full outline over the shirt, a shoulder pivot that never moves, and abduction applied after flexion make a "spread" overhead arm swing inward, so the lift becomes an X. `engine/figure.js` does it this way: abduction first, then flexion; the shoulder joint rises and swings forward as the arm goes up (clavicle); the torso's shoulder corner slims on the raised side; arms carry a deltoid and a biceps/forearm profile; the arm's contour is hidden where it lies over the torso near the shoulder.
-- **Pose pops**: switching poses in `if` branches makes figures jump. Every character is driven by keyframe lists (`poseAt`, `numAt` in `shots.js`) so poses, position and facing are always eased; only deliberate gags (the double take) snap.
+- **Puppet arms**: an arm drawn as a separate tube with its full outline over the shirt, a shoulder pivot that never moves, and abduction applied after flexion make a "spread" overhead arm swing inward, so the lift becomes an X. `demo/film.py` does it this way: abduction first, then flexion; the shoulder joint rises and swings forward as the arm goes up (clavicle); the torso's shoulder corner slims on the raised side; arms carry a deltoid and a biceps/forearm profile; the arm's contour is hidden where it lies over the torso near the shoulder.
+- **Pose pops**: switching poses in `if` branches makes figures jump. Every character is driven by keyframe lists (`poseAt`, `numAt` in `demo/film.py`) so poses, position and facing are always eased; only deliberate gags (the double take) snap.
 - **Floating props**: a prop "held" at the average of the hands drawn on top of everything floats. Hold it *between* the palms at the depth between the two arms (`props.between`), size it to the gap between the palms, and hand it over by interpolating between the giver's and the receiver's palm positions (`palmsAt`). A long loaf can't roll along its length — use a round one, and tie its rotation to distance (angle = distance / radius).
 
 - **Too much content kills a silent film.** An eight-step chain gag at 64 px per head is noise in a thumbnail. One chain, with a pause in the middle, reads.
@@ -85,54 +84,7 @@ Adapting any topic: find the object that escapes, the person it should end up wi
 
 ## Build notes
 
-```
-styles/silent-film/demo/
-  demo/film.py    cue-sheet sections (bpm, beats) + named hits — the single source of truth → tools/dump_timeline.mjs → demo/film.pyon
-  engine/        ink.js (tonal forms, ink line, wash, hatch, drawShape) · redraw.js (Redraw: frame → ink drawing, Numba SIMD shaders / ModernGL)
-                 film.js (FilmPost print + damage) · cards.js (intertitles, deco borders, iris, theatre) · figure.js + heads.js (2.5D rig)
-  chars.js poses.js sets.js   the cast, key poses, town set pieces
-  shots.js       one function per section: bakery · chase · market · roll · sil · tender · irisShot (tonal paintings)
-  film.js        assembly: shot → Redraw → iris → FilmPost → gate + curtains; per-section look (damage, sepia, sampling fps, crank)
-  cardspecs.js   the intertitles        demo/film.py --still   model sheet, card sheet, redraw sample, one-colour example
-  sheets.js      rig check scenes, not in the film: ?scene=sheets.test (turnaround + run pose) · heads · redrawFig · armTest · loafTest
-  stage.js       the small scene → FilmPost → gate helper that sheets.js draws through
-  music/score.py  photoplay score from demo/film.pyon      demo/film.py   score + projector
-  tools/         cuecheck.py · subs.py · dump_timeline.mjs
-```
-1. Write the cue sheet (`demo/film.py`) first: sections, tempi, and every gag beat as a named hit. The score is generated from the same file, so every hit lands (0 ms).
-2. Paint each shot in greys (`?scene=` stills for review), then look at it through the whole pipeline — the Redraw pass changes what reads.
-3. `sh demo/demo/film.py`: timeline → score → cue check → mix → srt → render (≈ 55 s with 2 workers for 1301 frames) → mux (−14 LUFS) → grain re-encode → stills. About 2.5 minutes.
-4. Review 1 frame per second, then frame strips for every gag at 0.1–0.2 s.
-
-## Engine reference
-
-Four modules, usable on their own:
-
-| Module | Main API |
-|---|---|
-| `engine/ink.js` (tonal drawing) | `setFrame(t, {boil})` · `form(g, pts, {v, line, grad, shade, cyl})` (a filled, shaded, outlined shape in grey value `v`) · `stroke(g, pts, w)` · `drawShape(g, shape, style)` (**any path in this style**; `style.color` draws it in a hue for the colour mask) · `sparkPts(cx, cy, r, tail)` · `catmull`, `ellipsePts`, `rectPts`, `mottle`, `shade`, `grey(v)` |
-| `engine/redraw.js` | `new Redraw(w, h).render(canvasOrImageOrVideo, {frame, lines, tone, hatch, levels, gap, sigma, p, eps, phi, bilateral, src})` → canvas. Turns the tonal painting *or a real video frame* into the ink drawing (redraw mode: `bilateral: 3, p: 34, eps: .24` for photos). |
-| `engine/film.js` | `new FilmPost(w, h).render(src, {frame, strength, sepia, crank, grain, flicker, weave, scratches, burn, vignette, halation, exposure, jump}, colorMask?)` → canvas · `damage(g, x, y, w, h, frame, strength)` (dust, hair, blotch). Stack it on **any** 2D canvas. |
-| `engine/cards.js` | `intertitle(g, W, H, {level, lines:[{text, font, size, italic, weight, spacing}], shake}, t)` · `decoBorder(g, x, y, w, h, level)` · `iris(g, W, H, cx, cy, r)` · `theatre(g, W, H, gate, spill, curtainOpen)` |
-| `engine/figure.js` + `heads.js` | `drawFigure(g, character, {x, ground, scale, yaw, pose, t, props})` · `P0()`, `mixPose`, `runPose(ph)`, `walkPose(ph)`, `runBob` · characters in `chars.js`, poses in `poses.js` |
-
-**The one colour.** The print is monochrome; to keep one element in its own hue, draw it into a separate mask canvas (colour + alpha) and pass that to `FilmPost.render`: it keeps the hue where the mask has alpha, but still gets the grain, flicker and vignette.
-
-```js
-import { drawShape, sparkPts, grey, setFrame } from './engine/ink.js';
-import { Redraw } from './engine/redraw.js';
-import { FilmPost, damage } from './engine/film.js';
-
-setFrame(t);
-const W = 1440, H = 1080, mk = () => Object.assign(document.createElement('canvas'), { width: W, height: H });
-const frame = mk(), f = frame.getContext('2d'), mask = mk(), m = mask.getContext('2d');
-f.fillStyle = grey(.9); f.fillRect(0, 0, W, H);
-const sp = sparkPts(720, 460, 220, 260);                 // a four-point light with a short tail
-drawShape(f, sp.star, { v: .6, shade: 12 });            // tonal version (gets inked + hatched)
-drawShape(f, { pts: sp.tail, closed: false }, { line: 10 });
-drawShape(m, sp.star, { color: '#D97757' });            // the one colour
-const inked = new Redraw(W, H).render(frame, { frame: Math.round(t * 24) });
-const print = new FilmPost(W, H).render(inked, { frame: Math.round(t * 24), strength: .6, sepia: .15 }, mask);
-g.drawImage(print, 240, 0); damage(g, 240, 0, W, H, Math.round(t * 24), .6);
-```
-(`?scene=frames.oneColour` renders this example.)
+- Declarative pure-Python script: `styles/silent-film/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/silent-film/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview silent-film --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/silent-film/demo/film.py --hd --out out/silent-film.mp4`

@@ -51,7 +51,7 @@ When the film tells a story with a narrator:
 
 ## 5. Motion quality
 
-- **Output 30 fps** (`--fps 30` for `video.mjs` and `movipy.film mux`). The camera and the world move on every output frame. Separately, the print pass steps its paper flicker and blotches at 12 Hz inside the shader (`floor(t*12)/12`), whatever the output rate, so the image breathes like a worn sheet.
+- **Output 30 fps** (`Film(..., fps=30)`). The camera and the world move on every output frame. Separately, the print pass steps its paper flicker and blotches at 12 Hz (`floor(t*12)/12`), whatever the output rate, so the image breathes like a worn sheet.
 - Easing: long monotone curves; the camera keeps momentum through key positions and decelerates into every hold. No bounce, no shake except one frame for an impact.
 - Animals are flat silhouettes with three or four poses per action (sleep, wake, call, peck, walk, run, three wing frames, land, leap, bow). Wings cycle on fixed frames; never morph between poses.
 - Steam, snow and splashes are paper marks: horizontal cut wisps, square stabs, short arcs.
@@ -99,7 +99,7 @@ Fitting the high wide to the terrain (options, not a recipe). The sky is in fram
 - **Sliding lines.** Any cut spaced in screen space swims as the camera moves; anchor cuts to world space (or direction space for the sky).
 - **The road look.** A dark river with a pale bank lip and regular dashes reads as asphalt. Break the rhythm of bank marks and keep the lip narrow.
 - **Small subjects vanish.** Real-scale animals disappear in a wide frame; draw distant ones up to 3× larger (a printmaker's scale), keep the red at its minimum size.
-- **Camera through solids.** Clear trees and posts from the camera path before placing scenery; check every low pass frame by frame. The same holds for every small scatter (reeds, stones, fence posts, grass): one within a metre or two of the lens fills the frame with ink. Sample the camera path and clear every instance inside a radius of it, give near sprites a dithered fade, then step stills through the low passes (`still.mjs --range a:b:0.1` and a contact sheet) and look for frames that are nearly all ink or all paper.
+- **Camera through solids.** Clear trees and posts from the camera path before placing scenery; check every low pass frame by frame. The same holds for every small scatter (reeds, stones, fence posts, grass): one within a metre or two of the lens fills the frame with ink. Sample the camera path and clear every instance inside a radius of it, give near sprites a dithered fade, then inspect stills through the low passes (`python demo/film.py --still <t>`) and look for frames that are nearly all ink or all paper.
 - **Empty paper close up.** A lit facet near the lens becomes a blank sheet. Make facets smaller near the camera path and give near lit faces their few ink cuts, grit or tufts.
 - **Words on a moving take.** `readcheck` counts only the first stretch in which a piece is fully in frame, and knows nothing of occlusion or size. Report each piece in `TEXTS(t)` only inside its planned hold, when it is in frame, unobstructed and large enough to read; ease the camera into a hold or slow the clock for it.
 - **Too many greys from post.** Vignette and blotches darken the paper and make the print look dirty; keep them light.

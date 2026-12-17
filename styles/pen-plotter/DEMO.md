@@ -16,7 +16,7 @@ Native moves spent: contours growing outward (shot 2), the sheet stands up (shot
 
 ## Shots
 
-30 fps, 120 BPM. Machine time follows real kinematics (90 mm/s drawing, 125 mm/s for the hero number, 260 mm/s travel); `WARP` in `main.js` sets the stretches that play at real speed and the jumps between them (on beats). The whole sheet is 74 minutes of machine time.
+30 fps, 120 BPM. Machine time follows real kinematics (90 mm/s drawing, 125 mm/s for the hero number, 260 mm/s travel); `WARP` in `demo/film.py` sets the stretches that play at real speed and the jumps between them (on beats). The whole sheet is 74 minutes of machine time.
 
 | # | Time | Shot | Camera | Native move / note |
 |---|---|---|---|---|
@@ -45,15 +45,11 @@ Machine sounds come from the page's per-frame events: stepper whine pitched by p
 
 ## End card
 
-Dark warm ground; the lines are drawn like plotter strokes, left aligned at the lower left: **8848.86** in red, then 8,848.86 Metres, उदाहरण, Pen Plotter, a dotted rule, LemoLab × Claude Opus 5.5. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Dark warm ground; the lines are drawn like plotter strokes, left aligned at the lower left: **8848.86** in red, then 8,848.86 Metres, उदाहरण, Pen Plotter, a dotted rule. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-- One command, from the library root: `sh styles/pen-plotter/demo/demo/film.py` (`WORKERS=3` for more render workers, `PLOT=1` to rebuild the plot). It needs the VSCO 2 CE, VCSL and Salamander sample libraries (`sh tools/fetch.sh instruments vsco2ce`, `… vcsl`, `… salamander`) and the Python venv (numpy, scipy, Pillow, fontTools).
-- `plot.json` (every stroke of the sheet, 4.7 MB) and `demo/data/` (NASADEM tiles, cropped DEM, route, font sources) stay local. On a fresh clone the first build downloads the four NASADEM tiles from Microsoft Planetary Computer (~90 MB, no account) and the font sources from github (~45 MB), then runs `fetch_dem.py` → `crop_dem.py` → `route.py` → `make_plot.py` (→ `plot.json`) → `fonts.py` (font subsets for the record). The pipeline is deterministic: the same tiles give the same `plot.json`, byte for byte.
-- `demo/tools/`: `preview_route.py` and `flat_preview.py` draw check images; `timing.mjs` prints the machine-time plan.
-- `demo/plot.js` (program and kinematics), `demo/main.js` (scene, warp, cameras, `TEXTS`, events), `demo/audio.py` (score + machine sounds → `mix.wav`; needs `events.json` from `python demo/film.py demo/film.py --draft|--hd|--still styles/pen-plotter/demo`). opus.gl3d r170 and the post chain come from the library (`node_modules/three`, `core/three/post.js`).
-- Stills and contact sheet: `sh demo/tools/sheet.sh` (→ `demo/out/sheet.jpg`). Loudness of the mix: `sh demo/tools/measure.sh`.
-- 1080p frame time on an Apple GPU: 30–350 ms (2× supersampling, ambient occlusion, depth of field, 4096 shadow map); the first frame of a worker redraws the whole 6144 px sheet, still under 1 s. Each worker holds about 0.6 GB (the 6144 × 4344 sheet plus five close-up patches); the lifted lines need Numba SIMD shaders / ModernGL.
-- `demo/demo.json` sets the render (49.9 s, 30 fps, grain 1). `demo/film.py` ends with `python demo/film.py demo/film.py --check`: all 33 text blocks pass (the tightest are the sign-off, 2.98 s for 2.90 s needed, and the English caption under the number, 3.56 s for 3.43 s).
-- Demo-specific pitfalls: the carriage covers labels while it passes them, so the plotting order sends the pen away from what must be read next (zoom box before profile) and a jump after the triangle and after the ring clears the frame; the beam's shadow is a hard bar unless the lamp is on the camera's side; the lifted relief only reads from above the paper (≈ 85 mm high), from lower it becomes a stepped wall.
+- Declarative pure-Python script: `styles/pen-plotter/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/pen-plotter/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview pen-plotter --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/pen-plotter/demo/film.py --hd --out out/pen-plotter.mp4`

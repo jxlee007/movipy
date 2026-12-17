@@ -62,12 +62,11 @@ Voice: Kokoro `af_heart`, speed 0.70–0.82, ten lines (`demo/voice/lines.json`)
 
 ## End card
 
-At 46.50 s the stylus draws a note card in the empty top right of the finished page (pencil frame, offset sage block) and writes "Tablet Sketch Explainer", "उदाहरण" and "LemoLab × Claude Opus 5.5" (Caveat 36 px); complete at 47.46 s and held to 51.0 s. The film's title is the page title, top left. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+At 46.50 s the stylus draws a note card in the empty top right of the finished page (pencil frame, offset sage block) and writes "Tablet Sketch Explainer", "उदाहरण" and; complete at 47.46 s and held to 51.0 s. The film's title is the page title, top left. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-- `sh styles/ipad-sketch/demo/demo/film.py` (from anywhere; `WORKERS=2` by default): fonts if missing (`tools/fonts.sh`: Caveat instances, Long Cang and LXGW WenKai subsets), `glyphs.json` if missing (`tools/skeleton.py`), voice if missing (Kokoro) and the speech check, `tools/cues.py` (cues + `ipad-sketch.srt`), `events.json`, picture at 24 fps (≈2 min with 2 workers), `demo/film.py`, `opus.film mux` (−14 LUFS, grain 1), `readcheck`, poster and stills. A fresh clone first needs `sh tools/fetch.sh voice` and `sh tools/fetch.sh instruments freepats`, `karoryfer` and `vcsl`.
-- `demo/demo/film.py`: everything picture: pencil brush, colour blocks, lettering, occlusion, cache of finished marks, composite, camera keys (`CAM` in `buildPage`), stylus, subtitles, the colour flood and the grounds (`DYN`). `demo/demo/film.py`: foley, score, voice and mix. `demo/tools/cues.py`: voice timing → cues. Facts: `demo/FACTS.md`; sources: `demo/CREDITS`.
-- Render a slice: `python demo/film.py demo/film.py --draft|--hd|--still styles/ipad-sketch/demo --q 'from=46.5&to=51' …`; the page draws film second `from + t`, so a slice joins the full render frame-exactly.
-- Reading time: every text drawn on the page passes `python demo/film.py --check` (title 6.5 s, the credit line 3.7 s).
-- Pitfalls of this demo's props: a colour block's offset fringe stays when the block is re-registered unless the erase is wider than the block; the match cut needs both pairs at the same angles and the camera zoom divided by the magnification; the stylus must leave the frame during the colour flood, or it flies across the page.
+- Declarative pure-Python script: `styles/ipad-sketch/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/ipad-sketch/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview ipad-sketch --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/ipad-sketch/demo/film.py --hd --out out/ipad-sketch.mp4`

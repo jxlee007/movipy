@@ -53,23 +53,11 @@ Exactly the style palette: `#0B0C0E` ground, `#141619` panels, greyscale sources
 
 ## End card
 
-Left-aligned on the ground, held 4.4 s: "उदाहरण：उदाहरण", "THE HINDENBURG: FOUR MINUTES, 32 SECONDS", a thin rule, "उदाहरण · Visual Investigation", "LemoLab × Claude Opus 5.5", then the source lines (newsreel and sound; photos; documents; map; "unofficial film; photo times, camera positions and the film alignment are our inferences"). Four evidence thumbnails on the right. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Left-aligned on the ground, held 4.4 s: "उदाहरण：उदाहरण", "THE HINDENBURG: FOUR MINUTES, 32 SECONDS", a thin rule, "उदाहरण · Visual Investigation", then the source lines (newsreel and sound; photos; documents; map; "unofficial film; photo times, camera positions and the film alignment are our inferences"). Four evidence thumbnails on the right. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py          the page: render(t), TEXTS(t) for readcheck, SUBCHECK() for subtitles; all drawing helpers
-  film.json           sections, voice starts, original-sound clips, bilingual subtitles (page, mix and .srt read it)
-  audio/lines.json    narration (Kokoro)       audio/demo/film.py   score, foley, original sound, voice, ducking, limiter
-  tools/footage.py    search / fetch / licence log (writes SOURCES.jsonl, SOURCES.md)
-  tools/prep.sh       raw/ → assets/ (newsreel frames, freezes, sound clips, FBI pages, photos, USGS crop)
-  tools/wave.py       waveform peaks of the sound clips      tools/fonts.py   OFL subsets from Google Fonts
-  tools/cues.py       film.json → audio/cues.json → .srt      tools/subcheck.mjs   one line per language
-  tools/final_asr.py  speech check on the finished film, line by line
-  FACTS.md · SOURCES.md · SOURCES.jsonl · CREDITS · stills/styleframe.jpg
-```
-
-`sh demo/demo/film.py` (library set up with `setup.sh deps voice music`, plus ffmpeg and poppler's `pdftoppm`): downloads the six sources into `raw/` (~92 MB), prepares frames, fetches fonts, makes and checks the voice, mixes, runs the reading check, renders 1,800 frames (5 workers), writes and checks the subtitles, masters to −14 LUFS without grain (grain is already on the sources), makes the poster (55.3 s) and the styleframe (30.9 s), and runs the speech check on the finished film.
-
-Pitfalls tied to this demo: only one licensable moving-image source exists, so the "multi-camera" sync is film + photos + documents + sound; Hearst, Pathé and agency material is left out. Freeze at src 01:20, not 01:24: the 01:24 frame shows only smoke, the 01:20 frame has the burst over the hull edge. Keep the panels clean: no timeline band under every shot (four tracks, pins, a chapter readout: it reads as odd, and it goes empty after 45 s), no type · source · detail tag on every panel and no English twins under most labels (the small text is noise), no hatched "NO FOOTAGE" panel for the newsreel's first 7 s (an empty panel looks like an error). Spread every layout to the full height, put the subtitles at the bottom, give each source one short tag, and let the late newsreel just light up when it starts. The plan's mast is not on the 1947 map, so keep the plan separate and use the map only as a locator. A whole-film Whisper pass drifts its timestamps after the newsreel sound and loses "people died": the final speech check cuts each line out of the film. The newsreel commentary is old and noisy; it is subtitled in both languages and never carries a fact on its own.
+- Declarative pure-Python script: `styles/visual-investigation/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/visual-investigation/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview visual-investigation --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/visual-investigation/demo/film.py --hd --out out/visual-investigation.mp4`

@@ -18,7 +18,7 @@ Native moves spent: *the scan curtain* (opening and every bag), *box, zoom, read
 
 ## Shots
 
-Film time; the page warps story time so verdicts hold longer and still stretches get shorter (`WARP` in `film.js`; one zero-length stretch drops a montage item).
+Film time; the page warps story time so verdicts hold longer and still stretches get shorter (`WARP` in `demo/film.py`; one zero-length stretch drops a montage item).
 
 | # | Time | Shot | Camera | Native move / note |
 |---|---|---|---|---|
@@ -33,13 +33,13 @@ Film time; the page warps story time so verdicts hold longer and still stretches
 | 9 | 48.1–48.9 | 06:00; STOP key; the belt stops; the image dims to standby | pull back from the summary to the booth (no cut) | the last frame holds |
 | 10 | 48.9–51.9 | End card on the standby screen | slow push 0.84 → 0.98 | end card |
 
-Transitions: no hard cut and no white flash anywhere. Between bags the next picture comes in behind an X-ray scan line moving right to left, the belt's direction (`SWEEPS` in `film.js`: 0.22 s in the montage, 0.3–0.55 s elsewhere; the outgoing frame is rendered once at the cut and held left of the line). Into CT a short tear whose noise stays dim; out of CT a sweep. Dawn → summary → stop is one camera move (pull back, push in, pull back). Subtitle cues less than 0.6 s apart share one plate, so it never blinks between lines.
+Transitions: no hard cut and no white flash anywhere. Between bags the next picture comes in behind an X-ray scan line moving right to left, the belt's direction (`SWEEPS` in `demo/film.py`: 0.22 s in the montage, 0.3–0.55 s elsewhere; the outgoing frame is rendered once at the cut and held left of the line). Into CT a short tear whose noise stays dim; out of CT a sweep. Dawn → summary → stop is one camera move (pull back, push in, pull back). Subtitle cues less than 0.6 s apart share one plate, so it never blinks between lines.
 
 Every text the viewer has to read passes `python demo/film.py --check` (each Hindi and English line counted together); the holds after each verdict come from that rule.
 
 ## Voice and subtitles
 
-Thirteen cues, twenty sentence clips (`demo/voice/lines.json`), each placed by hand in `VO` in `film.js` and checked with `asr_check.py` (`small.en`). She speaks in the holds, never on an alarm or a verdict tone; the CT reveal (28.4–30.8) and the power-down are wordless.
+Thirteen cues, twenty sentence clips (`demo/voice/lines.json`), each placed by hand in `VO` in `demo/film.py` and checked with `asr_check.py` (`small.en`). She speaks in the holds, never on an alarm or a verdict tone; the CT reveal (28.4–30.8) and the power-down are wordless.
 
 | Cue | Time | English (spoken) | उदाहरण |
 |---|---|---|---|
@@ -76,7 +76,7 @@ Subtitles are drawn by the page (the operator's log plate, bottom left) and expo
 | Summary | 43.85–48.1 | held D chord (cellos, violas, violins), rising row beeps | |
 | Stop / end | 48.1–51.9 | motor winds down, thump, power-down sweep; harp D add9 and vibraphone under the end card | 1.2 s fade at the end |
 
-Mix (`audio.py`): the voice is compressed and set by RMS 12.7 dB over the music and 7 dB over music plus foley while it speaks; under it the music ducks 4.4 dB and loses part of its 300 Hz–4 kHz band, the machine beds step back 3 dB. Music at −6 dB to the tones and foley, ducked 4.4 dB for 0.45 s under alarms, verdicts, the kicks and the beeps; 4th-order high-pass at 48 Hz; the master is −14 LUFS from `opus.film mux`. All cue times come from `events.json`, so the score follows any retiming.
+Mix (`audio.py`): the voice is compressed and set by RMS 12.7 dB over the music and 7 dB over music plus foley while it speaks; under it the music ducks 4.4 dB and loses part of its 300 Hz–4 kHz band, the machine beds step back 3 dB. Music at −6 dB to the tones and foley, ducked 4.4 dB for 0.45 s under alarms, verdicts, the kicks and the beeps; 4th-order high-pass at 48 Hz; the master is −14 LUFS from `movipy.film`. All cue times come from `events.json`, so the score follows any retiming.
 
 ## Palette & props
 
@@ -87,25 +87,11 @@ Mix (`audio.py`): the voice is compressed and set by RMS 12.7 dB over the music 
 
 ## End card
 
-On the standby screen, left-aligned in the image area: उदाहरण (Noto Sans Devanagari 700, 76 px), *Night Shift at Lane 3*, a rule, उदाहरण X उदाहरण / SECURITY X-RAY in amber, `LemoLab × Claude Opus 5.5`; the dimmed clock (06:00) and counter (1284) stay in the right column, dawn behind the glass. The camera pushes in slowly so the sign-off line stays above 26 px. 3.0 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+On the standby screen, left-aligned in the image area: उदाहरण (Noto Sans Devanagari 700, 76 px), *Night Shift at Lane 3*, a rule, उदाहरण X उदाहरण / SECURITY X-RAY in amber, ``; the dimmed clock (06:00) and counter (1284) stay in the right column, dawn behind the glass. The camera pushes in slowly so the sign-off line stays above 26 px. 3.0 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py       one command: fonts and voice (if missing) → speech check → events → picture → mix → master → subtitles → readcheck → poster, styleframe
-  demo/film.py     two canvases (Numba SIMD shaders / ModernGL thickness + colouriser, 2D booth and console), fonts
-  film.js        render(t): time warp, shots, console, booth and window, panels, CT, summary, end card, VO, SUBS, EV, TEXTS
-  xr.js          material, closed-solid helpers, renderView / drawView (dual-energy colouriser)
-  props.js       bags and trays;  crab.js  carapace, legs, claws, rope, the box and the leg that moves
-  audio.py       voice + score + console tones + foley from events.json -> out/mix.wav
-  voice/         lines.json (Kokoro af_heart, one sentence per clip, rendered to out/voice/; asr overrides for "552" and "1,200")
-  tools/srt_from_events.py   subtitle cues from events.json
-  make_fonts.py  Noto Sans Devanagari subset (500, 700) from the variable font
-  FACTS.md       rules, sources, quoted wording
-```
-
-- `sh demo/demo/film.py` (renders at 30 fps with `--workers 2`; `WORKERS=3` for more). Needs the voice tier and the VSCO 2 CE and VCSL sample libraries (`sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments vsco2ce`, `… vcsl`); fonts are downloaded on the first run. Fonts: delete `demo/fonts/NotoSansSC-*.ttf` (or run `make_fonts.py`) after any text change, including subtitles. opus.gl3d comes from the library's `node_modules`.
-- 1080p: about 40–110 ms a frame on Apple silicon (the first frame of a page ≈ 230 ms). `render(t)` depends on `t` only (no simulation); the leg's kick, the belt and the camera are closed-form.
-- Needs `EXT_float_blend` for float thickness targets (falls back to half float: very thin parts may band).
-- Demo-specific pitfalls: the twitching crab is rotated so its loose leg points out of the box, and the CT camera looks from overhead at that moment, or the leg disappears against the other crabs; the crabs are packed in two layers so the flat image cannot read them; the side view is useless for low objects, so the montage crops use the top view.
+- Declarative pure-Python script: `styles/security-xray/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/security-xray/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview security-xray --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/security-xray/demo/film.py --hd --out out/security-xray.mp4`

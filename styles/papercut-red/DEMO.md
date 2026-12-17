@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *Nian Comes to Town* (49 s) · `papercut-red.mp4` · source in [`demo/`](demo/)
 
-
 ## Story & structure
 
 New Year's Eve: the monster Nian comes into the village and every house puts out its lights. A little girl folds a sheet of red paper three times and makes one cut; the unfolded rosette goes on her window, a candle is lit, eight cut lanterns fly to eight dark windows and the whole village lights up again; the scraps she cut off become firecrackers, and Nian runs from the red light and the noise. At dawn the camera pulls back: the whole film was one window flower pasted on a real window.
@@ -76,7 +75,7 @@ Whisper hears "Nian" as "Nyan"/"Nion", the correct pronunciation of nián, so it
 - Heroes and window flowers `#d2201f`; Nian one step deeper `#b00f26`; near limbs one step brighter `#c4162c`, far limbs darker (`#8a0c20`, girl `#b8191b`); fold back colour `#de3b30`.
 - Rice paper `#f2e8d0`, night paper indigo `#1c2446`, ink sky `#0f142a`, gold foil `#d9a93f` only at the end (sun, title flecks).
 - Night: far hills `#1f2a55`, near hills `#29356e`, houses `#35457f`, trees `#28346c`, snow `#7a88ba`, all indigo papers; only window flowers, lanterns, the girl and Nian are red (a red background too makes the silhouettes stop popping). Day: rice-paper sky, red houses, far hills `#e0877f`, mid hills `#cf4f4a`.
-- Paper shadow: offset 2.6/3.6 px, blur 5 px × zoom, `rgba(52,6,10,.38)`. Inset contour: a 1.5-unit slit 3.5 units inside the outline. Night ambient ~`rgb(214,214,236)`; bloom 10 px / 40 px at strength ≈ 0.55.
+- Paper shadow: offset 2.6/3.6 px, blur 5 px × zoom, `rgba(52,6,10.38)`. Inset contour: a 1.5-unit slit 3.5 units inside the outline. Night ambient ~`rgb(214,214,236)`; bloom 10 px / 40 px at strength ≈ 0.55.
 - Backlit window flower: radial light `#fff6d6 → #ffc46e → #ec782e`, rice-paper fibres multiplied at 50 %, the rosette's transmission sprite in `#b51d18`. Projected pattern squashed onto the ground with `[1.25,0,-0.9,0.3]`.
 - The rosette: middle ring *yang* cut (lanterns, ruyi scrolls on the fold lines, sawtooth on the ring edges), inner and outer rings *yin* cut.
 - The girl: head, coat, 2 × (upper arm, forearm + hand), 2 × (thigh, shin + shoe), scissors (2 blades on a rivet); face pieces smile ∩, surprise, scared, determined almond eye, asleep ∪; cheek rosettes.
@@ -85,38 +84,13 @@ Whisper hears "Nian" as "Nyan"/"Nion", the correct pronunciation of nián, so it
 
 ## End card
 
-Couplet strips slide in beside the window, a red banner with cream cut letters "RED PAPER-CUT" drops in above, gold-foil flecks, and the credit line "LemoLab × Claude Opus 5.5" below in ink. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Couplet strips slide in beside the window, a red banner with cream cut letters "RED PAPER-CUT" drops in above, gold-foil flecks, and the credit linebelow in ink. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 Title and subtitles as built: cut letters in Fraunces 800 on rice paper with sawtooth border strips, a red seal with the character उदाहरण cut as a hole, an italic subline. Subtitle banner `#a8111f`, gold flecks, Fraunces SemiBold 44 px in cream `#fff1d6`, centred 70 px from the bottom, hold ≥ voice + 0.7 s and ≥ 1.8 s.
 
 ## Build notes
 
-```
-styles/papercut-red/demo/
-  paper.js    paper textures, piece builder (fill, cut, inset, edge, grain), shadows, transmission
-  motifs.js   folk pattern library          rig.js      2D affine rig helpers
-  girl.js     jointed girl + face pieces     nian.js     jointed monster + eye pieces + poses
-  tuanhua.js  8-fold rosette (one wedge × D4) village.js  houses, hills, plum tree, snow, lanterns
-  light.js    night lightmap, backlit windows, bloom, rays, masked projected light
-  world.js    village layout (night/day palettes) + lighting pass
-  fold.js     fold – cut – unfold sequence   hud.js      subtitle banner, cut-letter text
-  story.js    timeline (single source of truth, 120 BPM)   main.js  shots, cameras, events
-  sheet.js / climax.js / test.js   model sheets and style frame (?test=sheet_girl | sheet_nian | frame)
-  lines.json  voice script   music/score.py  original score   demo/film.py  foley + voice + music   subs.py  srt
-```
-
-1. `python demo/film.py demo/film.py --draft|--hd|--still styles/papercut-red/demo <t…> [--q nosub=1]`: review stills; `?test=sheet_girl` etc. for model sheets.
-2. `.venv/bin/python opus.tts.engine (--tts kokoro) lines.json voices` → `opus.tts.asr_check` until all OK.
-3. `python demo/film.py demo/film.py --draft|--hd|--still` → `music/score.py` → `demo/film.py` → `subs.py`.
-4. `python demo/film.py demo/film.py --draft|--hd|--still styles/papercut-red/demo --fps 24 --workers 3` (1176 frames, ~30 s).
-5. `sh opus.film mux out/video24.mp4 mix.wav papercut-red.mp4 24 0`, then `check_final.py` (per-line whisper on the final mix + blackdetect).
-Or simply `sh styles/papercut-red/demo/demo/film.py`.
-
-Engine traps: `put()` uses `setTransform`, so it ignores an enclosing `translate`: pass absolute matrices. Test-mode pages must not throw to stop the module (the render harness exits on any page error): guard the `Film.render_frame / Film.cue` assignment instead. Engine numbers as used: paper grain mottling ±7 % at ~130 px; edge wobble ≈ 0.35 units; `sawRow`, `sawEdge`, `crescent` / `crescentRows`, `swirl` / `doubleSwirl`, `cloudCut`, `rosette`, `plum`, `coin` in `motifs.js`; half-res bloom blurs; don't smooth the houses: smoothing turns them into bread loaves.
-
-Pitfalls tied to this demo's props:
-- Don't store the wall height in a house piece's `p.h`: it stretches the house (`x0,y0,w,h` is the drawing box).
-- Don't darken the snow layer through the light map: it makes ghost legs visible through the snow.
-- Check that the folding scissors point forwards, not backwards.
-- Centre the projected pattern on Nian's snout with a solid warm spot, not on his eye: on the eye it hides the eye; on the snout the squint and tears read.
-- The cold open's flying sheet overlaps the title card to avoid blank frames.
+- Declarative pure-Python script: `styles/papercut-red/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/papercut-red/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview papercut-red --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/papercut-red/demo/film.py --hd --out out/papercut-red.mp4`

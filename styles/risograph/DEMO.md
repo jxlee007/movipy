@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *Sunday Ride* (40 s) · `risograph.mp4` · source in [`demo/`](demo/)
 
-
 ## Story & structure
 
 A lanky man in round glasses cycles across town on a Sunday morning to eat breakfast by the river. The city starts printed in the Blue plate only; each place he passes adds a plate: the bakery brings Yellow (a baguette handed over without him slowing down), the park brings Pink (a burst of pigeons, one of which hitches a ride on the baguette), and by the river all three plates overprint. He shares the bread with the pigeon; the camera pulls back and the whole film was one sheet sliding out of the printer onto a stack of earlier prints. Theme line: "Same ride every Sunday. Never quite the same print."
@@ -50,32 +49,11 @@ Voice: relaxed male narrator, Kokoro `am_adam`, speed 0.95, 5 short lines at 5.6
 
 Subtitles: paper-white knockout strip, 6 px radius, centred 1000 px down, Blue text, Jost 500 42 px, 0.5 px tracking. Title card: "SUNDAY RIDE", Bricolage 800 190 px on the Blue plate in the sky, revealed by a left→right wipe on the first chord, removed on a beat.
 
-End card: blank paper, the title double-hit in Pink + Blue (10 px offset), "RISOGRAPH PRINT", the credit line, registration crosshairs in the corners, and a tiny rider crossing the baseline while the bell rings. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+End card: blank paper, the title double-hit in Pink + Blue (10 px offset), "RISOGRAPH PRINT", the credit line, registration crosshairs in the corners, and a tiny rider crossing the baseline while the bell rings. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-styles/risograph/demo/
-  riso.js     Numba SIMD shaders / ModernGL print shader (plates, halftone, grain, registration, sweeps, water reflection)
-  draw.js     plate-canvas helpers: ink(b,y,p), over() overprint, layer() paper-halo, IK, limbs
-  rider.js    rider, bike, pigeon, baguette (all colours as plate densities)
-  scenes.js   river, street + bakery      scenes2.js  park, top-down quay, printer, bell ECU
-  film.js     timeline (120 BPM), shots, registration kicks/drift, plate gates, subtitles, sound events
-  sheet.js    model sheet (?sheet=1)      lines.json  narration
-  music/score.py  original bossa nova (numpy)   music/bell.py  bicycle bell
-  demo/film.py      foley + ambience + ducked voice + score → mix.wav
-  tools/      video_png.mjs (PNG frames, lossless intermediate), opus.film mux (crf16 -tune grain), subs.py
-```
-
-1. Design the plates first: what the one-ink frame looks like and what each plate adds. The model sheet (`?sheet=1`) has a "plates = story" row: the same character with 1, 2, 3 plates via `S.mask`.
-2. `sh styles/risograph/demo/demo/film.py` rebuilds everything: TTS → whisper → score → events → mix → SRT → render (960 frames, ~2–4 min with 3 workers) → mux → style frame, poster, model sheet.
-3. Review: `python demo/film.py demo/film.py --draft|--hd|--still styles/risograph/demo --range 0:40:1.5` + `opus.checks.sheet`; key actions at 0.2 s steps; the encoded film at 100 % and 50 % for moiré.
-
-Encoding: PNG frames → lossless intermediate (qp 0, yuv444) → one encode at crf 16 `-tune grain` (~280 MB for 40 s); crf 20 without `-tune grain` is ~120 MB and still clean at 1080p and 50 %. Per-frame jitter + per-frame streaks push x264 to 900 MB.
-
-Pitfalls tied to this demo's props:
-- The hand-off: the baker's arm is in the background plane and disappears behind the rider; stage the exchange ahead of and above him.
-- Bridge arches fill solid with `evenodd`; trace the underside with `arc(..., true)`.
-- Lanky, round glasses and horizontal stripes together read as a famous picture-book character: use solid knitwear and a different signature (the chunky scarf).
-- Give sweater and trousers some Blue: without it the one-ink opening shows a floating head.
-- Pink dots on skin look like measles: keep skin Yellow only.
+- Declarative pure-Python script: `styles/risograph/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/risograph/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview risograph --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/risograph/demo/film.py --hd --out out/risograph.mp4`

@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *The Dragon of the East Window* (56.5 s) · `stained-glass.mp4` · source in [`demo/`](demo/)
 
-
 ## Story & structure
 
 An east window in a stone hall shows a knight sent to slay "the dragon that ate the sun". Wherever the sun falls, that pane's story moves. At dusk, in the last pane, the knight strikes and the glass cracks: he sees that the dragon was guarding the sun's last ember, kept warm until morning. The pieces slide back along the leads and are re-welded into a kneeling knight with his sword laid flat. At night only that pane still glows. The title's "East" is the answer: because the dragon keeps the ember all night, the sun can rise in the east again.
@@ -72,17 +71,17 @@ Voice: Kokoro `bf_alice`, speed .86–.88, "like a nun telling an old story", 8 
 ## Palette & props
 
 - Transmittance colours: cobalt `#1d3a9c` (dominant) · deep blue `#142a70` · ruby `#a8101c` · gold `#dc9a22` · emerald `#2f7f36` · olive `#6b7a22` · murrey `#632a63` · flesh `#d2a288` · white `#cfdac6` · mail `#a9b7b2` · sky `#7fa2cf` · umber `#7a4e24` · ember amber `#ff9a2a` (the story light).
-- Sun colour × intensity: dawn `(.70,.83,1.0)` × 2.2, low, long patches · noon `(1,.97,.9)` × 2.7, short patches · afternoon `(1,.84,.6)` × 2.35 · dusk `(1,.6,.34)` × 2.6 · night moon `(.55,.66,1.0)` × 0.5 through every pane, plus the ember.
+- Sun colour × intensity: dawn `(.70.83,1.0)` × 2.2, low, long patches · noon `(1.97.9)` × 2.7, short patches · afternoon `(1.84.6)` × 2.35 · dusk `(1.6.34)` × 2.6 · night moon `(.55.66,1.0)` × 0.5 through every pane, plus the ember.
 - Lit pane backlight 2.2–2.8, band edge `bandW` ≈ lancet width + 10, soft 24, slight diagonal skew.
 - Lead `#1d1f23`, 6 units (4.2 quarries, 3–4 small details). Aged piece edges: two soft strokes, rgb 206 / 168.
-- Grisaille trace `rgba(44,26,12,.88)`: brows 3.8, eyes 3.0, folds 2.3–2.6 units; matting `wash .35–.45`; scraped highlights use the piece's own colour `g.__col`.
+- Grisaille trace `rgba(44,26,12.88)`: brows 3.8, eyes 3.0, folds 2.3–2.6 units; matting `wash .35–.45`; scraped highlights use the piece's own colour `g.__col`.
 - Borders: ruby band with gold pearls + white fillet with a running vine; quarries carry a small vine curl each.
 - Room: ashlar courses 86 units; the title in Cinzel on the string course with a moving strip of light.
-- The knight (`knight.js`): elongated ~7.5-head proportions, big hands, mail as staggered arcs, a sun device on the shield, swappable face pieces (stern / astonished). The dragon (`dragon.js`): a wyvern built as a spine chain cut into banded dorsal and belly pieces, scales as arcs along the spine, transverse belly plates, open and folded wings, the ember at its chest.
+- The knight (`demo/film.py`): elongated ~7.5-head proportions, big hands, mail as staggered arcs, a sun device on the shield, swappable face pieces (stern / astonished). The dragon (`demo/film.py`): a wyvern built as a spine chain cut into banded dorsal and belly pieces, scales as arcs along the spine, transverse belly plates, open and folded wings, the ember at its chest.
 
 ## End card
 
-The carved inscription on the stone string course changes from *THE DRAGON OF THE EAST WINDOW* to *STAINED GLASS* and *LEMOLAB × CLAUDE OPUS 5.5* (Cinzel 600, incised and gilded, revealed by the sweep light); the camera pushes in so the credit line is ≥ 30 px, and a thin blue dawn ray touches pane I. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+The carved inscription on the stone string course changes from *THE DRAGON OF THE EAST WINDOW* to *STAINED GLASS* and; the camera pushes in so the credit line is ≥ 30 px, and a thin blue dawn ray touches pane I. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Rights
 
@@ -90,24 +89,7 @@ Original story, characters, window design and score. References (see STYLE.md he
 
 ## Build notes
 
-```
-styles/stained-glass/demo/
-  glass.js    pieces, textures, lead, grisaille brushes, lozenges    comp.js   Numba SIMD shaders / ModernGL compositor (glass/stone/floor/shafts/bloom)
-  knight.js   glass knight rig + poses + faces                       dragon.js wyvern rig (spine bands, head, folded/open wings, ember)
-  window.js   lancets, rose, borders, scenes, stone wall, carving    scene.js  camera, floor projection, shafts, dust -> compositor
-  story.js    timeline: light, camera, lancet states, crack, re-lead, events, subtitles
-  subs.js     banderole subtitles     test.js  model sheet / test pages (?test=sheet|knight|dragon)   demo/film.py --still  style frames (?frame=...)
-  lines.json  narration   music/score.py  original score   demo/film.py  foley + mix   subs_export.py  -> .srt   demo/film.py  one-shot rebuild
-```
-
-1. `python demo/film.py demo/film.py --draft|--hd|--still styles/stained-glass/demo 36 --q nosub=1`: review stills. `?test=sheet` for the model sheet.
-2. `opus.tts.engine (--tts kokoro) lines.json voices` → `asr_check.py`.
-3. `python demo/film.py demo/film.py --draft|--hd|--still` → `music/score.py` → `demo/film.py` → `subs_export.py`.
-4. `python demo/film.py demo/film.py --draft|--hd|--still styles/stained-glass/demo --fps 24 --workers 3` (1356 frames, about 3–4 min with 3 workers; opus.Canvas vector glass plus the Numba SIMD shaders / ModernGL compositor).
-5. `CRF=22 sh demo/tools/opus.film mux out/video24.mp4 mix.wav stained-glass.mp4 24 4` (grain 4). Or simply `sh styles/stained-glass/demo/demo/film.py`.
-
-Pitfalls tied to this demo's props:
-- A folded wing built from the open-wing rig looks like a pile of sticks: draw a dedicated folded silhouette (knuckle up, pleated blade sweeping back), far wing hidden.
-- The turning-point reveal is unreadable when the knight fills the frame and the lancet edge cuts the dragon: stage it at the final zoom (see Shots).
-- The carved end card at night is unreadable in the wide shot: push in and park the sweep light on the text.
-- Give lines and the end card their reading time even if the film runs long (56.5 s here): L6 starts at 38.3 s so it doesn't collide with L5's reading time, and the end card has its push-in so the credit stays legible.
+- Declarative pure-Python script: `styles/stained-glass/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/stained-glass/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview stained-glass --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/stained-glass/demo/film.py --hd --out out/stained-glass.mp4`

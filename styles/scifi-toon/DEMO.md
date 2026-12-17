@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *Coffee Run* (57.5 s) · `scifi-toon.mp4` · source in [`demo/`](demo/)
 
-
 A 30–60 second film in this style: premise, jokes, cast, shots, timing, music and sound are the director's choice.
 
 ## Story & structure
@@ -65,30 +64,11 @@ Ways to turn other topics into an errand (for reference only):
 ## Titles & end card
 
 - Title: a 1950s atomic-age TV title: chunky block letters (Bungee) in cream with a hard magenta offset shadow and thick ink outline, wrapped by a tilted cyan orbit ring with a coffee bean flying around it and a few twinkling four-point stars; popped in on 12 fps steps on the music downbeat.
-- End card: dark purple, a slow dimmed portal, title, style name in the terminal font, "LemoLab × Claude Opus 5.5", credits; a tiny post-credits gag in the portal. This sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+- End card: dark purple, a slow dimmed portal, title, style name in the terminal font, credits; a tiny post-credits gag in the portal. This sign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-styles/scifi-toon/demo/
-  toon.js     vector engine: matrix stack, screen-space boil, constant line width, flat shading
-  chars.js    the cast (parametric eyes, mouths, hands, noodle limbs) + props
-  worlds.js   one function per universe + creatures + the portal
-  story.js    single source of truth: VO start times, shots, wipes, tags, key beats, music cues
-  main.js     acting per shot, cameras, wipes, tags, subtitles, title, end card, Film.render_frame / Film.cue
-  lines.json  script (tts text, subtitle text, speaker, voice, pitch, cut)
-  voice.py    per-character processing + lip-sync envelopes   asr.py   padded whisper check
-  music/score.py  synthesized score from the cue list        demo/film.py   foley + voices + ducking + ambience
-  srt.mjs  demo/film.py  sheet.sh (contact sheets)  strip.sh (consecutive-frame strips)  levels.py (stem meters)
-```
-
-1. Write the treatment. Cast voices by generating test lines and measuring median f0 / pitch variance.
-2. `opus.tts.engine (--tts kokoro) lines.json out/raw` → `voice.py` → `asr.py` until every line passes.
-3. Put VO times, shots and cues in `story.js`; block shots in `main.js`; review with `sheet.sh` (1 frame/s) and `strip.sh` (consecutive frames), at least two rounds.
-4. `python demo/film.py --draft|--hd|--still` → `music/score.py` → `demo/film.py` (check `levels.py` and a spectrogram).
-5. `sh demo/demo/film.py` reproduces everything: TTS → voices → events → score → mix → SRT → render (1380 frames ≈ 15 s with 4 workers) → mux at −14 LUFS. Full rebuild ≈ 1 minute on an M-series Mac.
-
-Pitfalls tied to this demo:
-- Kokoro + whisper: the name "Pim" in a deep voice is heard as "Pam"; "Gary" passes. "b-broken" is heard as "be broken"; write "buh, buh-broken", "Wh, wh, why". "decaf" comes out "D-cuff"; write "dee-caf".
-- A springy portal (lib `spring`) overshoots to ~135 % and swallows the actors.
-- Creatures placed behind the shop counter vanish: place them so face and upper body show.
+- Declarative pure-Python script: `styles/scifi-toon/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/scifi-toon/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview scifi-toon --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/scifi-toon/demo/film.py --hd --out out/scifi-toon.mp4`

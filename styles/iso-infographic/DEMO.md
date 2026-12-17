@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *From Bean to Cup* (58.8 s) · `iso-infographic.mp4` · source in [`demo/`](demo/)
 
-
 The demo follows one coffee bean from a farm to a cup in a 45–60 s film: one isometric map, one camera take, a Z-shaped route across a square board.
 
 ## Story & structure
@@ -68,13 +67,13 @@ Frame so the subject is at least 1/3 of the frame height at key moments (the han
 
 ## Score structure
 
-- **Music first.** `demo/demo/film.py` is the only source of truth for times. The score, the foley events and the checks all read it (`tools/cuecheck.py`: 68 cue points, 0 ms offset).
+- **Music first.** `demo/film.py` is the only source of truth for times. The score, the foley events and the checks all read it (`tools/cuecheck.py`: 68 cue points, 0 ms offset).
 - **Score:** original **acoustic world groove**, about 100 BPM. Nylon guitar fingerpicking (D–A–Bm–G) and kalimba, then shaker, bongo, cajon backbeat and conga, plus upright bass (`jazz_bass`) at the port and at sea. The fast-forward takes a B-minor colour. No piano, no string pads. A three-note **bean motif** on kalimba (A4–F#4–D4) plays on the first landing, on the final tag and in the station arpeggio at the end. The café section slows from 100 to about 70 BPM and stops; after the silence one guitar restarts at 80 BPM.
 - **Two real silences:** the dive (30.0–33.6 s; only the line and a −66 dB hull creak) and before the first drop of coffee (45.3–45.9 s; digital zero). The first sound after each is one of the most important in the film: **the ship's horn** (about 10 dB above everything else; a D2 saw stack with detune and a 2.8 s tail) and **one drop into an empty cup**.
 - **Three layers:**
-  - **Ambience beds**, one per station and crossfaded: hill wind, leaves and birds; harbour, gulls and a crane beeper; sea swells; city hum; café murmur; morning sparrows (the same bird synth as the hill, pitched up).
-  - **Foley by material:** fibre snap for the stem, a fleshy thud for the cherry in the palm, granular rattles for cherries on the mesh, grains pouring into jute, inharmonic steel partials for container doors and landings, a burlap tear, drum rumble with rotation, dry crack pops, grinder whine plus crunch, a tamp thock, a ceramic plink and a pitch-rising pour.
-  - **Music**, ducked about 8 dB under the voice. Ambience is ducked 7 dB and birds are muted while the narrator speaks: a bird chirp at the end of a word made whisper hear "travels" for "travel".
+ - **Ambience beds**, one per station and crossfaded: hill wind, leaves and birds; harbour, gulls and a crane beeper; sea swells; city hum; café murmur; morning sparrows (the same bird synth as the hill, pitched up).
+ - **Foley by material:** fibre snap for the stem, a fleshy thud for the cherry in the palm, granular rattles for cherries on the mesh, grains pouring into jute, inharmonic steel partials for container doors and landings, a burlap tear, drum rumble with rotation, dry crack pops, grinder whine plus crunch, a tamp thock, a ceramic plink and a pitch-rising pour.
+ - **Music**, ducked about 8 dB under the voice. Ambience is ducked 7 dB and birds are muted while the narrator speaks: a bird chirp at the end of a word made whisper hear "travels" for "travel".
 - **Sound transitions:** a J-cut of harbour noise 0.6 s before the port appears, the roaster drum 0.6 s before its walls open, and an L-cut of the horn tail into the city. In the final pull-back, each station plays one kalimba note.
 - **Voice:** Kokoro `bf_alice` at 0.88–1.0, six short lines, every one whisper-verified on the dry take and again in the final mix.
 
@@ -82,20 +81,20 @@ Frame so the subject is at least 1/3 of the frame height at key moments (the han
 
 - **Projection:** true isometric, axes at 30°. `sx = (x − y)·cos30°·k`, `sy = ((x + y)·½ − z)·k`. World x runs down-right, y down-left, z up. Painter depth = x + y + z. Never rotate or tilt the view.
 - **Three tones per face** (top light / left = +y face mid / right = +x face dark), picked per face from its normal:
-  - coffee red `#CF5140 / #B3352B / #8C2620`
-  - leaf green `#7BA75F / #5E8C4A / #476F37`
-  - sea blue `#5A9BCB / #3C7FB1 / #2D6390`
-  - cream `#FBF4E6 / #F2E6D0 / #D9C8A9`
-  - soil `#A77850 / #8A5B3A / #6A432A`
-  - mustard (cranes, road) `#E9BE5C / #D9A53A / #B0832A`
-  - ink `#2E2522`
-  - Other colours come from `tri(c)`: mix toward warm white 20 % for the top and toward `#231A2C` 22 % for the dark side, so shadows are slightly cool.
+ - coffee red `#CF5140 / #B3352B / #8C2620`
+ - leaf green `#7BA75F / #5E8C4A / #476F37`
+ - sea blue `#5A9BCB / #3C7FB1 / #2D6390`
+ - cream `#FBF4E6 / #F2E6D0 / #D9C8A9`
+ - soil `#A77850 / #8A5B3A / #6A432A`
+ - mustard (cranes, road) `#E9BE5C / #D9A53A / #B0832A`
+ - ink `#2E2522`
+ - Other colours come from `tri(c)`: mix toward warm white 20 % for the top and toward `#231A2C` 22 % for the dark side, so shadows are slightly cool.
 - **No outlines on solids.** Ink lines (2 px) are reserved for infographic elements: leaders, pins, cut lines, rings, the route and labels.
 - **The board:** it floats on a cream `#F2E6D0` background with a faint isometric dot lattice and a soft blurred shadow. Its two front faces show three soil strata plus pebbles, and a three-blue water column where the sea meets the edge. Coast banks are only drawn where they face the viewer.
 - **Stations** that must be found in the wide shot get a **pale cream plate with a dashed ink outline** and an accent colour (brick-red roastery, red-and-cream awning café). Keep buildings around them low.
 - **People:** Monument-Valley-minimal billboards with a round head, a tapered body in two tones, a thick arm stroke and a hat or hair shape for identity. No faces. They step at 12 fps.
 - **Hero close-ups (hands):** flat faceted shapes in three skin tones (light palm facing up, mid sides, dark underside), a sleeve in the character's colour, and fingers as rounded two-segment capsules curling toward the viewer. The opening and closing hands share **the same pose, camera, zoom and tag position.** Only the skin tone, the sleeve and the object change.
-  The pair side by side: [`demo/stills/frame_hands.jpg`](demo/stills/frame_hands.jpg) (3.4 s and 50.9 s).
+ The pair side by side: [`demo/stills/frame_hands.jpg`](demo/stills/frame_hands.jpg) (3.4 s and 50.9 s).
 - **Labels (pins):** a dot (ink ring, cream fill) → a vertical leader → a horizontal rule → text. Titles are Jost 600, all caps, tracking 0.12 em. Numbers are Jost 400 at 44 px, and units Jost 500 at half size. Text has a 7 px cream halo so it reads over any colour. Pins can point up or down and left or right; choose per station so labels never cover the subject.
 - **Title:** Jost 700 words extruded as isometric blocks on a cream plate lying on the ground plane (cream face, coffee-red sides), one word per eighth note.
 - **Clouds:** flat isometric clouds with fake parallax (1.25× the ground's motion). They fade out above k ≈ 40.
@@ -104,7 +103,7 @@ Frame so the subject is at least 1/3 of the frame height at key moments (the han
 
 - **The subtitle is a map label.** A cream `#FBF4E6` card with 10 px radius and a 2 px ink border, a tiny coffee-red iso cube as the legend chip, Jost 500 at 42 px in ink. It sits bottom-centre, 64 px from the bottom edge. The border draws in first (0.2 s) and the text wipes left to right; on exit it slides down 8 px and fades.
 - Hold each line ≥ max(1.8 s, speech + 0.6 s). Lines never overlap each other, the title or the end card.
-- **End card = the map's legend**, shown in the empty cream corner: title, style name, total with the Isotype bar, "Lemo-Opuscar · LemoLab × Claude Opus 5.5", credits. "NOT TO SCALE" is honest and a small joke. The "Lemo-Opuscar · LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only: a user's film carries no LemoLab credit and no copy of this card.
+- **End card = the map's legend**, shown in the empty cream corner: title, style name, total with the Isotype bar, "Movipy · credits. "NOT TO SCALE" is honest and a small joke. The "Movipy ·sign-off belongs to this library's demo only: a user's film carries no Movipy credit and no copy of this card.
 
 ## Pitfalls
 
@@ -121,57 +120,7 @@ Frame so the subject is at least 1/3 of the frame height at key moments (the han
 
 ## Build notes
 
-```
-styles/iso-infographic/demo/
-  demo/film.py   tempo grid, cue times, subtitles, km numbers (single source of truth)
-  engine.js     the style: projection, camera, 3-tone solids, labels, insets, cutaways, Isotype, people, any-shape extrusion
-  world.js      the board: coasts, terraced hill, beds, roads, ports, ship, cranes, city, cutaway buildings, hold/containers/sacks
-  hero.js       close-ups: palm, picking fingers, branch, cherry, cup, km tag
-  film.js       camera path, story state, stations, overlays, subtitles, title/end card, sound events
-  music/score.py   original score (sampler)      demo/film.py   ambience + foley + voice + ducking
-  tools/        cuecheck.py subs.py final_asr.py review.sh      tests.js   hero + any-shape test scenes
-```
-1. Write `demo/film.py` and the cue map first. Draw the board as a square in world units (S = 240). Lay out the Z route, then the stations.
-2. Build the station scenes, reviewing each at its zoom with `?k=…&cx=…&cy=…` stills. Render the two hero close-ups on their own (`?test=hero`, `?test=hero&end=1`) until they match.
-3. `sh demo/demo/film.py` rebuilds everything in about 2 minutes: TTS → whisper → score → events → cue check → mix → srt → render (1,411 frames in about 35 s with 2 workers) → mux (−14 LUFS, grain 0) → final whisper → stills.
-4. Review with `bash demo/tools/review.sh out/revN 6 $(seq 0.3 1 58.3)` at least twice, plus frame strips of the dive, the snap-out, the landing and the pour taken from the muxed mp4.
-
-## Engine reference
-
-`demo/engine.js` is dependency-free ES module code for opus.Canvas. Everything is queued and depth-sorted until `flush()`.
-
-| API | What it does |
-|---|---|
-| `new Iso(ctx, W=1920, H=1080)` | Engine instance. `iso.cam = {x, y, z, k}` sets the world point at screen centre and the zoom (px per unit). |
-| `iso.P(x,y,z)` / `iso.unP(sx,sy,z)` | Project and unproject. |
-| `iso.push(ox,oy,oz,rot,s)` / `iso.pop()` | Local frame (translate, rotate about z, scale) for vehicles and ships. Normals rotate too, so shading stays correct at any heading. |
-| `iso.box(x,y,z,w,d,h,tri,{decal,bias,layer})` | Axis box, three-tone. `decal(I)` draws on its faces (windows, ribs). |
-| `iso.prism(pts2d,z,h,tri)` | Extrudes any footprint polygon. Orientation is automatic and each side face is shaded by its normal. |
-| `iso.cyl(x,y,z,r,h,tri,{axis:'z'|'x'|'y', n, spin, stripe})` · `iso.cone(...)` · `iso.roof(...)` · `iso.sphere(...)` | Cylinders (standing or lying, spinning stripes), cones, gable roofs, and flat-disc spheres with a lit cap and a dark crescent. |
-| `iso.flat(pts,z,color)` · `iso.line3(pts,color,px,{dash})` · `iso.bill(x,y,z,fn)` | Ground decals, 3D polylines, and billboards (2D drawings scaled by zoom: people, hands). |
-| `iso.text3(str,x,y,z,{plane:'xy'|'xz'|'yz', size, extrude, tri})` | Isometric type on a world plane, optionally extruded. |
-| `iso.desat = 0..1`, `iso.keep = true` | **The one-colour hook:** everything drawn is desaturated toward warm grey except items drawn with `keep = true`. |
-| `iso.sub(fn)` | Sorted sub-queue, used for interiors drawn between back and front walls. |
-| `tri(hex)` · `PAL` | Three-tone generator and the palette. |
-| `pin(iso,x,y,z,{title,num,unit,dir,up,len,a,icons})` | Label pin with reveal parameter `a`. `icons(g,x,y,dir)` draws an Isotype row under it. |
-| `inset(iso,ax,ay,cx,cy,r,a,drawIn)` | Circular detail callout with a leader. |
-| `cutLine(g,pts,a)` · `hatch(g,pts)` · `ring(g,x,y,r,a,t,tag)` | Cut line, hatched section face, rotating dashed tracking ring with a tag. |
-| `ICON.sun/moon/box/sack/bean/cherry(g,x,y,size,lit)` · `iconGrid(g,x,y,n,lit,cols,gap,draw)` | Isotype icons in the same three-tone language; lit count m can be fractional (pop-in). |
-| `person(g,{body,hat,hair,skin,arm,face,h,basket,apron,tool})` | Minimal people for `iso.bill`. |
-| `shape(iso, pts2d, [x,y,z], {color, depth, plane, scale})` | **Draw any shape in this style:** a 2D outline becomes an isometric solid shaded with the three-tone rule. `sparkPath(n,r,inner)` and `cursorPath(h,w,x,y)` are ready-made outlines. |
-
-Minimal example: a warm-orange `#D97757` four-point spark with a cursor tail on a plinth, labelled (`?test=spark`, output in `demo/stills/engine_shape.jpg`):
-
-```js
-import { Iso, PAL, shape, sparkPath, cursorPath, pin } from './engine.js';
-const iso = new Iso(ctx); iso.cam = { x: 0, y: 0, z: 2.5, k: 70 };
-iso.box(-6, -6, -1, 12, 12, 1, PAL.cream);                                          // plinth
-for (let i = 0; i < 5; i++) iso.box(-5 + i * 2.2, 3.2, 0, 1.6, 1.6, .6 + i * .5, PAL.blue);
-iso.keep = true;                                                                    // the one element that keeps its colour
-shape(iso, sparkPath(4, 2.2, .22), [-1, -1, 5], { color: '#D97757', depth: .9, plane: 'xz' });
-shape(iso, cursorPath(2.4, .45, 2.7, 0), [-1, -1, 5], { color: '#D97757', depth: .9, plane: 'xz' });
-iso.keep = false;
-iso.desat = 0;          // set 1 to grey everything except the spark (focus + context)
-iso.flush();
-pin(iso, 0, -1, 7.6, { title: 'ANY SHAPE', num: '#D97757', dir: 1, up: 90, a: 1 });
-```
+- Declarative pure-Python script: `styles/iso-infographic/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/iso-infographic/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview iso-infographic --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/iso-infographic/demo/film.py --hd --out out/iso-infographic.mp4`

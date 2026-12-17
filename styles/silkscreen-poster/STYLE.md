@@ -132,7 +132,7 @@ All far from our demo:
 - Openings: **the empty screen** (light through a blank mesh, a stencil being exposed); **the accent first** (a lone product in the bright ink on bare paper); **the finished wall at night**, then back to the table.
 - Endings: **the drying rack** (prints clipped in a row, swaying); **the poster in use** (pasted on a bus shelter, rain starting); **the last pull is paper** (the squeegee runs dry, leaving a white silhouette).
 
-A new place is a new scene in `movipy/scenes.js`; reusing the demo's places or timeline is not a way to make a film.
+A new place is a new scene in `demo/film.py`; reusing the demo's places or timeline is not a way to make a film.
 
 ---
 

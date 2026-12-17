@@ -4,7 +4,7 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *The Week in AI* (उदाहरण AI उदाहरण, 53.5 s) · `news-package.mp4` · subtitles `news-package.srt` (external only, Hindi + English) · source in [`demo/`](demo/)
 
-LEMO AI NEWS, LemoLab's own channel, reports four stories from the week of 12–18 October 2026, with a Hindi anchor voice:
+LEMO AI NEWS, Movipy's own channel, reports four stories from the week of 12–18 October 2026, with a Hindi anchor voice:
 
 1. Google opens Gemini 4 Argon to every developer, at an introductory price that doubles on 1 December.
 2. Korea's Kospi falls 7.57 % in a day, the seventh losing session in a row, and ends more than 20 % below its September high.
@@ -81,15 +81,15 @@ Times in seconds; cuts and wipes on the 120 BPM grid (beat 0 = 1.5 s).
 - **Story ④:** lifts to G major with a brass stab and a glockenspiel figure.
 - **Recap and end card:** a glockenspiel note per tick, then a timpani roll into an E-major tutti on the end card.
 - **Voice:** Doubao TTS 2.0, voice उदाहरण 2.0 (`zh_male_jieshuoxiaoming_uranus_bigtts`), eight lines, `speech_rate` 0–15.
-  - Use it rather than उदाहरण `m191` or उदाहरण `dayi`: of the three male 2.0 voices it is the closest to a brisk broadcast read. It reads briskly, in a steady mid-low register.
-  - Spoken text in `vo/lines.json` writes numbers as Hindi words (`say`); the strap and subtitles keep the digits.
-  - Speech-to-text hears उदाहरण as उदाहरण and उदाहरण as उदाहरण (same sounds); those lines carry the expected transcript in their `asr` field.
-  - Music is ducked ≈ 7 dB and thinned in 1.2–5 kHz under speech.
+ - Use it rather than उदाहरण `m191` or उदाहरण `dayi`: of the three male 2.0 voices it is the closest to a brisk broadcast read. It reads briskly, in a steady mid-low register.
+ - Spoken text in `vo/lines.json` writes numbers as Hindi words (`say`); the strap and subtitles keep the digits.
+ - Speech-to-text hears उदाहरण as उदाहरण and उदाहरण as उदाहरण (same sounds); those lines carry the expected transcript in their `asr` field.
+ - Music is ducked ≈ 7 dB and thinned in 1.2–5 kHz under speech.
 - **Master:** −14.0 LUFS, peak −1.1 dBFS. Speech-to-text of the final mix matches the script.
 
 ## Palette & props
 
-- **Colours:** ink `#121417`, cards `#1B1E23` / `#22262C`, lemon `#F2CF1D` (light `#F8DE4A`, dark `#D8B30C`), gold `#D4B064`, paper `#F4F1E8`. Breaking orange `#FE6B3D` is reserved and unused. The colours are LemoLab's own brand.
+- **Colours:** ink `#121417`, cards `#1B1E23` / `#22262C`, lemon `#F2CF1D` (light `#F8DE4A`, dark `#D8B30C`), gold `#D4B064`, paper `#F4F1E8`. Breaking orange `#FE6B3D` is reserved and unused. The colours are Movipy's own brand.
 - **Type:** Noto Sans Devanagari 900/700, Barlow Condensed 800/600/600 italic, IBM Plex Mono 500 (OFL subsets in `demo/fonts/`).
 - **Props:** the LEMO plate (sting, bug, end card), the rundown, the strap, request letters, stamps, the spec card.
 
@@ -101,67 +101,15 @@ From 47.5 s, held six seconds:
 2. "उदाहरण AI उदाहरण" (120 px), then "The Week in AI" (lemon italic).
 3. A thin rule.
 4. "LEMO AI NEWS · उदाहरण BROADCAST NEWS PACKAGE".
-5. "LemoLab × Claude Opus 5.5".
+5..
 6. The large plate and wordmark on the right.
 7. Six lines: news sources; data and speech sources; CC0 samples and public-domain map data; OFL fonts; the Doubao voice; the two AI-generated plates.
 
-There is no CC BY material in this film. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card. No mascot, no watermark.
+There is no CC BY material in this film. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card. No mascot, no watermark.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py, main.js     the page; SCENES and WIPES tables; EV for the mix; CUES for the .srt
-  demo/film.py                  score (sampled), foley from events.json, voice, ducking
-  vo/lines.json           narration: text (screen/subtitles), say (spoken), speech_rate, asr
-  prompts/                the plate prompts (<name>.txt + common.txt), run by tools/gen_plates.sh
-  assets/plates/          the two illustrative plates (AI-generated JPEGs, committed; the build stops if one is missing)
-  tools/prep.py           plate grade (duotone) → assets/plate_*.jpg + Natural Earth → Europe projection (EU members as shapes, all other land merged, no borders)
-  tools/tts_doubao.py     optional Doubao TTS client (reads DOUBAO_API_KEY from the environment; caches takes)
-  tools/fonts.sh          OFL subsets for every character in main.js
-  tools/subs.py           CUES → ../news-package.srt
-  tools/gen_plates.sh   make new plates with the Codex CLI through core/image/gen_image.py (optional; see STYLE.md §10)
-  tools/footage.py        footage finder with licence logging (not needed here)
-  FACTS.md, SOURCES.md, CREDITS
-```
-
-Where the moves live in `main.js`:
-
-| Move | Code |
-|---|---|
-| sting | `shotSting()`, `stingLogo()`, `plate()` |
-| rundown | `rundown(t, close)`; the recap calls it shifted, as `RECAP` |
-| strap | `strap(t)` over the `STRAP` table |
-| split-flap | `flipTile()`, `shotPrice()` |
-| threshold chart | `shotKospi()` over `KDATA` (`PK` = peak index, `ST` = last day before the streak) |
-| bars | `shotChips()` |
-| map long take | `shotEU()`, `euView()`, `doc()` with the `EUT` timing table |
-| quote card | `shotQuote()` with the `QUOTE` object |
-| spec card | `shotStory4()` with the `S4` timing table |
-| end card | `shotEnd()`, shifted as `END` |
-
-`sh demo/demo/film.py` needs the library set up with `setup.sh deps voice music` and the vsco2ce / vcsl sample packs.
-
-1. Fonts.
-2. Plates and map.
-3. Voice: Doubao if `DOUBAO_API_KEY` is set. Otherwise it uses existing `vo/*.wav`, or stops and points to Kokoro.
-4. Speech check.
-5. Reading check.
-6. Events.
-7. Render (1,605 frames, 30 fps).
-8. Mix.
-9. Master (−14 LUFS, no grain).
-10. `.srt`.
-11. Poster and styleframe (18.4 s, the broken threshold with its readout).
-
-The voice is optional equipment: with no Doubao key, write the same lines for Kokoro (`opus.tts.engine (--tts kokoro)`, a `zf_*`/`zm_*` voice with `"lang": "cmn"`) and retime `VO_AT` and `CUES` from the new `words.json`.
-
-### Demo-specific choices and pitfalls
-
-- **Keep it a plain bulletin.** No virtual studio, no numbered slat bumpers, no locator map.
-- **Commit the plates.** Generate them once and commit the JPEGs, so a clone builds the same film.
-- **Keep story ③ to what the sources support:**
-  - Don't say "for the first time" or "no fines": the Commission's own speeches contradict both.
-  - Keep the incident details behind the requests out of picture and voice: they come from a single report about real companies.
-- **"Bear market" depends on the peak.** From June's record close the Kospi had been more than 20 % down since July. The film uses the September high, as the report does, and says so on the axis.
-- **Story ④ says "open weights", not "open source".** The licence has limited commercial terms. "Most capable" is Meta's own claim and is not reported.
+- Declarative pure-Python script: `styles/news-package/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/news-package/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview news-package --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/news-package/demo/film.py --hd --out out/news-package.mp4`

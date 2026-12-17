@@ -73,7 +73,7 @@ Subtitles are baked slips drawn by the page at the bottom left (black newsprint 
 | Album | 40.5–43.3 | pizzicato eighths with the drops | |
 | Ending | 43.3–52 | glockenspiel music box; an F major chord on the title (harp, glockenspiel, contrabass pizzicato, horn); a last harp and glockenspiel under the sign-off | |
 
-Mix (`demo/demo/film.py`): the voice is compressed and set by RMS about 10 dB over the music; while it speaks the music ducks 4 dB and its 300 Hz–4 kHz band another 6 dB. Peaks are limited to about 11 dB over the RMS before the master, so `opus.film mux` lands at −14 LUFS with true peak below −1 dB.
+Mix (`demo/film.py`): the voice is compressed and set by RMS about 10 dB over the music; while it speaks the music ducks 4 dB and its 300 Hz–4 kHz band another 6 dB. Peaks are limited to about 11 dB over the RMS before the master, so `movipy.film` lands at −14 LUFS with true peak below −1 dB.
 
 ## Palette & props
 
@@ -83,30 +83,11 @@ Mix (`demo/demo/film.py`): the voice is compressed and set by RMS about 10 dB ov
 
 ## End card
 
-The last shot's collage: *The Inverted Jenny* (IM FELL English italic on a black slip) and उदाहरण (Noto Sans Devanagari Black on a cream slip) top left from 47.15 s; from 49.55 s three slips at the bottom right: *Vintage Engraving Collage* in small caps on newsprint, उदाहरण on mustard, and `LemoLab × Claude Opus 5.5` in Courier Prime Bold on a black slip (about 36 px). The inverted plane flies out of frame; held to 52.0 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+The last shot's collage: *The Inverted Jenny* (IM FELL English italic on a black slip) and उदाहरण (Noto Sans Devanagari Black on a cream slip) top left from 47.15 s; from 49.55 s three slips at the bottom right: *Vintage Engraving Collage* in small caps on newsprint, उदाहरण on mustard, and `` in Courier Prime Bold on a black slip (about 36 px). The inverted plane flies out of frame; held to 52.0 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py        one command: archive images and fonts (if missing) → voice (if missing) + speech check → timeline → parts → events → picture → mix → master → subtitles → readcheck → poster, styleframe
-  demo/film.py      render(t): seven scenes (A sky, B press, C post office, D scissors, E tower, F album, G sky) with their own cameras, the oval / whip / slot transitions, subtitles, EV, TEXTS
-  src/bake.py     old paper, torn colour papers, palette, save()
-  src/bake2.py    stamp plates, plane cut-out, halftone, ransom letters, slips, subtitle slips, silhouette, scissors, press, roller, sheet, album, tower, end slips
-  src/collage_lib.py   noise, paper texture, torn edges, masks, cut-out with margin, engrave()
-  src/timeline.py voice starts and subtitle cues → demo/film.pyon, src/cues.json
-  demo/film.py          voice + foley + score from events.json and demo/film.pyon → out/mix.wav
-  make_fonts.py   IM FELL, Courier Prime, Noto Sans Devanagari subsets (OFL)
-  vo/lines.json   the voice script (Kokoro bm_george; asr overrides for the numbers)
-  SOURCES.jsonl   the archive images: file, download URL, Commons page, licence
-  FACTS.md        every fact in the film with its source
-  CREDITS
-```
-
-- `sh styles/vintage-collage/demo/demo/film.py` from the library root (renders at 24 fps with `--workers 2`; `WORKERS=3` for more). On a fresh clone first run `sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments vsco2ce` and `sh tools/fetch.sh instruments vcsl`. The first run also needs the network for the fonts and the archive images.
-- **The archive images are not in git** (`demo/raw/`, gitignored). `demo/film.py` downloads any missing one from the URL in `demo/SOURCES.jsonl`; all four are public domain on Wikimedia Commons: the 1918 24c Curtiss Jenny stamp scan, the Harris & Ewing photo of the Polo Field on 15 May 1918, and the Pearson Scott Foresman scissors and printing press drawings (pages and credits in `demo/CREDITS`). The baked parts (`demo/parts/*.png`) are regenerated from them; `PARTS=1` forces a re-bake.
-- Fonts: after changing a Hindi string or a subtitle, delete `demo/fonts/NotoSerifSC-*.woff2` (the subsets) and run with `PARTS=1`.
-- Speed: the parts bake in about 15 s; 1080p frames take a few ms each in opus.Canvas (1,248 frames in about a minute with two workers); the master with grain is the slow step.
-- `?from=A&to=B` renders a span of the film (`Film.render_frame / Film.cue = B − A`), for re-rendering a few seconds.
-- Readcheck: every on-screen text passes except the three end-card slips, which are on screen 2.1–2.4 s where readcheck asks 2.8–3.0 s: `sig_style_en` (Vintage Engraving Collage, 2.44 s), `sig_style_zh` (उदाहरण, 2.28 s), `sig_line` (LemoLab × Claude Opus 5.5, 2.12 s). The whole end card (title from 47.15 s) holds 4.85 s. Subtitles are checked against the `.srt` (every cue ≥ 2.26 s).
-- Demo-specific pitfalls: the inverted stamp has to be made by turning the blue plate about the oval's centre, not by flipping the image; the camera may not leave the paper (clamp or tile the table); the bottom-left subtitle corner pushed the comparison's baseline up.
+- Declarative pure-Python script: `styles/vintage-collage/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/vintage-collage/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview vintage-collage --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/vintage-collage/demo/film.py --hd --out out/vintage-collage.mp4`

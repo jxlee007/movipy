@@ -65,7 +65,7 @@ Each cue holds until 0.6 s after its line (shortest 2.82 s). Subtitles are drawn
 | Near-silence | 38.2–38.85 | |
 | The wood | 38.85–50.8 | harp falling as the circle closes; guitar, strings; the flute phrase completes on D; harp strum and closing chord at 45, a light harp figure under the end card, fading to 50.8 |
 
-Mix (`demo/demo/film.py`): the voice is compressed and set by RMS 10 dB over everything under it; while it speaks the music ducks about 5 dB and gives up about 7 dB more in 300 Hz–4 kHz. Pencil foley follows the page's drawing events; ambience follows the camera height (meadow above, low-passed as it sinks, a quiet earth tone below). The crest factor is held to about 11 dB so `opus.film mux` masters to −14 LUFS with true peaks under −1 dB.
+Mix (`demo/film.py`): the voice is compressed and set by RMS 10 dB over everything under it; while it speaks the music ducks about 5 dB and gives up about 7 dB more in 300 Hz–4 kHz. Pencil foley follows the page's drawing events; ambience follows the camera height (meadow above, low-passed as it sinks, a quiet earth tone below). The crest factor is held to about 11 dB so `movipy.film` masters to −14 LUFS with true peaks under −1 dB.
 
 ## Palette & props
 
@@ -75,28 +75,11 @@ Mix (`demo/demo/film.py`): the voice is compressed and set by RMS 10 dB over eve
 
 ## End card
 
-In the sky of the last wide shot: *The Other Half* / उदाहरण written top left (from 45.2 s, with a pencil underline); top right, written stroke by stroke from 45.85 s, *Colored-Pencil Science Illustration* / उदाहरण, a short rule, and `LemoLab × Claude Opus 5.5` (30 px), complete at 47.8 s and held to 50.8 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+In the sky of the last wide shot: *The Other Half* / उदाहरण written top left (from 45.2 s, with a pencil underline); top right, written stroke by stroke from 45.85 s, *Colored-Pencil Science Illustration* / उदाहरण, a short rule, and `` (30 px), complete at 47.8 s and held to 50.8 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py       one command: font (if missing) → voice (if missing) → speech check → events → picture → mix → master → subtitles → readcheck → poster and styleframe (one frame, 11.0 s)
-  demo/film.py     the page and the font face
-  main.js        world (soil, trees, roots, hero roots, fungus, grains, network), the pencil G-buffer and post shaders,
-                 shots and camera views (magnifier, focus, follow), labels, subtitles, end card, EV, TEXTS — render(t)
-  demo/film.py         voice + pencil foley + ambience + score from events.json → out/mix.wav
-  glyphs.json    glyph skeletons for the stroke-by-stroke lettering (tools/skeleton.py)
-  voice/         lines.json (Kokoro bf_emma, rendered to out/voice/ with dur.json)
-  tools/make_font.py   LXGW WenKai subset from fonts/src/ (every Devanagari Hindi characters in main.js)
-  tools/skeleton.py    glyph skeletons → glyphs.json
-  tools/subs.py        bilingual .srt from the subtitle events
-  tools/poster.py      poster.jpg and stills/styleframe.jpg: the frame at 11.0 s, JPEG under 500 KB
-  fonts/         OFL-lxgwwenkai.txt (the .ttf files are local)
-  FACTS.md       the claims in the narration and their sources
-```
-
-- `sh styles/colored-pencil/demo/demo/film.py` (24 fps, `--workers 2`; `WORKERS=3` for more). On a fresh clone first run `sh tools/fetch.sh voice` and `sh tools/fetch.sh instruments freepats`, `… vsco2ce`, `… vcsl`. The font is downloaded on the first run (LXGW WenKai v1.245.1, pinned; `glyphs.json` was made from it). Delete `demo/fonts/LXGWWenKai-subset.ttf` after any text change. opus.gl3d comes from the library's `node_modules`.
-- Debug: `python demo/film.py demo/film.py --draft|--hd|--still styles/colored-pencil/demo 22` (film seconds); `--q 'all=1'` shows everything drawn; `--q 'dbg=0|1|2|3'` shows the G-buffers; `--q 'from=0&to=10'` renders a stretch (the events and the mix follow `FROM`/`TO`).
-- `python demo/film.py --check`: the three labels, the "?" and the title pass; the end card does not. The checker counts the whole card (style name in Hindi and English plus the sign-off, 60 characters) as one text from the moment it starts being written (45.88 s) and asks for 6.43 s on screen; it gets 4.92 s before the film ends. The sign-off line itself is complete at 47.8 s and held 3.0 s.
-- Demo-specific pitfalls: the magnifier view hides the general roots and worms (they would bury the hero root); the hero root and the thread bundle are placed so the subtitle corner stays empty in the close-ups; the forest network is drawn with thick threads (≈ 0.03 units) because the fine ones shimmer at wide scale.
+- Declarative pure-Python script: `styles/colored-pencil/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/colored-pencil/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview colored-pencil --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/colored-pencil/demo/film.py --hd --out out/colored-pencil.mp4`

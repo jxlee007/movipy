@@ -1,7 +1,7 @@
 """Frame-by-frame compositing: shot list → white balance → grid / split screen / crowd light trails → unified grade (film curve + desaturation + warm tone + bloom) → text → grain + 1.85:1 letterbox.
 Usage: python tools/render.py out/picture.mp4
       python tools/render.py --still sec out.jpg [sec out.jpg …]   (grab stills: style frames, spot-checking transitions)
-A full render also writes work/texts.json (the frames and box of each on-screen text) for readcheck (demo/index.html reads it)."""
+A full render also writes work/texts.json (the frames and box of each on-screen text) for readcheck."""
 import os, sys, subprocess, math, json
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 os.chdir(os.path.join(HERE, '..'))

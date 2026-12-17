@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *TRANQUILITY.LOG* (59.8 s) · `ascii-crt.mp4` · source in [`demo/`](demo/)
 
-
 Brief the demo was made to: a 30–60 second film in the CRT ASCII Terminal style.
 
 ## Story & structure
@@ -54,20 +53,20 @@ Why this route, for this story: the title typed as a file the machine opens made
 ## Score structure
 
 - **Music**: an original Carpenter-style analog synth score, rendered in numpy and numba.
-  - **Sound sources**: PolyBLEP saw and square oscillators, a resonant 4-pole ladder filter with moving cutoff, and filter envelopes. Add slow tape wow (±3 cents), a long reverb on the pad and gated reverb on the hits.
-  - **Grid and key**: D minor at 100 BPM, with every cut on a bar or beat.
-  - **Cue shape**: silence under boot, then a drone and a square-wave 16th sequencer while the machine wakes.
-  - **The hard cut**: on the handshake the whole score drops to digital zero, reverb tails included, for five seconds.
-  - **Climax**: a single saw arpeggio grows as the letters fall and opens into Bbmaj7 on the color change. **The only major chord** (D major) lands on the reply.
-  - **Never chiptune.**
+ - **Sound sources**: PolyBLEP saw and square oscillators, a resonant 4-pole ladder filter with moving cutoff, and filter envelopes. Add slow tape wow (±3 cents), a long reverb on the pad and gated reverb on the hits.
+ - **Grid and key**: D minor at 100 BPM, with every cut on a bar or beat.
+ - **Cue shape**: silence under boot, then a drone and a square-wave 16th sequencer while the machine wakes.
+ - **The hard cut**: on the handshake the whole score drops to digital zero, reverb tails included, for five seconds.
+ - **Climax**: a single saw arpeggio grows as the letters fall and opens into Bbmaj7 on the color change. **The only major chord** (D major) lands on the reply.
+ - **Never chiptune.**
 - **Silence is the main instrument.** Handshake, message and cursor blinks play over room tone only, and there are 1.5 s of silence before the picture forms.
 - **Foley** (all synthesized):
-  - **Relay and degauss**: relay click, degauss hum (60 Hz plus harmonics decaying over 0.35 s, with a thump).
-  - **Keys**: buckling-spring keys (plastic click, a 3.4 kHz spring ping, key-cap thock). The space bar is duller and Enter heavier. Remote characters get a dry teletype tick.
-  - **Modem**: an original handshake (2100 Hz answer tone with two phase reversals, a dual tone, 1200/2400 FSK, scrambled band noise, all band-limited to a phone line).
-  - **Beeps**: a square-wave error beep, a lower one for the final error, and a 1 kHz BEL for the reply.
-  - **Particles**: particle landings as clusters of tiny 2–6 kHz ticks.
-  - **Room tone**: a fan bed with 120 Hz hum and a **very quiet** 15.7 kHz flyback whine (about −50 dBFS before loudness normalization).
+ - **Relay and degauss**: relay click, degauss hum (60 Hz plus harmonics decaying over 0.35 s, with a thump).
+ - **Keys**: buckling-spring keys (plastic click, a 3.4 kHz spring ping, key-cap thock). The space bar is duller and Enter heavier. Remote characters get a dry teletype tick.
+ - **Modem**: an original handshake (2100 Hz answer tone with two phase reversals, a dual tone, 1200/2400 FSK, scrambled band noise, all band-limited to a phone line).
+ - **Beeps**: a square-wave error beep, a lower one for the final error, and a 1 kHz BEL for the reply.
+ - **Particles**: particle landings as clusters of tiny 2–6 kHz ticks.
+ - **Room tone**: a fan bed with 120 Hz hum and a **very quiet** 15.7 kHz flyback whine (about −50 dBFS before loudness normalization).
 - **Voice**: the machine's log, read by Kokoro `am_echo` at speed 0.8. Process it with 16% ring modulation at 52 Hz, a 6 ms comb (0.22), a 140–7000 Hz band-pass and soft saturation. Whisper still reads it 5/5. Use 4–6 short lines. Under the voice the music is ducked about −8 dB. The master is −14 LUFS with no grain (the noise lives in the picture).
 
 ## Palette & props
@@ -76,35 +75,18 @@ Why this route, for this story: the title typed as a file the machine opens made
 - **Ramp values**: attributes dim / normal / bold = 0.42 / 0.7 / 1.0; dither amplitude 0.7; cells with luminance < 0.05 stay blank. Negative sampled 3×6 per cell: R = amber luminance, G = second-color luminance, B = a flag such as "night side". Rooms get a 3×3 local-contrast boost.
 - **Earth that reads as Earth**: continent polygons in lon/lat (rasterized once to an equirectangular mask) rather than noise. Ocean albedo 0.14 (sparse dim glyphs), land 0.96 (dense bold glyphs), clouds 0.5 (mid-density swirls). A narrow terminator (smoothstep −0.03…0.10) and the night side as sparse `.` only. Angle with a clear silhouette: Africa and Europe. Every continent that can come into view is drawn, Asia included as one landmass with Taiwan and Hainan, even where it lies on the night side; no borders.
 - **Lunar ground**: far ground darker and sparser (×0.3), near ground brighter and denser. The horizon gets a thin bright rim (10 px falloff). Craters: the left inner wall is in black shadow, the right inner wall is lit, the rim lip is bright. A few big defined foreground craters.
-- **CRT post** (`demo/crt.js`): R maps to amber: dim `#FF6605`, mid `#FFB000`, overexposed toward `#FFEBB8`. G maps to `#B8E0FF`. Four-level bloom at 0.55 plus a halo at 0.22. 3 px scanlines at 0.3; barrel curvature 0.045; unlit glass `#090604`; faint top-left reflection, 1.2% HV flicker.
+- **CRT post** (`demo/film.py`): R maps to amber: dim `#FF6605`, mid `#FFB000`, overexposed toward `#FFEBB8`. G maps to `#B8E0FF`. Four-level bloom at 0.55 plus a halo at 0.22. 3 px scanlines at 0.3; barrel curvature 0.045; unlit glass `#090604`; faint top-left reflection, 1.2% HV flicker.
 - **Afterglow**: τ = 0.12 s; one extra trail sample at t − 35 ms × 0.3.
 - **LOG strip**: dim dashed separator, inverse-video `LOG` tag, `> ` and the line in uppercase VT323 at 45 px; holds 1.4 s after the line is complete; idle states `TRANSMIT [#####.....] 40%`, `SENT … AWAITING REPLY`.
 - **Title**: the filename, typed with key clicks, plus a small dim sub-line.
 
 ## End card
 
-Typed over the final room shot (`ASCII / CRT TERMINAL`, `LemoLab × Claude Opus 5.5`), followed by the CRT power-off. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Typed over the final room shot (`ASCII / CRT TERMINAL`, ``), followed by the CRT power-off. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-styles/ascii-crt/demo/
-  term.js    glyph atlas, grid drawing, density ramps, image → cells
-  art.js     continent texture, earth shading, lunar ground, craters
-  crt.js     monochrome phosphor CRT post (Numba SIMD shaders / ModernGL)
-  main.js    the whole timeline: boot, handshake, message, reply, letter fall, fractal, room, end card, EV, SUBS
-  voice_fx.py  AI voice processing      demo/film.py  synthesized foley + ducking + score
-  music/score.py  original analog-synth score      tools/subs.mjs  export window.SUBS
-```
-
-1. `python demo/film.py demo/film.py --draft|--hd|--still styles/ascii-crt/demo --range 33.4:37.4:0.2` renders frames of any section; `?frame=earth|fractal|base|poster` renders single tests; `?nosub=1` renders without the LOG strip.
-2. `sh styles/ascii-crt/demo/demo/film.py` goes from zero to the finished film: TTS, voice FX, whisper, score, events, mix, SRT, render (1435 frames in about 50 s with 3 workers), mux, styleframe, poster.
-
-Pitfalls tied to this demo's props:
-
-- **Offscreen negative drift** shows up as doubled stars and misaligned crater edges across 200 columns.
-- **A noise-textured Earth reads as a textured ball.** Use continent silhouettes, a dark sparse ocean and a dot-only night side.
-- **Particles bursting from 13 letter centers stack into a glowing bar.**
-- **Earth letters rising through the still-visible sentence look messy.** Send them all behind the horizon first, then rise.
-- **The thick (stroked) atlas glyph closes the gaps of `M`.** For the fractal mask, sample a separate *thin* (fill-only) glyph bitmap.
-- **Lazily built data**: build the particle schedule before the foley pass, or the fall's foley is silent.
+- Declarative pure-Python script: `styles/ascii-crt/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/ascii-crt/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview ascii-crt --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/ascii-crt/demo/film.py --hd --out out/ascii-crt.mp4`

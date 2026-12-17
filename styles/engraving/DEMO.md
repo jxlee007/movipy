@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *The Honeybee, Plate VII* (40.0 s) · `engraving.mp4` · source in [`demo/`](demo/) · all words from [`demo/content.json`](demo/content.json)
 
-
 ## Story & structure
 
 A scene demo, not a story: a **museum object label** for the screen next to a case. One object (the honeybee), its name, three things you did not know about it, and where to see the real one ("see the living hive in Gallery 4").
@@ -102,30 +101,18 @@ The form is a trio-sonata texture: the grammar of engraving, then colour. Times 
 
 **The copper (opening only)**: base `#5e2a12 → #94502c → #4e220e`, a swirl of polishing hairlines (overlay), a soft studio window reflected across the plate (four panes, blurred 14 px, over a 90 px room glow), dark room toward the frame edges. Grooves: dark trough `#240c05`, a bright burr `rgba(255,226,186)` offset toward the light, a warm glint on the far wall. Burin: lit face `#d9e0e6`, shadow face `#262b30`, sharp ridge highlight, brass ferrule, mushroom-shaped wooden handle with grain; turned 0.22 rad (≤ 15°); swarf a thin, narrowing copper ribbon curling irregularly (turns open out as it grows, an occasional twist).
 
-**Subjects**: the honeybee (`subjects/bee.js`) with three drawn magnifications — compound eye, hamuli (wing hooks), corbicula (pollen basket) — in `subjects/details.js`; a second built-in subject, the great scallop (`subjects/scallop.js`), used by `content_alt.json`.
+**Subjects**: the honeybee (`demo/film.py`) with three drawn magnifications — compound eye, hamuli (wing hooks), corbicula (pollen basket) — in `demo/film.py`; a second built-in subject, the great scallop (`demo/film.py`), used by `content_alt.json`.
 
 ## End card
 
-The title is part of the plate (engraved, not a separate card). End card: a translucent tissue guard falls over the plate; on it, engraved: film title, style name, `LEMO-OPUSCAR`, `LemoLab × Claude Opus 5.5`, three credit lines. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+The title is part of the plate (engraved, not a separate card). End card: a translucent tissue guard falls over the plate; on it, engraved: film title, style name, `Movipy`, ``, three credit lines. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-sh styles/engraving/demo/demo/film.py              # voice → check → score → events → mix → cue check → srt → frames → mux → stills
-```
-- `opus/`: `burin.js` (lines), `plate.js` (sheet, lettering, roundels), `wash.js` (colour), `copper.js` (copper, burin, swarf), `index.js` (public entry + `engraveShape`).
-- `demo/subjects/`: `bee.js`, `details.js` (eye, hamuli, corbicula roundel drawings), `scallop.js` (second built-in subject).
-- `demo/film.js`: timeline (96 BPM grid), camera, render; reads `content.json`. `demo/demo/film.py`: foley + voice + ducked stems. `demo/music/score.py`: the score, written against the cue map of picture events (bar-by-bar form under Score structure). `demo/tools/cuecheck.py`: score accents vs picture events (all within 1 frame) and the silence level.
-- Render with `python demo/film.py --draft|--hd|--still --workers 2`; frames take 60–500 ms (copper and colour frames are the slowest).
-
-Pitfalls tied to this demo's props:
-
-- **Wing veins must close their cells.** Random vein strokes look fake; define long veins as curves and snap cross-veins onto them (`bee.js`, `FX`).
-- **Leg joints drawn as full capsules look like beads.** Exclude the previous segment so only the distal cap shows.
-- **Two renders of the same demo folder collide**: `video.mjs` writes its segments to `<demo>/out/`, so render the main and alt films one after the other.
-- **Burin skew**: keep it at 0.22 rad; 30° reads as poking beside the line.
-- **Leaders** hugging a wing read as crossing it: route them with ≥ 34 px clearance.
-- "Apis mellifera": Kokoro says it acceptably but whisper can't transcribe it; the line uses the `asr` field.
+- Declarative pure-Python script: `styles/engraving/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/engraving/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview engraving --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/engraving/demo/film.py --hd --out out/engraving.mp4`
 
 ## content.json fields
 
@@ -133,10 +120,10 @@ Pitfalls tied to this demo's props:
 
 | Field | Type | Range | If out of range |
 |---|---|---|---|
-| `title` | string | ≤ 22 characters | longer titles run past the latin line's width; shorten or drop to 44 px in `film.js` |
+| `title` | string | ≤ 22 characters | longer titles run past the latin line's width; shorten or drop to 44 px in `demo/film.py` |
 | `latin` | string | ≤ 30 characters | read time grows (chars/12 + 1 s must fit before the first push at 9.4 s) |
 | `plate_no`, `series` | string | ≤ 10 / ≤ 48 characters | series collides with the title above ~48 characters |
-| `subject` | `"bee"` \| `"scallop"` | built-in subjects | unknown → `bee`; a new subject is a module returning `{ink, regions, focus}` with an `ol0` first stroke (see `subjects/scallop.js`) |
+| `subject` | `"bee"` \| `"scallop"` | built-in subjects | unknown → `bee`; a new subject is a module returning `{ink, regions, focus}` with an `ol0` first stroke (see `demo/film.py`) |
 | `details[]` | array of `{name, latin, note, focus}` | 1–4 | >4 are ignored; fewer leaves slots → the first empty one shows the natural-size figure; the timeline re-flows (first 9 beats, others 7 beats each) |
 | `details[].focus` | string | bee: `eye`, `hamuli`, `corbicula` (drawn magnifications); any subject: its `focus` keys | a key with no drawn magnification gets a live magnification of the figure itself |
 | `details[].note` | string | ≤ 60 characters (2 lines at 29 px) | a third line starts to meet the next roundel |
@@ -147,66 +134,26 @@ Pitfalls tied to this demo's props:
 | `voice.voice`, `voice.speed`, `voice.lines[]` | Kokoro voice, 0.8–1.0, `{id, text, asr?}` | ids: `title`, `d1`…`dN`, `close` | a line longer than its section overlaps the next one; keep d-lines ≤ 4.5 s |
 | `end.film_title`, `end.style_name`, `end.credits[]` | strings | credits ≤ 3 lines of ≤ 35 characters | longer lines break the end card's reading time |
 
-Steps: edit (or copy) the JSON → `sh styles/engraving/demo/demo/film.py my_content.json` (TTS + whisper check, events, score re-placed from the events, mix, cue check, subtitles, frames). To keep the main film untouched, `sh styles/engraving/demo/tools/build_alt.sh my_content.json` builds everything in `demo/out/alt/` instead (the demo's `content_alt.json`, 2 details, 35.6 s, passes the cue check).
+Steps: edit (or copy) the JSON → `sh styles/engraving/demo/film.py my_content.json` (TTS + whisper check, events, score re-placed from the events, mix, cue check, subtitles, frames). To keep the main film untouched, `sh styles/engraving/demo/tools/build_alt.sh my_content.json` builds everything in `demo/out/alt/` instead (the demo's `content_alt.json`, 2 details, 35.6 s, passes the cue check).
 
 Minimal example:
 
 ```json
 {
-  "title": "The Great Scallop", "latin": "Pecten maximus", "plate_no": "Pl. XII",
-  "series": "Shore Gallery · Shells of the Atlantic Coast", "subject": "scallop",
-  "details": [ { "name": "Hinge", "latin": "umbo", "note": "The oldest part of the shell.", "focus": "umbo" } ],
-  "colors": [ { "region": "shell", "color": "#d98a5c" }, { "region": "bands", "color": "#a8423a" } ],
-  "caption": "Hold a real shell at the Discovery Table",
-  "voice": { "voice": "bm_fable", "speed": 0.92, "lines": [ { "id": "title", "text": "Plate twelve. The great scallop." } ] }
+ "title": "The Great Scallop", "latin": "Pecten maximus", "plate_no": "Pl. XII",
+ "series": "Shore Gallery · Shells of the Atlantic Coast", "subject": "scallop",
+ "details": [ { "name": "Hinge", "latin": "umbo", "note": "The oldest part of the shell.", "focus": "umbo" } ],
+ "colors": [ { "region": "shell", "color": "#d98a5c" }, { "region": "bands", "color": "#a8423a" } ],
+ "caption": "Hold a real shell at the Discovery Table",
+ "voice": { "voice": "bm_fable", "speed": 0.92, "lines": [ { "id": "title", "text": "Plate twelve. The great scallop." } ] }
 }
 ```
 
 Swapping this file and running `demo/film.py` checks that the engine re-flows; it is not how a user's film is made.
 
-## Engine reference
+## Build notes
 
-```js
-import { B, engraveShape, Wash, drawSheet, engraveText } from './engine/index.js';
-
-// 1. any shape + a light direction → an engraved figure (contour lines follow the form), cut in order
-const { ink, shape: spark } = engraveShape(
-  'M0 -120 C12 -40 40 -12 120 0 C40 12 12 40 0 120 C-12 40 -40 12 -120 0 C-40 -12 -12 -40 0 -120 Z',  // a four-pointed spark
-  { at: B.xf(860, 560, 1.9), light: [-0.6, -0.7], spacing: 4.2, style: 'contour' });               // or style: 'hatch'
-engraveShape('M0 0 H150 V26 H0 Z', { at: B.xf(1140, 740, 1), ink, g: 't' });                        // its cursor tail, same ink
-ink.schedule(['ol', 'tol'], 0, 1.1, { conc: 2 }); ink.schedule(['h1', 'th1'], 0.8, 2.2, { conc: 40 });
-ink.schedule(['h2', 'th2'], 1.6, 2.7, { conc: 40 }); ink.schedule(['h3', 'th3'], 2.2, 3.0, { conc: 40 }); ink.build();
-
-// 2. the "only colour": hand-colour one element and leave everything else in black ink
-const w = new Wash({ scale: 1.5 });
-w.add({ path: spark.path, polys: spark.polys, color: '#D97757', origin: [860, 560], t0: 3.0, dur: 1.2, alpha: 0.85 });
-
-Film.render_frame / Film.cue = t => {
-  drawSheet(ctx);                 // paper, plate tone, plate mark
-  w.draw(ctx, t);                 // colour under the ink (omit for pure black-and-white)
-  ink.draw(ctx, t);               // everything cut by time t; lines being cut grow
-  engraveText(ctx, 'THE SPARK.', 960, 170, { size: 50, weight: 600, track: 0.16, p: t - 1.5 });
-};
-```
-Runnable as `demo/example/demo/film.py` (`python demo/film.py demo/film.py --draft|--hd|--still styles/engraving/demo/example 4.5`), output in `demo/stills/engine_example.jpg`.
-
-Main functions:
-
-| Function | What it does | Key parameters |
-|---|---|---|
-| `B.shape(d, xf)` | SVG path → world rings + Path2D | `xf(x, y, scale, rot, flip)` |
-| `B.Ink` | ordered, width-bucketed stroke store | `group(name)`, `schedule(group, t0, t1, {conc})`, `instant(group)`, `draw(ctx, t, {color, wScale, dx, dy})` → tips being cut |
-| `B.hatch(ink, polys, o)` | one family of swelling lines bent to the form | `angle, spacing, bend, tone(x,y), thr, wMin, wMax, swell, excl` |
-| `B.engraveTone(ink, polys, o)` | the engraver's three passes | `angle, cross, third, t2, t3, g` |
-| `B.formTone(polys, {light})` | any shape → pillow-lit tone field (+ `.df` distance) | `light, lz, base, radius, rim` |
-| `B.contourHatch(ink, polys, o)` | lines following the form (iso-distance contours) | `spacing, tone, thr, wMax` |
-| `B.outline / B.stroke` | swelling contour / open burin stroke | `w, light, vary, run, pinch, swell, excl` |
-| `B.stipple`, `B.fur` | dots by tone; combed hair flicks | `density, r, tone` / `len, dir(x,y), curl` |
-| `B.sphereTone`, `B.cylTone`, `B.linTone`, `B.blobTone` | analytic tone fields | light from `B.LIGHT` |
-| `Wash` | hand colouring, cached per region | `add({path, polys, color, alpha, origin, t0, dur, spill, offset, lift, pool})`, `draw(ctx, t)` |
-| `drawSheet`, `borderInk` | paper, plate tone, bevel; ruled border as ink | `plate: [x0, y0, x1, y1]` |
-| `engraveText`, `writeScript`, `wrapLines` | cut roman lettering; written script; fixed-size balanced wrap | `size, weight, italic, track, align, p` |
-| `roundelFrame` | double-ruled circle scribed by `p` | `x, y, r, p, w` |
-| `Copper.drawCopper / copperLight / drawGrooves / drawBurin / drawSwarf` | the copper close-up | `zoom, lift, skew, s` |
-
-A minimal runnable example of the whole thing is `demo/film.js` with `content_alt.json` (a different subject, two details).
+- Declarative pure-Python script: `styles/engraving/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/engraving/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview engraving --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/engraving/demo/film.py --hd --out out/engraving.mp4`

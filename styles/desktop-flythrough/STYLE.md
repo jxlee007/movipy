@@ -31,7 +31,7 @@ Not a screen recording (no cursor, no glowing monitor, no real app chrome or log
 - Two or three support hues for the cast and props, mid-saturated, never neon; one warm cast colour against the cool ground. **Red only for failure or trouble** (an error, a weak signal), **green only for success**; data in motion may take one bright support hue so it reads apart from the route.
 - Judge the rendered frame: avoid grey on grey; keep the vignette light and the shadows tinted by the sky fill.
 - Brand use: the brand colour becomes the accent; the brand's interface colours print on the cards; the ground stays light.
-- Two example palettes besides the demo's (starting points, not a menu; the names are the keys of `COL` in `src/cards.js`):
+- Two example palettes besides the demo's (starting points, not a menu):
   - *Lilac and violet* (creative tools, music, learning): paper `#e7e4f3`, dot `#cbc5e2`, card `#fcfbff`, ink `#1d1a2e`, mute `#807a96`, line `#e2dfee`, accent `#6b4ce6`; support apricot `#f39a5b`, sky `#5fb4e8`, lemon `#f2c94c`; red `#e2483d`, green `#3fa57a`; haze `#e8e4e6`.
   - *Cool grey and amber* (money, logistics, energy, food): paper `#e5e9ed`, dot `#c8cfd7`, card `#fdfdfc`, ink `#20252b`, mute `#7f8790`, line `#e0e4e8`, accent `#e8890c`; support teal-blue `#2f8fb0`, plum `#8a5a9e`, cream `#f4e3b5`; red `#d23a3a` (keep it clearly apart from the amber), green `#3c9c6e`; haze `#e6e4e1`.
 
@@ -78,7 +78,7 @@ Not a screen recording (no cursor, no glowing monitor, no real app chrome or log
 
 - **Score**: bright and warm, acoustic in feel: marimba (with vibraphone under long notes), plucked bass, a soft synthetic kick (a short sine sweep), claps, shaker, a quiet string pad. One key, diatonic chords, about one chord per bar. Under a voice the score is a light bed ducked about 16 dB while someone speaks; the full mallet theme plays where nobody speaks.
 - **Foley**: every action has a sound. Pop: a marimba note from the current chord plus an upward sweep. Hop: a soft tick. Landing: a felt thump. Press or stamp: a low thump with a crumble. Typing: dry key clicks. Ding: two bell notes from the chord. Camera whip: a whoosh sized by the measured camera speed. Pitched foley takes its notes from the score's chord table and sits on the 16th grid.
-- **Mix**: the voice leads (about −16 LUFS before delivery, −14 after); music 15–18 dB under the voice and lifted in the gaps; foley under the voice; the mix peaks under −1.5 dBFS and `movipy.film mux` masters it to −14 LUFS, true peak ≤ −1 dBTP. The final chord holds to the last half-second.
+- **Mix**: the voice leads (about −16 LUFS before delivery, −14 after); music 15–18 dB under the voice and lifted in the gaps; foley under the voice; `movipy.film` masters to −14 LUFS, true peak ≤ −1 dBTP. The final chord holds to the last half-second.
 
 ## 8. Native moves
 

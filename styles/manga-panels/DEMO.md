@@ -4,7 +4,7 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *KOMA ONE: Thirty Frames a Second* (KOMA ONE · उदाहरण, 48.0 s) · `manga-panels.mp4` · source in [`demo/`](demo/)
 
-> The picture is cut to a score synthesized in code (`demo/demo/film.py`, 160 BPM). To cut it to a sung version, re-measure `demo/beats.json` (bpm, offset, cuts, lyric lines); every time below follows from that file.
+> The picture is cut to a score synthesized in code (`demo/film.py`, 160 BPM). To cut it to a sung version, re-measure `demo/beats.json` (bpm, offset, cuts, lyric lines); every time below follows from that file.
 
 A music video for a fictional pocket camera. A street photographer chases a running light across a dusk crossing, waits, focuses in 0.02 s and presses the shutter as the pigeons rise; the camera splits that one second into thirty panels; she lowers the camera and smiles, then turns the lens on the viewer: "उदाहरण उदाहरण" (I'll keep you on this page). The camera is drawn in the design language of a classic rangefinder-style retro digital camera, the type people recognise at a glance: a slim flat-topped body, a brushed-silver top and bottom plate, a vermilion leatherette wrap (the film's one spot colour), a short prime lens on one side, a viewfinder window in the opposite top corner, a knurled speed dial with the shutter button in its centre, an exposure dial and strap lugs. It is an original design: no real brand, model, logo, badge, lettering or numbers. The brand KOMA, the KOMA ONE camera, its specs and the photographer are all fictional; コマ (koma) is Japanese for both a manga panel and a film frame, and that pun is the film's spine: every shutter press adds a panel.
 
@@ -57,11 +57,11 @@ Native moves spent: panel = cut, panel ink-in in reading order, the shutter iris
 
 ## End card
 
-The colophon (उदाहरण) on the last page, inked on the last shutter: 《KOMA ONE》उदाहरण / KOMA ONE · Thirty Frames a Second / rule / उदाहरण Manga Panels / LemoLab × Claude Opus 5.5 / credits ("उदाहरण Codex उदाहरण · उदाहरण उदाहरण", "Images: Codex · Music: made in code") / "Fictional brand, product and character." The "LemoLab × Claude Opus 5.5" line exists only in this library demo.
+The colophon (उदाहरण) on the last page, inked on the last shutter: 《KOMA ONE》उदाहरण / KOMA ONE · Thirty Frames a Second / rule / उदाहरण Manga Panels // credits ("उदाहरण Codex उदाहरण · उदाहरण उदाहरण", "Images: Codex · Music: made in code") / "Fictional brand, product and character." Theline exists only in this library demo.
 
 ## Images
 
-All drawings come from an image generator (OpenAI image generation through the Codex CLI, `core/image/gen_image.py`), re-printed as screentone by `demo/tools/prep.py`; none is a photo or an existing artwork. They belong to this demo only: a film in this style generates its own characters, products and panels for its own topic (STYLE.md §9), and never reuses, recolours or edits these. The images are not in git (`demo/gen/`, `demo/img/` stay local); the prompts are. Fifteen images in `demo/gen/`, prompts in `demo/prompts/`:
+All drawings come from an image generator (OpenAI image generation through the Codex CLI, `movipy/image_gen.py`), re-printed as screentone by `demo/tools/prep.py`; none is a photo or an existing artwork. They belong to this demo only: a film in this style generates its own characters, products and panels for its own topic (STYLE.md §9), and never reuses, recolours or edits these. The images are not in git (`demo/gen/`, `demo/img/` stay local); the prompts are. Fifteen images in `demo/gen/`, prompts in `demo/prompts/`:
 
 - **References**: the photographer (`char_shoot`) and the camera alone (`prod_hero`, also the end-card view). `prod_hero` fixes the camera's design for every other image.
 - **With the camera** (eleven): `prod_hero`, `char_shoot`, `char_jump`, `char_eye`, `key_title`, `run`, `ready`, `aim_you`, `smile`, `finger`, `over`. The camera's design was changed after the first pass, so each is an edit (`--edit`): the first drawing of the same pose as the image to change, the new `prod_hero` as the second reference, "replace only the camera, keep everything else" (`demo/tools/gen_camswap.sh`, prompts `prompts/prod_hero_redesign.txt` and `prompts/_camswap*.txt`). This keeps faces, poses and framing while the prop changes; the anchors that sit on the camera (the lens in `aim`, the shutter button in `finger`) are measured on these images.
@@ -69,17 +69,7 @@ All drawings come from an image generator (OpenAI image generation through the C
 
 ## Build notes
 
-```
-demo/
-  demo/film.py       one command: screentone (gen/ → img/) → fonts (if missing) → events → score + foley → picture 30 fps → master −14 LUFS → readcheck → poster, styleframe
-  demo/film.py     one canvas, the five font subsets
-  kit.js         the manga engine: panel, tone, lineTone, focus, speed, rings, star, sfx, narration, shout, balloon, afBox, halo, put, cover, cam, flash, text registry for readcheck
-  film.js        render(t): one function per section (S_intro … S_end), lyrics, buildEvents() for the foley
-  beats.json     the whole cut grid: bpm, offset, cuts (bars), lines (seconds), silence, fade_out, colophon
-  demo/film.py         score and foley in numpy (uses opus.audio.sfx.py)
-  tools/         prep.py + prep_all.sh (screentone at display size), fonts.sh (Google Fonts subsets),
-                 gen_all.sh, gen_camswap.sh (both through core/image/gen_image.py), style_suffix.txt
-  prompts/       one text file per generated image, and the camera-change edit (README.md)
-```
-
-`sh demo/demo/film.py` from the style folder (or with `LIB=<library root>`) rebuilds the film from the generated images, with no new generation: `tools/prep_all.sh`, `tools/fonts.sh`, `python demo/film.py --draft|--hd|--still` → `events.json`, `demo/film.py`, `python demo/film.py --draft|--hd|--still` at 30 fps (`WORKERS`, default 2), `opus.film mux` → `manga-panels.mp4`, then `python demo/film.py --check`, `poster.jpg` and `demo/stills/styleframe.jpg` at 40.2 s. `SKIP_PREP=1` keeps the screened images already in `img/`. Everything about timing is in `demo/beats.json`; to cut the picture to another song, re-measure only that file. A fresh clone needs only the core tier (Node, ffmpeg, the Python venv with numpy and soundfile); no `tools/fetch.sh` pack. The fonts are downloaded by `tools/fonts.sh`. The fifteen generated images are not in git, so a clone cannot rebuild this film as it is; `demo/film.py` stops and says so. `demo/tools/gen_all.sh`, then `demo/tools/gen_camswap.sh` (after moving the first drawings that show the camera into `demo/gen/before/`) draw a new set through `core/image/gen_image.py`, which needs the Codex CLI; new drawings mean re-measuring the anchors and crops in `film.js` and `tools/prep_all.sh`.
+- Declarative pure-Python script: `styles/manga-panels/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/manga-panels/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview manga-panels --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/manga-panels/demo/film.py --hd --out out/manga-panels.mp4`

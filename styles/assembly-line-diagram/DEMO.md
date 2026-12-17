@@ -20,7 +20,7 @@ Native moves spent: *station starts* (every station), *taking it apart into colo
 
 One world (paper + a running body cut open), one camera moving inside it; every transition happens in the drawing.
 
-Times in this file are story time, the clock of `cues.json` and `demo/film.pyon` (52.0 s). The film is 54.9 s: the title hold (story 5.6–8.2) is slowed down smoothly over 5.1 s of film (the speed dips to about 0.02 and back, `stretch` in `cues.json`), so everything after it comes 2.5 s later on the film's clock (five beats, so the score's grid is unchanged), and the last frame holds 0.4 s longer (`tail`). `STORY()` in `film.js` and `demo/tools/warp.py` convert; the `.srt` and the mix are in film time.
+Times in this file are story time, the clock of `cues.json` and `demo/film.py` (52.0 s). The film is 54.9 s: the title hold (story 5.6–8.2) is slowed down smoothly over 5.1 s of film (the speed dips to about 0.02 and back, `stretch` in `cues.json`), so everything after it comes 2.5 s later on the film's clock (five beats, so the score's grid is unchanged), and the last frame holds 0.4 s longer (`tail`). `STORY()` in `demo/film.py` and `demo/tools/warp.py` convert; the `.srt` and the mix are in film time.
 
 | # | Time | Shot | Camera / transition |
 |---|---|---|---|
@@ -38,7 +38,7 @@ The running figure: period 0.62 s, two steps; each foot is on the ground 32 % of
 
 ## Voice and subtitles
 
-Eleven lines (`demo/voice/lines.json`), Kokoro `am_michael` at speed 0.8 (0.76 for line 6), each checked with `asr_check.py` (`small.en`). Starts are planned in `demo/tools/timeline.py`; the same script writes the subtitle cues (`demo/demo/film.pyon`, read by the page and the mix) and `assembly-line-diagram.srt` (converted to film time). The table below is in story time; cue 2's subtitle stays up through the stretched title hold. Line 7 is split into two cues at "cheese". Every cue lasts at least 1.8 s and at least its spoken words + 0.6 s.
+Eleven lines (`demo/voice/lines.json`), Kokoro `am_michael` at speed 0.8 (0.76 for line 6), each checked with `asr_check.py` (`small.en`). Starts are planned in `demo/tools/timeline.py`; the same script writes the subtitle cues (`demo/film.py`, read by the page and the mix) and `assembly-line-diagram.srt` (converted to film time). The table below is in story time; cue 2's subtitle stays up through the stretched title hold. Line 7 is split into two cues at "cheese". Every cue lasts at least 1.8 s and at least its spoken words + 0.6 s.
 
 | Cue | Time | English (spoken) | उदाहरण |
 |---|---|---|---|
@@ -71,52 +71,21 @@ Sampled orchestra (VSCO 2 CE, VCSL), 120 BPM factory march; every cue time comes
 | Alarm, furnaces | 37.7–44.75 | silence for the alarm, then crash + timpani and a D major march (clarinet, then trumpet tune); timpani, bass drum, trumpet triad and trombone on each of the three ignitions | bus brakes, footsteps, whoosh down the artery, ignition |
 | Pull-back, end | 44.75–52.0 | horn chords with violins and cellos (D, G, A), a marimba running figure; a rising glockenspiel note as each station lights; snare roll, then a D major tutti (trumpets, horns, trombone, tuba, strings, timpani) as the nameplate lands | bus door at 48.6, nameplate thump; 0.6 s fade |
 
-Mix (`demo/tools/demo/film.py`): the voice is compressed and set about 10 dB over the music while it speaks, the music's 300 Hz–4 kHz band ducks under it and rises about 4 dB between lines; effects about 9 dB under the voice; a gentle bus compressor and a limiter for the bites and ignitions; master −14 LUFS from `opus.film mux`.
+Mix (`demo/tools/demo/film.py`): the voice is compressed and set about 10 dB over the music while it speaks, the music's 300 Hz–4 kHz band ducks under it and rises about 4 dB between lines; effects about 9 dB under the voice; a gentle bus compressor and a limiter for the bites and ignitions; master −14 LUFS from `movipy.film`.
 
 ## Palette & props
 
-- Palette A "Night Shift" (`PALS.A` in `demo/lib.js`): paper #F2ECE0, ink #1D2030, ground #24345A (steel #2F4270), wall #FBF7EE, flesh #EE9F87, vermilion #E04A2F, ochre #F3B23A, teal #2E8D87; misregistration red (1.6, 0.8), ochre (−1.2, 1.3), teal (1.0, −1.2), flesh (−0.8, −0.6) px.
+- Palette A "Night Shift" (`PALS.A` in `demo/film.py`): paper #F2ECE0, ink #1D2030, ground #24345A (steel #2F4270), wall #FBF7EE, flesh #EE9F87, vermilion #E04A2F, ochre #F3B23A, teal #2E8D87; misregistration red (1.6, 0.8), ochre (−1.2, 1.3), teal (1.0, −1.2), flesh (−0.8, −0.6) px.
 - Legend: ochre = sugar (bread), vermilion = amino acids (ham) and the arteries, teal = fatty acids (cheese) and veins/lymph. Room frames rotate by station (mouth ochre, stomach teal, gatekeeper vermilion, sorting line ochre, warehouse teal).
 - Props: the sandwich in section (bread, ham, cheese, lettuce, bread, a toothpick with a 12:30 ticket); five hoppers and a time clock; a gantry title sign with chains; a control room with a lookout, a screen and an eye porthole; tooth presses, a tongue belt, a saliva sprinkler; an acid drum with a dial; a gatekeeper's STOP sign and ladle; the sorting floor (cube press, unzipper and scissors, rollers, three legend tags, flasks); warehouse rollers and four-tier shelves, a wall clock; three furnaces with rods to a knee crank; a route-6 bus and a bus stop.
 
 ## End card
 
-At 49.4 a machine nameplate (cream board, ink frame, four rivets, the same drawing as the title sign) drops onto the ground line at the right, on two ochre posts: THE DISASSEMBLY LINE उदाहरण, a vermilion rule, "Assembly-Line Diagram · उदाहरण", and the sign-off `LemoLab × Claude Opus 5.5` on a small black label. The frame holds 3.0 s. The sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+At 49.4 a machine nameplate (cream board, ink frame, four rivets, the same drawing as the title sign) drops onto the ground line at the right, on two ochre posts: THE DISASSEMBLY LINE उदाहरण, a vermilion rule, "Assembly-Line Diagram · उदाहरण", and the sign-off `` on a small black label. The frame holds 3.0 s. The sign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py       one command: fonts and voice (if missing) → speech check → timeline + subtitles → mix → picture → master → readcheck → poster, styleframe
-  demo/film.py     the page: fonts, then lib.js, body.js, paper.js, overlays.js, runner.js, film.js
-  lib.js         palettes, misregistration, shapes, text, pipes, plaques, tags, leaders, workers, machines, the sandwich, easing
-  body.js        the cut-away world: body wall, rooms, floors, pipes, every station, limbs
-  paper.js       the paper assembly line, title gantry and sign
-  overlays.js    screen layers: work-ticket subtitles, porthole POV and bus, the light-up, end nameplate, speed lines
-  runner.js      the schematic running figure (ground-locked IK legs, miniature stations)
-  film.js        camera path, frame(t), paper grain, Film.render_frame / Film.cue, Film.render_frame / Film.cue
-  cues.json      action times shared by picture and sound
-  demo/film.pyon  voice placement and subtitle cues (written by tools/timeline.py)
-  voice/lines.json   the voice script (Kokoro am_michael)
-  tools/timeline.py  voice placement, subtitle cues, the .srt
-  tools/demo/film.py       score, foley and voice → out/mix.wav
-  tools/fonts.sh     font subsets from the Google Fonts CSS API
-  tools/warp.py      story time ↔ film time (the stretched title hold, the held last frame)
-  FACTS.md       what each station claims, sources, simplifications
-```
-
-- `sh styles/assembly-line-diagram/demo/demo/film.py` (24 fps, `--workers 2`; `WORKERS=3` for more). On a fresh clone first run `sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments vsco2ce` and `sh tools/fetch.sh instruments vcsl`; fonts are downloaded on the first run (delete `demo/fonts/*.woff2` after any text change, including subtitles, so they are subset again). The whole build takes about a minute and a half with two workers on Apple silicon (1,318 frames, the speech check, the mix and the readcheck included), not counting the first downloads: the speech check uses Whisper `small.en` (about 480 MB on its first run). The motion-blur shots (the tilt and the whip) rasterise slightly differently from run to run, so a rebuild rewrites `poster.jpg` and `demo/stills/styleframe.jpg` with invisible differences; keep the committed ones.
-- `render(t)` depends on `t` only: cargo, machines, camera and the running cycle are closed-form.
-- Change the palette with `PAL` in `lib.js` (A, B or C); the drawing code uses semantic colour names only.
-- Readcheck: `Film.render_frame / Film.cue` reports every `<text>` element on screen (cumulative opacity ≥ 0.5, at least 14 px tall, overlapping the frame), the subtitle tickets excluded. See the result below.
-- Demo-specific pitfalls: the full body cut-away cannot shrink its torso enough to hold the sorting floor, so the last shot dissolves into a separate schematic figure while the camera is still pulling back (two figures overlap for about 0.5 s, carried by the motion); during that pull-back the top of the head leaves the frame briefly before 46.1 s; the fastest frames of the tilt and the whip are mostly blur, held by speed lines.
-
-### Readcheck
-
-`python demo/film.py demo/film.py --check styles/assembly-line-diagram/demo` (film time): 32 pieces of text pass, 47 do not. The two that matter pass: the Hindi title sign holds 5.60 s (5.28 s asked) thanks to the stretched title hold, and the end nameplate holds 2.90 s. What is left is text that flashes past and is not meant to be read there:
-
-- 33 clock readings during the warehouse fast-forward (1:15 PM → 6:30 PM, film 38.7–40.1 s): the clock is meant to spin; the last reading, 6:30 PM, stays 0.52 s before the alarm cuts away, and the voice says "6 hours later" right after.
-- 7 plaques passing during the tilt down the chute (film 15.2–15.4 s: PUMP उदाहरण, BELLOWS उदाहरण, WAREHOUSE उदाहरण and its number), on screen 0.12–0.20 s; they are read properly later in the film.
-- The "ASSEMBLY LINE उदाहरण" sign at the very start (0.56 / 0.88 s) leaves the frame as the camera trucks with the sandwich.
-- The "Z z" of the dozing worker (1.28 s); the control-room labels CONTROL ROOM and उदाहरण, which sit just above the top edge during the cut to the control room (film 40.6–40.7 s): only the bottom 1–11 px of their text boxes reach into the frame for a few frames, and the plaques are never meant to be read there. CONTROL ROOM shows up in the count only because the check samples every 0.04 s and the 2.5 s shift moved those samples onto the frames where its box touches the edge; the picture there is the same frame for frame.
-- The nameplate's second line, "Assembly-Line Diagram · उदाहरण", 2.90 s (4.01 s asked); its title and the sign-off pass.
+- Declarative pure-Python script: `styles/assembly-line-diagram/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/assembly-line-diagram/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview assembly-line-diagram --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/assembly-line-diagram/demo/film.py --hd --out out/assembly-line-diagram.mp4`

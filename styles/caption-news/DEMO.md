@@ -59,25 +59,11 @@ Times in seconds; every cut on the 120 BPM half-beat grid.
 
 ## End card
 
-From 54.5 s, held five seconds over the blurred, darkened hive entrance: "उदाहरण" (150 px), "The Bee Ledger" (honey), a thin rule, "CAPTION NEWS · उदाहरण", "LemoLab × Claude Opus 5.5", then five lines of sources: the data (USDA NASS report, its scope, and that 2025 losses and additions are four quarters summed), every CC BY work with title, author and licence, and the public-domain sources. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+From 54.5 s, held five seconds over the blurred, darkened hive entrance: "उदाहरण" (150 px), "The Bee Ledger" (honey), a thin rule, "CAPTION NEWS · उदाहरण", then five lines of sources: the data (USDA NASS report, its scope, and that 2025 losses and additions are four quarters summed), every CC BY work with title, author and licence, and the public-domain sources. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py, main.js     the page: SHOTS, one function per format, sync draw + lazy frame loading, TEXTS for readcheck
-  demo/film.pyon           captions (zh chunks + en), voice starts, silences, hits — shared by page, .srt and mix
-  audio/lines.json        narration (Kokoro)            audio/demo/film.py   score, foley, voice, natural sound, mix
-  tools/fetch_sources.sh  downloads raw/ (~410 MB; Commons, USDA, Natural Earth) and extracts the swarm audio
-  tools/prep.sh           footage → 30 fps JPEGs at display size (crop, lanczos, unsharp, delogo), report page, photos, map
-  tools/map_prep.py       Natural Earth states → Albers-projected polygons
-  tools/fonts.sh          OFL subsets from the Google Fonts CSS API for every character in main.js
-  tools/cues.py           demo/film.pyon → audio/cues.json (+ subtitle timing check)
-  tools/final_check.sh    loudness, black frames, speech-to-text of the final mix
-  tools/footage.py, commons_thumb.py, commons-tools/   finding and logging footage (see STYLE.md §9)
-  FACTS.md, SOURCES.md, SOURCES.jsonl, CREDITS
-```
-
-`sh demo/demo/film.py` (library set up with `setup.sh deps voice music`, sample packs freepats / vsco2ce / vcsl): sources → fonts → frames → voice + speech check → cues → reading check → events → render (1,785 frames, 30 fps) → mix → .srt → master (−14 LUFS, grain 1) → `caption-news-small.mp4` (1280 px, CRF 24) → poster and styleframe (22.3 s, the split screen) → final checks.
-
-Demo-specific choices and pitfalls: the hive-rows footage is Dutch (Altena TV) and is used only as "a box is a colony", never labelled as a US location; its station logo is cropped out and two hive stencils with a beekeeper's phone number are blurred. The almond photo is from 2014 and says so. The report's own wording sets the words: "stressor", not "killer"; "four quarters summed", not "annual net loss"; the report's page-1 figure for varroa in April–June 2026 (26.3 %) disagrees with its own table (22.2 %), so only January–March is used. Don't spend two charts on one fact: a bar chart of "11–12 % every quarter" next to a line chart of the same quarters says it twice, so only the line chart is used. Keep chart titles to six characters or fewer: longer ones fail the reading check. Bring the California label in early enough that it holds 2.5 s before the push.
+- Declarative pure-Python script: `styles/caption-news/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/caption-news/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview caption-news --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/caption-news/demo/film.py --hd --out out/caption-news.mp4`

@@ -47,7 +47,7 @@ Electronic city pop in F major, 120 BPM, bar lines on even seconds; everything s
 | Closing | 37.5–44.0 | pad B♭ → F; a falling bell for each sign that goes off | drips, the last drop's plop |
 | End card | 44.0–48.0 | F major 9 rings under the card | a pluck and a bubble on the eye striking open |
 
-Mix: the music sits under the foley and ducks by the foley's level; 3rd-order high-pass at 48 Hz; the pre-master is −16 LUFS with true peak −5.5 dBTP so that `opus.film mux` lands at −14.0 LUFS, true peak −1.7 dB. All cue times come from `events.json`.
+Mix: the music sits under the foley and ducks by the foley's level; 3rd-order high-pass at 48 Hz; the pre-master is −16 LUFS with true peak −5.5 dBTP so that `movipy.film` lands at −14.0 LUFS, true peak −1.7 dB. All cue times come from `events.json`.
 
 ## Palette & props
 
@@ -59,32 +59,11 @@ Mix: the music sits under the foley and ducks by the foley's level; 3rd-order hi
 
 ## End card
 
-The ice café's roller shutter, lit from above by the goblet: उदाहरण (Noto Sans Devanagari 900), MIDNIGHT SNACK, उदाहरण NEON TUBES, `LemoLab × Claude Opus 5.5` (Barlow Condensed Bold, about 32 px), stencilled in the lower left of the shutter, away from the sign. 4.0 s, static; the eye-open gag plays on the sign above, never over the lines. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+The ice café's roller shutter, lit from above by the goblet: उदाहरण (Noto Sans Devanagari 900), MIDNIGHT SNACK, उदाहरण NEON TUBES, `` (Barlow Condensed Bold, about 32 px), stencilled in the lower left of the shutter, away from the sign. 4.0 s, static; the eye-open gag plays on the sign above, never over the lines. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py       one command: fonts (if missing) → glyphs.json → art.json → events → mix → picture → master → readcheck → poster, styleframe
-  demo/film.py     one canvas; loads film.js
-  film.js        render(t): timeline T, circuits (strike, chasers, the cracked bowl), character keys (K_, jump, run), fish keys,
-                 cameras per shot, drawing (tubes, facade, clock, rain), uniforms for gl.js, TEXTS, EV
-  world.js       gas colours, the street, signs, fishbowl and goblet placement, artTube
-  lib.js         polylines, fillets, tubeFromStrokes (caps per end), hanzi / latin from glyphs.json
-  gl.js          Numba SIMD shaders / ModernGL: glass shading, surface lighting from the emission pyramid, wet street, puddles, ripples, post
-  glyphs.json    neon hanzi and Latin capitals (tube centrelines)
-  art.json       39 cat poses, 9 fish frames, the fishbowl and the goblet (generated)
-  audio.py       score + foley from events.json -> mix.wav
-  tools/glyphs_build.py   the neon hanzi, laid on Noto Sans Devanagari's skeleton -> glyphs.json
-  tools/glyph_check.py    overlay of every neon hanzi on the font, to check stroke positions
-  tools/art.py            the pose rig and every pose (add a png path to get a sheet of all poses) -> art.json
-  tools/sdf.py            signed-distance and polyline helpers for art.py
-  tools/fonts.py          Noto Sans Devanagari subset for the end card
-  FACTS.md       the medium's facts, sources, quoted wording
-```
-
-- `sh demo/demo/film.py` (renders at 30 fps with `--workers 2`; `WORKERS=3` for more). Needs only the core tier: no voice model, no sample libraries. On the first run it downloads Barlow Condensed Bold and the Noto Sans Devanagari variable font from github.com/google/fonts into `demo/fonts/` (gitignored). Delete `demo/fonts/NotoSansSC-sub.ttf` after changing the end card's text.
-- 1080p: about 40 ms a frame on Apple silicon; the whole film renders in about 25 s with 3 workers. `render(t)` depends on `t` only: rain, ripples, flicker, poses and the crack are closed-form.
-- Needs Numba SIMD shaders / ModernGL with `EXT_color_buffer_float` (falls back to 8-bit targets: flatter highlights).
-- Readcheck (`python demo/film.py demo/film.py --check styles/neon-tubes/demo`) passes: उदाहरण / GOLDFISH 2.60 s (needs 2.03 s), उदाहरण / ICE CAFE 4.48 s, the end card's four lines 3.96 s (the longest needs 2.99 s). The other signs are scenery and are not reported.
-- Demo-specific pitfalls: in a macro the eye height must equal the subject's height, or the 5 cm stand-off of the tubes throws the subject out of frame; the match cut computes the eye's camera from the bowl's screen position and radius; a puddle-level reflection needs the mirrored object within two screen heights above the frame (the final tilt uses K = 280 for that); the cat's afterglow is limited to jumps, because on a run every frame's ghost reads as a second cat.
+- Declarative pure-Python script: `styles/neon-tubes/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/neon-tubes/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview neon-tubes --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/neon-tubes/demo/film.py --hd --out out/neon-tubes.mp4`

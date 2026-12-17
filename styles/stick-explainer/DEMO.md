@@ -56,11 +56,11 @@ Voice: Kokoro `af_heart`, speed 0.78–0.8, ten lines (`demo/voice/lines.json`),
 
 ## End card
 
-Inside the globe, under "Closer than you think." (which moves up 46 px from 48.65 s): "Six Hands Away उदाहरण", "Stick-figure Explainer उदाहरण", "LemoLab × Claude Opus 5.5" (30 px), arriving 48.8–49.4 s and fully visible until 52.0 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Inside the globe, under "Closer than you think." (which moves up 46 px from 48.65 s): "Six Hands Away उदाहरण", "Stick-figure Explainer उदाहरण", arriving 48.8–49.4 s and fully visible until 52.0 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-- `sh styles/stick-explainer/demo/demo/film.py` (from anywhere; `WORKERS=2` by default): fonts if missing (Jost and Noto Sans Devanagari from google/fonts, the Hindi face cut to `tools/zh-chars.txt`), voice if missing (Kokoro) and the speech check, `events.json`, picture at 60 fps (~2.5 min with 2–3 workers), `demo/film.py`, `tools/srt.py`, `opus.film mux`, `readcheck`, poster and stills.
-- `demo/demo/film.py`: rig, springs, figure drawer, hook chain, style frames. `demo/full.js`: the film (five shots, four worlds, camera, subtitles, events). `demo/demo/film.py`: score + foley + voice. `demo/tools/png.mjs`: PNG stills of any scene. Sources and facts: `demo/CREDITS`, `demo/FACTS.md`.
-- Render a slice: `python demo/film.py demo/film.py --draft|--hd|--still styles/stick-explainer/demo --q 'scene=full&from=48.6&to=52' …`; the page draws film second `from + t`, so a slice joins the full render frame-exactly.
-- Pitfalls of this demo's props: envelopes sit in front of the chest (on the shoulder they cover the head); camera dives must keep the target's screen position continuous (interpolating centres while zoom changes by ×5000 throws the target off screen); outer rings pop in only once the camera has nearly framed them, or their arms cross the count column.
+- Declarative pure-Python script: `styles/stick-explainer/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/stick-explainer/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview stick-explainer --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/stick-explainer/demo/film.py --hd --out out/stick-explainer.mp4`

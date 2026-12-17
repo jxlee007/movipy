@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *The Line That Never Lifted* (47.5 s) · `one-line.mp4` · source in [`demo/`](demo/)
 
-
 A 30–60 second film: one man's life drawn as one line that, in the final pull-back, turns out to be his own face as an old man.
 
 ## Story & structure
@@ -85,7 +84,7 @@ The camera is one continuous move: keyframes of composition centre, zoom, a few 
 
 - Subtitles: Caveat 500, 46 px, ink at 84 %, no box, centred with the baseline 100 px from the bottom; they are **written on** left to right (0.2 s + 17 ms per character) behind a soft paper-coloured halo so passing ink lines never cross the letters; fade out over 0.45 s. Stay ≥ voice + 0.6 s and ≥ 1.8 s.
 - Title: Sacramento (a monoline connected script — itself a one-line drawing) 76 px, written on over 1.6 s in empty paper away from the current vignette, with a small Caveat sub-line. Keep it short enough to disappear before the camera moves into it.
-- End card: Sacramento title on two lines, "ONE-LINE DRAWING" in Caveat 600 with wide tracking, the credit line below, written in the empty paper beside the final picture while the new line is still being drawn. Its "LemoLab × Claude Opus 5.5" line (`subs.js`) belongs to this library's demo only: a user's film carries no LemoLab credit and no copy of this card.
+- End card: Sacramento title on two lines, "ONE-LINE DRAWING" in Caveat 600 with wide tracking, the credit line below, written in the empty paper beside the final picture while the new line is still being drawn. Itsline (`demo/film.py`) belongs to this library's demo only: a user's film carries no Movipy credit and no copy of this card.
 
 ## Pitfalls
 
@@ -100,25 +99,11 @@ The camera is one continuous move: keyframes of composition centre, zoom, a few 
 - **Hand shadows as separate translucent shapes** double-darken where fingers overlap — composite each hand as one layer.
 - **Titles collide with the vignette as the camera moves.** Check the title against every frame of its window, not just the first.
 - **Whisper mishears**: "Sometimes it stops" is heard as "But sometimes it stops" and "Your turn." as "Your turns" — rephrase ("Sometimes the line stops.", "Your turn now.") rather than fight it.
-- **zsh**: `=====` as an echo separator is expanded; heavy machine load makes `still.mjs` slow — the page supports `?cams=` / `?camt=` to render many views in one browser session.
+- **zsh**: `=====` as an echo separator is expanded; heavy machine load makes `demo/film.py` slow — the page supports `?cams=` / `?camt=` to render many views in one browser session.
 
 ## Build notes
 
-```
-styles/one-line/demo/
-  face.js    THE drawing: every chapter as SVG path strings + transforms, and the chapter table (time windows, marks, holds)
-  geom.js    samples SVG paths by arc length (browser SVGPathElement), adds tangent-continuous connectors, assigns time (curvature-weighted, marks, holds)
-  ink.js     line renderer (pressure, bleed, pooling, tremble, dry brush, red stretch, teardrop blot, min screen width)
-  paper.js   procedural paper, fibres, tooth, vignette          cam.js    composition keys + nib follow + soft clamp
-  shots.js   camera keyframes                                    hands.js  pen shadow and hand shadows
-  story.js   single source of truth for voice/subtitle/title/handoff times
-  subs.js    written-on subtitles, title, end card               main.js   render(t), debug modes, events for the mix
-  lines.json voice script   music/score.py  solo cello score   demo/film.py  pen-scratch foley + voice + music   demo/film.py
-```
-
-1. Design the final picture in `face.js` and iterate with `python demo/film.py demo/film.py --draft|--hd|--still styles/one-line/demo 0 --q 'all=1&nopen=1&nosub=1&cams=0,-170,1.0'` (add more `;x,y,z` views to check vignettes in the same run).
-2. Voice: `opus.tts.engine (--tts kokoro) lines.json voices` → `asr_check.py`; read `voices/words.json` and place lines in `story.js`.
-3. Set chapter windows and marks in `face.js`; `python demo/film.py 0.5` prints part boundaries and the nib track to write camera keys.
-4. `python demo/film.py demo/film.py --draft|--hd|--still styles/one-line/demo` → `music/score.py` → `demo/film.py`.
-5. `python demo/film.py demo/film.py --draft|--hd|--still styles/one-line/demo --fps 24 --workers 3` (1140 frames ≈ 30–45 s) → `sh opus.film mux out/video24.mp4 mix.wav one-line.mp4 24 0`.
-6. Or simply `sh styles/one-line/demo/demo/film.py`.
+- Declarative pure-Python script: `styles/one-line/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/one-line/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview one-line --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/one-line/demo/film.py --hd --out out/one-line.mp4`

@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *Five-Second Astronaut* (59.8 s) · `microgame.mp4` · source in [`demo/`](demo/)
 
-
 ## Story & structure
 
 A space cadet tries to pass astronaut school on a game show. A game show runs a string of **microgames**. Each one is **a shouted command word + 2.5–4 seconds + one action + one result** (success or a funny failure). Between games the film cuts back to a **home stage**: a host, a scoreboard of lives and a stage number. Every few games the whole film **SPEEDS UP**. At the end a **BOSS STAGE** runs longer, mixes all the earlier rules, and decides the story.
@@ -89,34 +88,11 @@ Motion as used in the demo:
 - Other lines use a **gold rounded card** with a 7 px ink outline and a hard shadow, Lilita One 50 px, a small stopwatch icon (host) or helmet icon (hero), placed above the fuse in games. It pops in over 2 steps at 12 fps. Hold ≥ max(1.8 s, speech + 0.6 s), and never during a big banner.
 - The title card is the home-stage marquee lighting up letter by letter (FIVE-SECOND ASTRONAUT / A MICROGAME FRENZY).
 
-The end card sits inside the TV: title, style name and "LemoLab × Claude Opus 5.5", with hero and host. Two lines of fine print under it credit the Salamander piano (CC BY 3.0) and the MuldjordKit drums (CC BY 4.0); the card lasts 2.6 s, so they are there from its first frame. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+The end card sits inside the TV: title, style name and, with hero and host. Two lines of fine print under it credit the Salamander piano (CC BY 3.0) and the MuldjordKit drums (CC BY 4.0); the card lasts 2.6 s, so they are there from its first frame. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-styles/microgame/demo/
-  demo/film.py   tempo grid + segments (single source of truth)     film.js   assembly: stage, TV transitions, slot reels, boss tiles, end card, subs, events
-  toon.js chars.js stage.js hud.js   home style, host & hero, stage, fuse/command/stamps/lives/subtitles
-  glpass.js     Numba SIMD shaders / ModernGL material shaders: riso, crayon, CRT, ink, blueprint paper
-  g_crayon.js g_ink.js g_ascii.js g_riso.js g_pixel.js g_blue.js g_swiss.js g_boss.js   one module per medium (scene + hero translation)
-  demo/film.py --still     model sheets & style frames      music/score.py   original score      demo/film.py   foley + voices + ducking
-  tools/        trim_cmd.py cuecheck.py subs.py final_asr.py review.sh opus.film mux dump_timeline.mjs
-```
-1. Write `demo/film.py` (tempo grid), then the cue table, then hand the grid and cue table to a music sub-agent. Draw in parallel with it.
-2. Build the home style and characters first, then **one `sceneX(g, lt)` per medium**. Review each with `?scene=g_x.sceneX` stills.
-3. `sh demo/demo/film.py` rebuilds everything: TTS → trim → whisper → score → events → cue check → mix → srt → render (~25 s for 1436 frames) → mux (−14 LUFS, grain 0), about 1.5 minutes in total.
-4. Review with `bash demo/tools/review.sh out/revN 6 $(seq 0.5 1 59.5)` at least twice, plus frame strips of every key action.
-
-### Pitfalls
-
-- A luminance-ramp ASCII hero is unreadable mush. Use a hand-authored template plus structural glyphs, and an inverse `@` for the antenna ball.
-- An ink canopy reads as black smoke or a storm cloud unless it is shaped: keep the blot phase short and round, fan out gores with a gradient and seams, add a scalloped hem, and leave the edges light.
-- A Swiss "salute fail" where the arm only rises reads as a raised hand. The arm has to *overshoot and hit* the red ball, and the failure needs an instant replay to be understood at 140 BPM.
-- A crayon layer in alpha mode shows the background through the wax gaps. Give it a full-pressure paper-white base (or render it opaque and clip) wherever it must be solid.
-- Toon drawing helpers that keep a global context (`K.g`) will draw on the wrong canvas when a scene renders into an offscreen buffer (TV screen, slot reels, tiles). Always call `setCtx` before and after.
-- `flat` is a reserved word in GLSL ES 3.
-- Uploading a 2D canvas without `UNPACK_FLIP_Y` means v = 0 is the canvas top; sample with `p/R`.
-- Command tags pile up (LAND IT! + PULL! in the same corner). Secondary commands should fly out, not tag.
-- A white impact flash at 100 % reads as a blank frame; cap it at 60 %.
-- whisper often mishears 0.2 s command words inside a dense mix, even at +16 dB SNR. Verify them per clip, and measure SNR in the 300–4 kHz band for the mix.
-- A zsh `$T` list doesn't word-split. Use the bash review helper `tools/review.sh`.
+- Declarative pure-Python script: `styles/microgame/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/microgame/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview microgame --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/microgame/demo/film.py --hd --out out/microgame.mp4`

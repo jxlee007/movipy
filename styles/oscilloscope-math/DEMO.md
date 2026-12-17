@@ -65,7 +65,7 @@ Ten lines (`demo/voice/lines.json`, Kokoro `am_michael`, speed 0.82, about 2.5 w
 | Ending | 43.05–50.3 | the infinity bell chord, A-major arpeggio in square timbre, glockenspiel answering the lights on the spikes, held chord under the end card | |
 | Power-off | 50.3 | falling zap, thump, silence | |
 
-Mix (`demo/film.py`): the voice is compressed and set by RMS about 10 dB over the music while it speaks; the music's 300 Hz–4 kHz band is cut under the voice and the foley steps back; −14 LUFS from `opus.film mux`. All cue times come from `demo/film.pyon` through `film.py events`, so the sound follows any retiming.
+Mix (`demo/film.py`): the voice is compressed and set by RMS about 10 dB over the music while it speaks; the music's 300 Hz–4 kHz band is cut under the voice and the foley steps back; −14 LUFS from `movipy.film`. All cue times come from `demo/film.py` through `film.py events`, so the sound follows any retiming.
 
 ## Palette & props
 
@@ -75,27 +75,11 @@ Mix (`demo/film.py`): the voice is compressed and set by RMS about 10 dB over th
 
 ## End card
 
-On the last frame, bottom right on the glass, typed by the beam after a hairline: *Oscilloscope Math* उदाहरण (STIX italic and Noto Sans Devanagari, 28 px), then `LemoLab × Claude Opus 5.5` (JetBrains Mono, 30 px). The film's title is the name written top left in the same frame, "The *Gibbs phenomenon*" / उदाहरण. Typed 46.6–47.4 s, held to 50.3 s, then the power-off. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+On the last frame, bottom right on the glass, typed by the beam after a hairline: *Oscilloscope Math* उदाहरण (STIX italic and Noto Sans Devanagari, 28 px), then `` (JetBrains Mono, 30 px). The film's title is the name written top left in the same frame, "The *Gibbs phenomenon*" / उदाहरण. Typed 46.6–47.4 s, held to 50.3 s, then the power-off. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py         one command: Manim venv and fonts (if missing) → voice (if missing) → speech check → picture (WORKERS slices)
-                   → phosphor pass → events, cues → .srt → mix → master → readcheck → poster, styleframe
-  film.py          frame(t): world, camera, chain, trace, titles (WorldGlyphs), HUD, amber layer, subtitles, end card;
-                   commands render / events / subs / texts
-  post.py          phosphor pass: channel colours, bloom, shoulder, vignette, dither, CRT power-off
-  demo/film.py           voice + score + signal tone + foley from out/events.json -> out/mix.wav
-  demo/film.pyon    every cue in film seconds (voice starts, births, STOP, dive, titles, end card, power-off)
-  voice/           lines.json (Kokoro am_michael; one asr override: Whisper writes "9%"), subs.json (bilingual cues)
-  tex/formulas.json  the formula as MathJax SVG templates (any upper limit, and ∞); tools/tex2svg.mjs regenerates it
-  make_fonts.py    static instances of JetBrains Mono, STIX Two Text and the Noto Sans Devanagari subset
-  tools/gibbs.py   the overshoot for any N, checked against (2/π)·Si(π)
-  tools/readcheck.html  bridge page so python demo/film.py --check can read the texts film.py exports
-  FACTS.md         the mathematics on screen and its sources
-```
-
-- `sh demo/demo/film.py` (24 fps, `WORKERS=2` by default). Needs ffmpeg 7+, Python 3.12 with `uv` (Manim 0.22.1, OpenCV and fontTools go into `demo/.venv`; no LaTeX), the library's `.venv`, the voice tier and the VCSL samples: `sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments vcsl`. Fonts are downloaded from google/fonts on the first run; delete `demo/fonts/*.ttf` after any change to Hindi text.
-- The picture is a pure function of film time: Manim mobjects are rebuilt every frame from `t`, rendered with Manim's Cairo camera into RGBA PNGs (R beam, G text, B hot cores, A amber), and the phosphor pass has no state, so both run in parallel slices. About 0.1–0.5 s a frame for Manim on Apple silicon; the phosphor pass is the slower half.
-- Demo-specific pitfalls: the chain's full reach (2.13 V) must stay inside the graticule, which sets 200 units per volt; the corner the camera dives into is chosen as the newest rising edge written after the last circle finished growing (STOP is 0.3 s of signal after it); in the frozen trace, circles added after STOP apply to the whole curve, earlier ones keep their history; the spike is sampled densely around every edge or it vanishes at 0.55×; the title morph aligns each glyph's outline with the target path (Manim `align_points`).
+- Declarative pure-Python script: `styles/oscilloscope-math/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/oscilloscope-math/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview oscilloscope-math --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/oscilloscope-math/demo/film.py --hd --out out/oscilloscope-math.mp4`

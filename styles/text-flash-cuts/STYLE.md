@@ -74,7 +74,7 @@ Cut on beats. Transitions are cuts, 1–6 frames of inversion, a one-point tunne
 
 ## 8. Native moves
 
-A menu: use the ones your story needs. Each is built in code in `demo/main.js`.
+A menu: use the ones your story needs, implemented procedurally in `demo/film.py` (`movipy.Canvas`, `movipy.cam`, `movipy.ui`, `movipy.fx`).
 
 - **Flash card** (`shotCard`): a solid field, one giant glyph (bleed allowed), slam + jitter, 2–9 frames; cards alternate with 3–6-frame picture cuts in a "type–image–type" saw-tooth. *Fits content like:* a countdown; a list of demands; a word that interrupts.
 - **Speaker rail** (`rail`): a full-height column at the left or right edge in the speaker's colour, vertical type plus one English line and a one-glyph speaker tag; the picture beside it keeps cutting while the line holds. *Fits content like:* a phone call; a confession; a two-hander argument.
@@ -91,7 +91,7 @@ Our demo opens on a one-point tunnel rush into *flash cards* that spell the firs
 
 ## 9. Characters and image generation
 
-**An image generator is required.** The characters are drawn with the image tool the user provides: their Codex CLI through `core/image/gen_image.py` (`--check` first), or another image API or app, where they make the images from your prompts and save them under your file names. With neither, a film in this style cannot start: say so in the brief (core/README.md, "Image generation"); never draw stand-in characters in code.
+**An image generator is required.** The characters are drawn with `movipy/image_gen.py` or another image API/tool, saving images under the project's asset filenames; never draw stand-in characters in code.
 
 **Materials first.** Before generating anything, ask the user whether they have their own character designs, logos or product images; what they give comes first. If not, characters come from the image generator, and **before generating, tell the user how many images and of what** (for example: "one model sheet each for two characters, then six poses and three close-ups, eleven images").
 
@@ -116,8 +116,8 @@ Our demo opens on a one-point tunnel rush into *flash cards* that spell the firs
 - Centred cards on plain fields read as slides → always bleed, offset, rail or object.
 - Generated red (`#ff0000`-like) breaks the palette → pull saturated reds to `#d4162b` when preparing assets.
 - Steady drones and pads fill the silences → gate everything but one sound before the peak.
-- Very sharp hits plus loudness normalisation overshoot the peak → limit the mix before `movipy.film mux`.
-- A subset font misses a new glyph and Canvas falls back to a system serif → build the subset from the source text (`tools/fonts.sh` collects every non-ASCII character in `main.js`).
+- Very sharp hits plus loudness normalisation overshoot the peak → limit the mix (`movipy.audio.sfx.limit`) before `movipy.film` mux.
+- Unshaped Devanagari or missing glyphs → always render via `Canvas.text(...)` (`movipy.fonts` with HarfBuzz RAQM).
 
 ## 11. Variation space
 

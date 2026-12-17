@@ -66,27 +66,11 @@ Mix (in `demo/film.py`): stem gains frozen (music 10 dB under the voice while it
 
 ## End card
 
-The lock brackets open from the North Aral into a frame on the left: उदाहरण (Noto Sans Devanagari, the map's voice), *The Map Still Says Sea*, a rule, `SATELLITE BRIEFING · उदाहरण`, `LemoLab × Claude Opus 5.5`, over the dimmed Earth turning; a last satellite pass sweeps down behind it. 3.6 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+The lock brackets open from the North Aral into a frame on the left: उदाहरण (Noto Sans Devanagari, the map's voice), *The Map Still Says Sea*, a rule, `SATELLITE BRIEFING · उदाहरण`, ``, over the dimmed Earth turning; a last satellite pass sweeps down behind it. 3.6 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py          one command: voice → checks → events → video → mix → master → .srt → checks → poster
-  demo/film.py        two canvases (Numba SIMD shaders / ModernGL imagery, 2D marks), fonts
-  film.js           render(t): camera keys, plate/scan state, every mark, readouts, subtitles, end card, EV
-  engine.js         camera, project/unproject, plate shader (grade, soft scans, growth, printed map, water colour, whip blur)
-  overlay.js        hairlines, brackets, readouts, transcript strip, text registry for readcheck
-  demo/film.py       beats, cues, ring schedule, narration (single source; tools/export.mjs → demo/film.pyon, cues.json, voice/lines.json)
-  demo/film.py            score, foley, beds, voice, mix → out/mix.wav + out/stems/
-  tools/            fetch_landsat.py, fetch_gibs.py, plates.py, bmng.py, vectors.py, mapfield.py, growth.py, fonts.py (data); lowcheck.py (sub-bass share);
-                    export.mjs, voicefix.py (voice); cuecheck.py, subcheck.mjs, motioncheck.py, audiocheck.py, impactcheck.py, finalasr.py (checks)
-  assets/           plates/ (JPEG plates, water masks, mapfield.png, ko_grow.png, plates.json), vectors.json, raw/ (downloads + manifest.jsonl)
-  FACTS.md, CREDITS, stills/styleframe.jpg
-```
-
-- `sh demo/demo/film.py` takes about 2 minutes on Apple silicon (the picture renders in ~20 s with 3 workers). In a fresh clone the plates, raw scenes and fonts are not in git: the first run fetches and rebuilds the imagery (~25 minutes, ~3.5 GB in `assets/raw/`) and downloads the fonts (`tools/fonts.py`: Barlow Condensed and IBM Plex Mono from github.com/google/fonts, Noto SC subsets); `FETCH=1` forces it again. The score needs `sh tools/fetch.sh instruments <lib>` for vsco2ce, vcsl and freepats, the voice `setup.sh deps voice`.
-- Checks it runs: `asr_check.py` with `small.en` (the base model hears "sea" as "C"), cue grid, subtitle single-line widths measured with the real fonts (widest line 578 px against 1100 px), `python demo/film.py --check`, motion per second (no stretch over 1 s below 0.6 mean pixel change; the slowest second of the film is 1.06), the impact ranking.
-- Plates: region mosaics 3917 × 2652 at ~190 m for six years; detail plates at ~32–40 m for the landing, Muynak and Kok-Aral; Blue Marble world (4096 × 2048) and Central Asia. All sampled in one shader pass; memory about 1 GB of textures per render worker.
-- Demo-specific pitfalls: the 1977 Landsat 2 mosaic needs nearest-neighbour resampling, dropout-row repair, streak cleaning at 12° on land and one L1GS scene to close a hole in the north-west bay; the 1989 scene of path 161 on 16 August carries a dust plume across the sea and is excluded (`exclude` in `tools/plates_spec.json`); a dike-bounded polder 10–15 km west of Muynak has a straight edge that can read as a seam: it is dimmed while the port is centred and slides out of frame before the range line; the water masks need contour pieces along plate borders removed or a straight line appears in the North Aral; the map carries no place names other than उदाहरण, because a dive gives them less than the reading time they need.
-- Kokoro adds a breathy syllable after "Someone kept it."; `tools/voicefix.py` trims it before the speech check.
+- Declarative pure-Python script: `styles/satellite-briefing/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/satellite-briefing/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview satellite-briefing --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/satellite-briefing/demo/film.py --hd --out out/satellite-briefing.mp4`

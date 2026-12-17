@@ -67,12 +67,11 @@ Warm white `#EDE8DF`, secondary `#B0AAA0`, sodium orange `#D9772F` (rules, sourc
 
 ## End card
 
-Held 4.75 s over the last shot (darkened to 22 %, still moving), left-aligned, in this order: उदाहरण ONE DAY IN NEW YORK (one line) · a sodium rule · उदाहरण TIME-LAPSE SYMPHONY · LemoLab × Claude Opus 5.5 · footage credits: a header line with both licences (CC BY 3.0 and CC BY 2.0), their links and the changes made, then every CC BY work with author, full title and licence (two to a line), then the public-domain sources. The credit lines are fine print (16 px): they are written in full and legible but are not reported to `readcheck` (title, style name and sign-off are). The "LemoLab × Claude Opus 5.5" line belongs to this library demo only; a user's film carries no LemoLab credit and no watermark.
+Held 4.75 s over the last shot (darkened to 22 %, still moving), left-aligned, in this order: उदाहरण ONE DAY IN NEW YORK (one line) · a sodium rule · उदाहरण TIME-LAPSE SYMPHONY · footage credits: a header line with both licences (CC BY 3.0 and CC BY 2.0), their links and the changes made, then every CC BY work with author, full title and licence (two to a line), then the public-domain sources. The credit lines are fine print (16 px): they are written in full and legible but are not reported to `readcheck` (title, style name and sign-off are). Theline belongs to this library demo only; a user's film carries no Movipy credit and no watermark.
 
 ## Build notes
 
-- One command: `sh demo/demo/film.py` (fetches the sources listed in `demo/SOURCES.jsonl` and the fonts if missing, ≈ 1 GB).
-- `tools/timeline.py` — beats and section times (the only time source). `tools/shots.py` — shot list, clip specs, grid stages, flashback list. `tools/prep.py` — retiming engine (speed curves, frame blending, ramps, slow motion) → `work/clips/`. `tools/music.py` — score. `tools/render.py` — compositing, grade, grid, split, tracks, type, grain; `--still t out.jpg …` for review frames (`tools/stills.sh`). `tools/used.py` — writes usage spans into `SOURCES.jsonl` / `SOURCES.md`.
-- Footage search and logging: `tools/footage.py`, `tools/s.sh`, `tools/f.sh`, `tools/seg.py` (excerpts of long Commons files), `tools/peek.py` (remote contact sheet), `tools/secsheet.py` (per-second sheet), `tools/cat.py` (lists the files or subcategories of a Commons category), `tools/info.py` (prints size, licence, author and video derivatives of Commons files), `tools/pdfpage.py` (previews or fetches single pages of a Commons PDF/DjVu, e.g. a scanned book page).
-- `demo/film.py` + `texts.json` expose the on-screen text to `python demo/film.py --check`; `cues.json` → `city-symphony.srt` (on-screen text only; the film has no voice).
-- Checks: `python demo/film.py --check` passes; `opus.film mux` −14 LUFS, no warning. No `asr_check` (no voice).
+- Declarative pure-Python script: `styles/city-symphony/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/city-symphony/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview city-symphony --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/city-symphony/demo/film.py --hd --out out/city-symphony.mp4`

@@ -46,7 +46,7 @@ Edge TTS `hi-IN-SwaraNeural` at +15 % (`demo/lines.json`). Readings fixed in `sa
 | 8 | उदाहरण，उदाहरण；उदाहरण，उदाहरण，उदाहरण。 | उदाहरण means drawing a bow and shooting; उदाहरण means short, and उदाहरण only gives the sound. |
 | 9 | उदाहरण，उदाहरण。 | So they were never swapped. |
 
-Subtitles split each line at sentence ends (one cue per sentence, Hindi line over English line), timed by each sentence's share of the spoken characters. An English-voice version uses the same picture: `en-US-AvaNeural` at +10 % (n1, n5, n6 at +14 %, n7 at +12 %; n6 drops "slowly" in the spoken text), the characters read in pinyin (Shè, Ǎi, Shēn, Shǐ, Wěi, Duǎn; उदाहरण as "Tsun"), each line starting with its Hindi line (`demo/lines_en.json`, `sh demo/demo/film.py en`).
+Subtitles split each line at sentence ends (one cue per sentence, Hindi line over English line), timed by each sentence's share of the spoken characters. An English-voice version uses the same picture: `en-US-AvaNeural` at +10 % (n1, n5, n6 at +14 %, n7 at +12 %; n6 drops "slowly" in the spoken text), the characters read in pinyin (Shè, Ǎi, Shēn, Shǐ, Wěi, Duǎn; उदाहरण as "Tsun"), each line starting with its Hindi line (`demo/lines_en.json`, `sh demo/film.py en`).
 
 ## Score structure
 
@@ -58,13 +58,11 @@ Slate #0f1c15 with slow mottling; white chalk, orange chalk (the bow, उदा�
 
 ## End card
 
-The front panel slides back over the rewritten board; on the clean right panel उदाहरण / The Story of Hindi Characters and "LemoLab × Claude Opus 5.5" are written in chalk and held about 3.5 s. The licence credit for the chalk recording (Work With Sounds, CC BY 4.0) is already on that panel in small chalk when it slides back: its strokes are dated before the film starts, so they draw whole and add no chalk sound. The sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+The front panel slides back over the rewritten board; on the clean right panel उदाहरण / The Story of Hindi Characters andare written in chalk and held about 3.5 s. The licence credit for the chalk recording (Work With Sounds, CC BY 4.0) is already on that panel in small chalk when it slides back: its strokes are dated before the film starts, so they draw whole and add no chalk sound. The sign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-- `sh styles/chalkboard/demo/demo/film.py` (Hindi voices) or `… demo/film.py en` (English voice, `chalkboard-en.mp4`): fonts and chalk recordings are downloaded, the subtitle font subset is cut (`tools/subset.py`), recordings are sliced into grains (`tools/foley_lib.py`), the voice is made and checked, `events.json` is exported from the page, `audio.py` writes `mix.wav` (or `mix_en.wav`), then render, master, readcheck, `chalkboard.srt` (`tools/srt.py`), poster and gallery frame (picture only, `demo/film.py?nosubs`).
-- Code: `demo/film.py` → `js/app.js` (compositor, subtitles, `TEXTS`) → `js/film.js` (every stroke, voice start, subtitle cue and camera key, as data). Engine files are listed in STYLE.md §10. `demo/film.py?lab=hz&chars=…` shows stroke data over the reference font.
-- Voice lengths are copied into `VO` in `js/film.js`; the picture is timed from them, so a new voice means new timings.
-- The page bakes about 500 strokes on load (about 10 s), then 20–50 ms per 1080p frame.
-- Chalk speeds as set here (`speed` in `writeChar` / `writeLine`, in sizes per second): 9–11 for the 520-unit characters, 16–22 for the title and उदाहरण, 40–90 for labels; `lspeed` 90–200 for English. What can be reused, what film.js must give app.js, new characters and the chalk recordings: STYLE.md §10.
-- Demo pitfalls: arrows inside English lines on the board are drawn from `hz.js` (the font has none); the bronze form's name is written before its hand so the label can be read while the hand waits for the voice.
+- Declarative pure-Python script: `styles/chalkboard/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/chalkboard/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview chalkboard --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/chalkboard/demo/film.py --hd --out out/chalkboard.mp4`

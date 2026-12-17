@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *The Swordsman and the River* (48 s) · `ink-wash.mp4` · source in [`demo/`](demo/)
 
-
 ## Story & structure
 
 A swordsman crosses a river on the water and splits a towering wave with one stroke. One character, one goal, one turn. The brush itself is the event: the stroke that cuts the wave is also the character उदाहरण written in the air.
@@ -39,14 +38,14 @@ Voice: calm British narrator, Kokoro `bm_george`, lang `en-gb`, speed .82–.86,
 
 ## Palette & props
 
-- Paper: base `#F2ECDE`–`#F3EBDD` (rgb .95/.925/.87), cloud mottling ±7 %, three fibre directions (+1.8 % light), vignette ~.22. Ink from cool grey `rgb(.52,.55,.58)` to warm black `rgb(.075,.068,.062)`. Vermilion `#B02E22`: the seal and the hero's **sword tassel**, which finds him in wide shots and rhymes with the final seal.
+- Paper: base `#F2ECDE`–`#F3EBDD` (rgb .95/.925/.87), cloud mottling ±7 %, three fibre directions (+1.8 % light), vignette ~.22. Ink from cool grey `rgb(.52.55.58)` to warm black `rgb(.075.068.062)`. Vermilion `#B02E22`: the seal and the hero's **sword tassel**, which finds him in wide shots and rhymes with the final seal.
 - Compositor numbers: wet bleed is a 12-tap noisy Poisson blur of ~5 px at 1:1; edge pigment = small blur − large blur.
 - Ink tones as used: burnt for calligraphy, sword, hat brim line, moss dots; thick for contours and hat; heavy for folds and scabbard; light for mountain bodies and robe washes; clear for far mountains, face, mist.
-- Stroke profiles in `ink.js`: `brush`, `tip`, `nail`, `lens`, `fan`, `rise`, `robe`, `even` + per-point pressure; loaded strokes use `darkDir`, `side`, `brWet` (their bristles go into the wet layer); body fill fades as `(1-dry)^1.6`; `dry` .3 = textured, .6+ = flying white.
-- Mountains (`land.js`): per pixel once and cached, pointed exponential peaks with 3-octave roughness; far ranges tone .12–.16 untextured, near .4–.5 textured; range ends faded with a horizontal alpha mask, never by sloping the ridge (it crosses the river). Pine: one crooked loaded trunk, a few tip branches, fan-shaped needle clusters. Reeds: long tip strokes + lens leaves, foreground only.
+- Stroke profiles in `demo/film.py`: `brush`, `tip`, `nail`, `lens`, `fan`, `rise`, `robe`, `even` + per-point pressure; loaded strokes use `darkDir`, `side`, `brWet` (their bristles go into the wet layer); body fill fades as `(1-dry)^1.6`; `dry` .3 = textured.6+ = flying white.
+- Mountains (`demo/film.py`): per pixel once and cached, pointed exponential peaks with 3-octave roughness; far ranges tone .12–.16 untextured, near .4–.5 textured; range ends faded with a horizontal alpha mask, never by sloping the ridge (it crosses the river). Pine: one crooked loaded trunk, a few tip branches, fan-shaped needle clusters. Reeds: long tip strokes + lens leaves, foreground only.
 - Water: ink rings at each footfall, one stroke of 1.86π with an open gap, r ∝ age^0.6, fading over ~2.4 s.
 - The wave: a pale wet body + 4–5 huge loaded strokes curled over at the crest + a few thin wave lines + spray as irregular blots.
-- The hero (`hero.js`): 100-unit rig (hip, chest, head, arms, legs, hem points, flare, sheath, ribbon). Hat = one wet mass + two dry ridge lines + a burnt-ink brim line; robe = one pale mass + two loaded strokes; legs and sword in burnt ink; one ribbon in the wind. The face stays under the hat; features shown once (sword brows, phoenix-eye lids, one nose line, drooping moustache).
+- The hero (`demo/film.py`): 100-unit rig (hip, chest, head, arms, legs, hem points, flare, sheath, ribbon). Hat = one wet mass + two dry ridge lines + a burnt-ink brim line; robe = one pale mass + two loaded strokes; legs and sword in burnt ink; one ribbon in the wind. The face stays under the hat; features shown once (sword brows, phoenix-eye lids, one nose line, drooping moustache).
 - **Qinggong leap**: body pitched ~30° forward, one knee tucked, the other leg trailing, robe pulled back into a big pale mass with a dark back edge, sleeves streaming. Step cycle: touch (14 %) → rise → glide (45 %) → descend; height `sin(π·phase)`; one ink ring per touch.
 - The written उदाहरण: traced from Noto Sans Devanagari, `solid: true`, dryness .17, exits tapered to .12–.18, 45° hidden-tip lead-in.
 - Stable strokes: `gapLen` fixed reference length; boil on a 5-drawing cycle.
@@ -57,29 +56,11 @@ Voice: calm British narrator, Kokoro `bm_george`, lang `en-gb`, speed .82–.86,
 
 Title: two vertical columns written on the scroll itself (English letterforms rotated 90°, Cormorant SC 600, wide tracking) + seal; it fades in wet → dry and evaporates when the pan starts. Subtitles: Cormorant Garamond italic 500, 46 px, 1 px tracking, drying in ~0.35 s.
 
-End card: the whole scroll on a dark table with silk borders and rollers; "CHINESE INK WASH" (Cormorant SC 600, 44 px, 14 px tracking) and the credit line (italic 30 px) in pale paper colour below. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+End card: the whole scroll on a dark table with silk borders and rollers; "CHINESE INK WASH" (Cormorant SC 600, 44 px, 14 px tracking) and the credit line (italic 30 px) in pale paper colour below. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-styles/ink-wash/demo/
-  ink.js     brush engine (strokes, bristles, masses, blots)   comp.js    Numba SIMD shaders / ModernGL rice-paper compositor (bleed, edge, paper, bloom)
-  hero.js    xieyi figure rig + poses                           face.js    close-up face (one use)
-  land.js    mountains, cun, cliffs, pine, reeds, ripples       wave.js    gestural wave
-  glyph.js   "उदाहरण" traced from Noto Sans Devanagari + the cut stroke    seal.js    vermilion seal
-  world.js   the handscroll world, reveals, shots 1–2           cross.js   crossing + rising (shots 3–4)
-  climax.js  silence, writing, the cut (5–6)                    passage.js parted river, bow, scroll, end card (7–8)
-  story.js   timeline (single source of truth)                  shots.js   dispatcher, transitions, subtitle spots, sound events
-  subs.js    inscription subtitles   music/score.py  original guqin score   demo/film.py  foley + voice + music   demo/film.py
-```
-
-1. Write `story.js` times first (voice durations from `opus.tts.engine (--tts kokoro)`), then brief the score with the same numbers (the composer can run in parallel).
-2. `python demo/film.py demo/film.py --draft|--hd|--still styles/ink-wash/demo --range a:b:1` + `opus.checks.sheet` for overview sheets; `?test=sheet|pose|shui|frame` pages for design work; `?nosub=1`, `?poster=1`.
-3. `python demo/film.py demo/film.py --draft|--hd|--still` → `demo/film.py` → `video.mjs --fps 24 --workers 3` (1152 frames ≈ 60–130 s) → `opus.film mux … 24 0` (grain 0: the paper is in the shader).
-4. Or simply `sh styles/ink-wash/demo/demo/film.py`.
-
-Pitfalls tied to this demo's props:
-- Draw subtitles outside the world camera transform: inheriting it, they slide off screen in panning shots.
-- A cliff drawn with `flip=-1` puts the figure in mid-air; the back of a cliff polygon shows a straight vertical edge; a rock's base is cut by the layer canvas bottom → compute screen extents after flipping, slant the back side, fade layer bottoms with a `destination-in` gradient.
-- Start splitting the wave only after the stroke has crossed the frame, not while it is still crossing.
-- A scene with rare, heavy per-pixel steps can exceed Playwright's default screenshot timeout; just retry the still render (the frame itself is deterministic).
+- Declarative pure-Python script: `styles/ink-wash/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/ink-wash/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview ink-wash --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/ink-wash/demo/film.py --hd --out out/ink-wash.mp4`

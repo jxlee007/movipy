@@ -16,7 +16,7 @@ Native moves spent: *a cut across the horizon* (opening and ending), *scratch-in
 
 ## Shots
 
-Film time (30 fps, 15 drawings a second). `T` in `demo/js/shots.js` holds every time below.
+Film time (30 fps, 15 drawings a second). `T` in `demo/film.py` holds every time below.
 
 | # | Time | Shot | Camera | Native move / note |
 |---|---|---|---|---|
@@ -34,7 +34,7 @@ Transitions: one camera from shot 1 into shot 2 and from shot 6 through shot 8. 
 
 ## Voice and subtitles
 
-Twelve English lines, Kokoro `bf_emma` (speed 0.62–0.80, 2.35–2.59 words a second), each checked with `opus.tts.asr_check`. Line starts are in `demo/timeline.py`, which writes `demo/film.pyon` for the page and the mix and the `.srt`. Subtitles: Hindi (LXGW Marker Gothic, 42 px) over English (Jost, 29 px), low left, cut in left to right; every cue is at least 1.8 s and at least its line + 0.6 s (shortest 2.6 s).
+Twelve English lines, Kokoro `bf_emma` (speed 0.62–0.80, 2.35–2.59 words a second), each checked with `movipy.tts.asr_check`. Line starts are in `demo/timeline.py`, which writes `demo/film.py` for the page and the mix and the `.srt`. Subtitles: Hindi (LXGW Marker Gothic, 42 px) over English (Jost, 29 px), low left, cut in left to right; every cue is at least 1.8 s and at least its line + 0.6 s (shortest 2.6 s).
 
 ## Score structure
 
@@ -59,12 +59,11 @@ Ground `#050403`, cuts `#FFF4DC`; teal `#1FB39A` the lanternfish; blue `#2F86FF`
 
 ## End card
 
-From 48.0 s, cut into the dark water once the lights have sunk: *THE NIGHT CLIMB* (Jost 800 filled with diagonal cuts), उदाहरण, "Scratch Film · उदाहरण" and "LemoLab × Claude Opus 5.5" with a red dye underline; held to 52.0. The sign-off belongs to this library demo only; a user's film carries no LemoLab credit and no copy of this card.
+From 48.0 s, cut into the dark water once the lights have sunk: *THE NIGHT CLIMB* (Jost 800 filled with diagonal cuts), उदाहरण, "Scratch Film · उदाहरण" andwith a red dye underline; held to 52.0. The sign-off belongs to this library demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-- `sh demo/demo/film.py` (from anywhere) does everything: voice (if missing) and its speech check, `timeline.py`, fonts (if missing), events, the picture (`--workers 2` by default), `demo/film.py`, master, subtitles, readcheck, poster and `demo/stills/styleframe.jpg` (39.2 s, between two subtitle cues).
-- On a fresh clone, first: `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice`, `sh tools/fetch.sh instruments vsco2ce`, `sh tools/fetch.sh instruments vcsl`. `make_fonts.py` downloads the three fonts from github.com/google/fonts.
-- Entry points: `demo/demo/film.py` loads `js/base.js` (marks, emulsion), `js/creatures.js` (fish, silhouette, hunter, plankton, jellyfish), `js/shots.js` (the `T` table and every shot), `js/main.js` (render, light pass, subtitles, `TEXTS`, `EV`). `?from=a&to=b` renders a part of the timeline.
-- Contract: `window.READY`, `render(t)` depends on `t` only, `DUR = 52`; `TEXTS(t)` passes `python demo/film.py --check` (the ruler, depth figure and end card; subtitles follow the subtitle rule above).
-- 1080p: 30–150 ms a frame; page ready in about 1 s.
+- Declarative pure-Python script: `styles/scratch-film/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/scratch-film/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview scratch-film --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/scratch-film/demo/film.py --hd --out out/scratch-film.mp4`

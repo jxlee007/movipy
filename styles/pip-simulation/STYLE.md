@@ -28,7 +28,7 @@ Not Isometric Infographic (no icon people, no isometric diagram, real perspectiv
 
 ## 3. Colour logic
 
-One palette, defined once in `palette.js`; every colour on screen comes from it.
+One palette, defined once at the top of `demo/film.py`; every colour on screen comes from it.
 
 | Role | Colour | Use |
 |---|---|---|

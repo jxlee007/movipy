@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *Midnight at the Starlight Hotel* (58.4 s) · `art-deco.mp4` · source in [`demo/`](demo/)
 
-
 The demo's brief: a 40–60 second film in the Art Deco style; the director decides story, shots, score, sound and titles.
 
 ## Story & structure
@@ -68,69 +67,11 @@ Performance beats: the elevator button pressed three times (once, twice, mash); 
 
 - Subtitle card speaker icons: a gold ribbon mic for the announcer, a burgundy pillbox cap for the hero.
 - Title: MIDNIGHT / AT THE STARLIGHT HOTEL in a gold title bar over the stepped arch, a 1930 diamond year badge, NEW YEAR'S EVE label.
-- End card: a lacquer plaque on the closed elevator doors: title, ART DECO, LEMO-OPUSCAR, "LemoLab × Claude Opus 5.5", asset credits. This sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+- End card: a lacquer plaque on the closed elevator doors: title, ART DECO, Movipy, asset credits. This sign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-styles/art-deco/demo/
-  demo/film.py      tempo grid + all sync points (single source of truth) → tools/dump_timeline.mjs → demo/film.pyon
-  engine/          deco.js (palette, gold, gline, airbrush, motifs, drawShape) · type.js (title bar, digits, badges, dial, clock, subtitle card)
-                   bulbs.js (any text → bulb sign, lighting patterns) · cam.js (pinhole camera + card transforms)
-  chars.js         Pip (FK rig, 4 views, 8 faces, pose library, run cycles), conductor, waiters, dancers, the letter
-  scenes/          lobby.js (one-point + mode-7 floor, doors, plaque) · roof.js (two-point sign) · tower.js · stairs.js
-  shots_*.js       one function per shot: shot(g, t)       film.js   shot list, transitions (split / revolve / close), subtitles
-  demo/film.py --still        model sheet, component kit, style frames, ?scene=frames.shotTest&shot=<name>
-  music/score.py   original score → score.wav + stems + score.json      demo/film.py   voices in 5 spaces + foley + beds + ducking
-  tools/           cuecheck.py · subs.py · pitch.py · dump_timeline.mjs
-```
-1. Write the tempo grid and the cue table first; hand them to a music sub-agent and draw in parallel.
-2. Build the engine and the hero model sheet, then one scene per location, then one function per shot. Review single shots with `?scene=frames.shotTest&shot=<name>`.
-3. `sh demo/demo/film.py` rebuilds everything: timeline → TTS → pitch → whisper → score → cue check → mix → srt → render (≈15 s with 4 workers for 1401 frames) → mux (−14 LUFS, grain 3) → stills.
-4. Review at 1 s intervals with `still.mjs --range 0:58:1` + `sheet.py`, then frame strips at 0.15–0.2 s for every key action.
-
-Pitfalls tied to this demo's props:
-- Into the end card, draw only the elevator door leaves, closing over the live shot: doors sliding in over a flat brown "interior" read as a blank frame.
-- Lift the background sunburst wedges and glow in the opening: one gold point on black trips `blackdetect`.
-- Give the last bell a close-up: Pip at ¼ frame height in the bell shots is too small for the emotional peak.
-- Write colours as six-digit hex: three-digit hex turns the emerald fans blue-violet.
-
-## Engine reference
-
-All drawing is opus.Canvas, deterministic in `t`. Import from `opus/`.
-
-**deco.js**
-| Function | Purpose |
-|---|---|
-| `C` | palette (`ink black night gold0 gold1 gold2 goldHi ivory emerald burg plum skin bulb…`) |
-| `goldGrad(g, x0,y0,x1,y1, {sheen, hot, tint})` | banded metal gradient; animate `sheen` −0.2→1.2 for a light sweep |
-| `gline(g, pts, {w, part, closed, glow, double, sheen, alpha, color})` | the engraved gold keyline; `part` 0→1 draws it on; `color` = any hex for the one-colour exception |
-| `airbrush(g, pts|Path2D, {base, dark, light, dir, rim})` | hard-edged airbrushed fill |
-| `sunburst(g, cx, cy, {rays, r0, r1, mode:'lines'|'wedges', a0, a1, rot, part})` | radial backgrounds |
-| `stepArchPts(cx, base, w, h, {steps, crown})` / `archFrame(g, cx, base, w, h, {rings, gap, fill, burst, part})` | ziggurat arches and arch frames |
-| `fan`, `fishScale`, `chevrons`, `sparkle`, `speedLines`, `glow`, `beam`, `vignette` | motif library |
-| `drawShape(g, pts, {color, halo, trail, glints, part})` | **any path in the deco manner**: airbrushed gold (or `color`) fill + gold keyline + optional sunburst halo, speed-line trail and glints |
-| `starPts(cx, cy, r, k, rot, n)` | four-point star path |
-
-**type.js**: `goldText(g, text, x, y, {size, font, track, sheen})` · `titleBar(g, text, cx, cy, {p, out, size, sub, wings})` (animated in/out) · `decoDigits(g, '11:59', x, y, size)` · `yearBadge(g, '1930', cx, cy, r, {p})` · `floorMedallion(g, '30', cx, cy, r, {sub})` · `dial(g, cx, cy, r, value, {labels})` (semicircle floor indicator, value 0..1) · `clockFace(g, cx, cy, r, {h, m, s, roman})` · `subtitleCard(g, text, {p, out, speaker:'radio'|'boy'})`.
-
-**bulbs.js**: `buildSign(text, {font, size, spacing})` (any text → glyph skeleton → evenly spaced bulbs, cached) · `drawSign(g, sign, x, y, scale, {lit, channel, color})` · `litAll(v)` · `litSequence(t, times[], {flash, chaseFrom, chaseSpeed})` (letter i switches on at `times[i]`, then chases).
-
-**cam.js**: `makeCam({x, y, z, f, yaw, pitch, roll})` → `{P(X,Y,Z), scaleAt(X,Y,Z)}` · `cardTransform(g, cam, TL, TR, BL, w, h)` (map a flat card onto a 3D quad).
-
-**chars.js** (demo characters): `drawFigure(g, {x, y, s, view:'side'|'q'|'front'|'back', face, ...pose})` · `POSES`, `FRONT_POSES`, `lerpPose`, `runCycle(phase)`, `runFront(phase)` · `drawDancer`, `drawDancerTop`, `envelope`, `clef`.
-
-**The one colour.** To keep one element in its own colour, pass `color` — it is used for the fill, keyline and glow while everything else stays gold:
-
-```js
-import * as D from './engine/deco.js';
-import * as B from './engine/bulbs.js';
-
-// a warm-orange four-point light with a short cursor tail, drawn the Art Deco way
-D.sunburst(g, 960, 540, { rays: 72, r1: 1400, mode: 'wedges' });
-D.drawShape(g, D.starPts(960, 540, 120, .22), { color: '#D97757', halo: 1, trail: { ang: Math.PI, len: 420, n: 4 } });
-
-// a bulb sign that lights letter by letter, in the same orange
-const sign = B.buildSign('LEMO', { size: 260, spacing: 20 });
-B.drawSign(g, sign, 560, 700, 1, { lit: B.litSequence(t, [0, .5, 1, 1.5], { chaseFrom: 2.5 }), color: '#D97757' });
-```
+- Declarative pure-Python script: `styles/art-deco/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/art-deco/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview art-deco --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/art-deco/demo/film.py --hd --out out/art-deco.mp4`

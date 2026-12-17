@@ -16,7 +16,7 @@ Native moves spent, each one larger than the last: *into the material* (opening)
 
 ## Shots
 
-The shots are written on a 51.8 s story clock and played on the 46.8 s film clock through a monotone map (`WK` in `film.js`): the walk runs 1.33× faster, the summit is short, the touch is compressed to 0.8 s, the last hold is long. Times below are film time. Camera speeds measured as the median screen-centre travel per second and zoom per second.
+The shots are written on a 51.8 s story clock and played on the 46.8 s film clock through a monotone map (`WK` in `demo/film.py`): the walk runs 1.33× faster, the summit is short, the touch is compressed to 0.8 s, the last hold is long. Times below are film time. Camera speeds measured as the median screen-centre travel per second and zoom per second.
 
 | # | Time | Shot | Camera | Note |
 |---|---|---|---|---|
@@ -33,7 +33,7 @@ Transitions: one match cut on circles, one push through a frame, two foreground 
 
 ## Voice and subtitles
 
-Ten lines (`demo/voice/lines.json`), Kokoro `bf_emma` at speed 0.8 (about 2.45 words a second), each clip checked with `opus.tts.asr_check` (line 7's "disc" is heard as "disk" and declared in the `asr` field; line 8 is "And she lifted her lamp." because the shorter wording was misheard). Each cue holds at least its voice length + 0.6 s (the shortest is 2.45 s).
+Ten lines (`demo/voice/lines.json`), Kokoro `bf_emma` at speed 0.8 (about 2.45 words a second), each clip checked with `movipy.tts.asr_check` (line 7's "disc" is heard as "disk" and declared in the `asr` field; line 8 is "And she lifted her lamp." because the shorter wording was misheard). Each cue holds at least its voice length + 0.6 s (the shortest is 2.45 s).
 
 | # | Time | English (spoken) | उदाहरण |
 |---|---|---|---|
@@ -67,7 +67,7 @@ A small medieval band in D dorian (solo violin for the fiddle, harp, recorder, s
 | Down the path | 33.7–41.0 | band in D major | a hand bell as each her is painted; a low bell when the border is complete |
 | The plaque | 41.0–46.8 | held D major | a flash on the gilded title, a far bell; 1.4 s fade at the end |
 
-Foley is the painted world's own: wind, steps on stone, the lantern's ring, the flame, a brush and a burnishing hiss on the plaque (procedural). Mix: the voice compressed and set about 10 dB over the music by RMS; while she speaks the music loses part of its 300 Hz–4 kHz band; −14 LUFS, true peak −1 dB from `opus.film mux`. All cue times come from `events.json` (`Film.render_frame / Film.cue`), so the score follows any retiming.
+Foley is the painted world's own: wind, steps on stone, the lantern's ring, the flame, a brush and a burnishing hiss on the plaque (procedural). Mix: the voice compressed and set about 10 dB over the music by RMS; while she speaks the music loses part of its 300 Hz–4 kHz band; −14 LUFS, true peak −1 dB from `movipy.film`. All cue times come from `events.json` (`Film.render_frame / Film.cue`), so the score follows any retiming.
 
 ## Palette & props
 
@@ -80,28 +80,11 @@ How the light was kept in check: the average brightness of the frame stays betwe
 
 ## End card
 
-In the plaque in the lower border, part of the painting: *Borrowed Light* first lettered in red bole, then gilded and flashed (Uncial Antiqua); a line in brown ink "उदाहरण · उदाहरण *Gilded Illumination*" (Noto Sans Devanagari, IM Fell italic); `LemoLab × Claude Opus 5.5` in vermilion (IM Fell). The plaque starts at 41.25 and is complete about 4 s before the end; the card then holds still. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+In the plaque in the lower border, part of the painting: *Borrowed Light* first lettered in red bole, then gilded and flashed (Uncial Antiqua); a line in brown ink "उदाहरण · उदाहरण *Gilded Illumination*" (Noto Sans Devanagari, IM Fell italic); `` in vermilion (IM Fell). The plaque starts at 41.25 and is complete about 4 s before the end; the card then holds still. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py       one command: fonts and voice (if missing) → speech check → events → score and mix → subtitles → picture → master → readcheck → poster, styleframe
-  demo/film.py     one canvas, the fonts
-  lib.js         math and easing, monotone/track, pigments, the leaf-square gold texture (makeGold, leafAt, leafSquares), gold()/goldStroke() with the glint mask (MK),
-                 shape, rimShade, hiLine, triad/pearls/pearlLine (white lead), spirePts, camMatrix, reg() for Film.render_frame / Film.cue
-  world.js       the one painted world: leaf() with its dark state, rock clusters and mesas (cluster, mesa, drawSpire), drawSun, trees, chapel, bridge, castle,
-                 drawGirl (painted in layers), the lantern, halos, drawBorder (grows from the corners), the end plaque
-  film.js        render(t): WK time map, the 8 shots, glintPass (lamps, bands, rings per leaf square, capped gold tone), the quatrefoil, the macro leaf,
-                 the speech scroll (SUBS), occlusion for the hidden cuts, Film.render_frame / Film.cue for the sound, Film.render_frame / Film.cue
-  audio.py       score, foley and voice from events.json → out/mix.wav
-  make_srt.py    the .srt from SUBS in film.js
-  voice/         lines.json (Kokoro bf_emma 0.8; clips are recorded to out/voice/)
-  fonts/         make_fonts.py (Noto Sans Devanagari subset for the Hindi on screen) and the OFL licence texts
-```
-
-- `sh styles/gilded-illumination/demo/demo/film.py` from the library root renders at 30 fps with `--workers 2` (`WORKERS=3` for more). On a fresh clone first run `sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments vsco2ce` and `sh tools/fetch.sh instruments vcsl`; the fonts are downloaded from github.com/google/fonts on the first run. After any change to Hindi text (subtitles or plaque), add the characters to `fonts/make_fonts.py` and delete `fonts/zh-serif-*.ttf`.
-- opus.Canvas only, no Numba SIMD shaders / ModernGL. `render(t)` depends on `t` only; every frame redraws everything (the 1,404 frames took about 4 minutes with two workers on Apple silicon; the glint pass is per pixel).
-- Gold drawn in screen space (the quatrefoil) uses a red mask channel and a screen-space leaf grid; everything else uses the world grid, so the leaf squares stay put as the camera moves.
-- Line weight follows the camera (`setZoom`, ink ≈ 4·z^0.38 px), so the ink never thins to a hairline in the whole picture.
-- Readcheck: `python demo/film.py demo/film.py --check styles/gilded-illumination/demo` checks the end plaque's three lines (the speech scroll is the subtitle and is held by the `.srt` rule instead).
+- Declarative pure-Python script: `styles/gilded-illumination/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/gilded-illumination/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview gilded-illumination --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/gilded-illumination/demo/film.py --hd --out out/gilded-illumination.mp4`

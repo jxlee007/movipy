@@ -93,7 +93,7 @@ A menu: use the ones your story needs.
 
 ## 9. Pitfalls of the medium
 
-- `destination-out` cut-outs need an **opaque fillStyle** before punching, or the hole is half-cut (`world.js` `cut(x, fn)` does it).
+- Cut-out apertures need full alpha masking before punching, or the hole reads half-cut.
 - Soft shadows bleed and halo: layers that must not take part need **both** `shadow: false` and `recv: false`.
 - A transparent radial-gradient texture shows a square edge as an additive glow → use an analytic shader falloff (`burst()`).
 - A near-plane curtain whose halves don't meet at their **front edges** leaves a slit of the old shot.

@@ -101,7 +101,7 @@ Rules: the subject is never smaller than a third of the frame in close shots; te
 - Small writing at 1080p disappears with the same chalk width as large writing; give small text heavier chalk.
 - Text written while the camera moves away fails reading time; hold the frame or keep the block in view.
 - Accent colour spread over arrows and decorations stops meaning anything.
-- A soft halo at the chalk's front reads as glow. The demo's `drawFront` (`props.js`) puts a faint radial gradient under its grains: in your copy, drop the gradient and keep the grains.
+- A soft halo at the chalk's front reads as glow. Drop radial glow gradients under chalk grains and keep only dry textured grains.
 - A wet streak with a hard edge looks like a cut-out.
 - Board-speak in the voice ("A plus B", component names with no meaning) is not understood: every component is said with what it means the first time it appears.
 

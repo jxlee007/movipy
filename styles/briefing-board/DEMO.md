@@ -36,7 +36,7 @@ One continuous camera, no cuts. Times in seconds; zoom 1 = 1,920 board px across
 | 16 | 35.75–37.8 | the whole wall | the only pull-back, from the ship (z 1.42 → 0.2795, 2.05 s) | **signature shot**: both side edges first in frame at 37.17 s; leader (36.7) and verdict (36.875–37.875) drawn during it |
 | 17 | 38.15–40.0 | the whole wall | a slow push (×1.025) that keeps the wall whole; a cloud shadow crosses the wall | the end card is part of the wall |
 
-Judgement frames widen 1,768 → 1,945 → 2,361 → 3,205 board px (28 % → 50 % of the wall's width). `tools/camcheck.mjs` checks each one: the whole box (print, both bank lines, dimension line, labels, verdict) stays in frame and above the subtitle strip for the whole hold. Before 35.75 s the camera never shows more than 51.4 % of the board's width, never both side edges and none of the right zone (prints, cards, notes, verdict, end card). `tools/rescheck.mjs` checks that no frame shows any photo at less than one source pixel per screen pixel (lowest: the stretched suspension span, 1.03, at its landing).
+Judgement frames widen 1,768 → 1,945 → 2,361 → 3,205 board px (28 % → 50 % of the wall's width). `demo/film.py` checks each one: the whole box (print, both bank lines, dimension line, labels, verdict) stays in frame and above the subtitle strip for the whole hold. Before 35.75 s the camera never shows more than 51.4 % of the board's width, never both side edges and none of the right zone (prints, cards, notes, verdict, end card). `demo/film.py` checks that no frame shows any photo at less than one source pixel per screen pixel (lowest: the stretched suspension span, 1.03, at its landing).
 
 ## Score structure
 
@@ -54,31 +54,15 @@ Judgement frames widen 1,768 → 1,945 → 2,361 → 3,205 board px (28 % → 50
 - Plan view (top left): river 1,240 px = 1,000 m between two blue banks with grey ground hatching; "1,000 उदाहरण" above; crossing with seven graphite magnets; the top-down ship scaled to 500 px (about true scale); stamp "उदाहरण" (Noto Sans Devanagari 900, pitted red). Rule "उदाहरण" red with an underline, "उदाहरण" graphite (LXGW Marker Gothic). The ruler: brushed steel with engraved graduations, a magnet at each end.
 - Elevation (left two-thirds): projection lines dashed blue; four rows scaled so each main span is its record length at 1.24 px per metre (330, 600, 1,208, 2,023 m); each print pinned by two magnets; under each arrow end a label block: a name tag (Noto Sans Devanagari 700, 78 px) and the number in blue marker (100 px), the tag placed by the number's measured width so they never touch. The side-view ship is 340 px long (about true scale) on a hand-drawn waterline. The cable-stayed bridge is a mirrored composite of a single-pylon photo and the suspension bridge's main span is stretched ×1.7 (see `demo/CREDITS`).
 - Right third (never in shot before the reveal): four photo prints with magnets (suspension, cable-stayed, arch, and the side-view ship whose lettering was wiped), a source card ("उदाहरण"), two sticky notes with the sums (1,208 − 1,000 = 208; 2,023 ÷ 1,000 ≈ 2), a small navigation-clearance sketch without numbers, the verdict "उदाहरण" (400 px, "उदाहरण" red) at the right middle with a leader from the circled 2,023, and the end card.
-- Subtitles: frosted strip, Hindi Noto Sans Devanagari 500 42 px over English Archivo 500 29 px, blue tick at left; every cue measured on one line per language (`tools/subcheck.mjs`).
+- Subtitles: frosted strip, Hindi Noto Sans Devanagari 500 42 px over English Archivo 500 29 px, blue tick at left; every cue measured on one line per language (`demo/film.py`).
 
 ## Title card
 
-A printed card pinned at the bottom right of the wall from the start, seen only in the reveal: "उदाहरण", a red rule, "ENGINEERING / BRIEFING BOARD", "उदाहरण", "LemoLab × Claude Opus 5.5". It is part of the final wall (the poster) and is on screen for the last three seconds. A second card, CREDITS, fades in on the empty middle of the wall at 36.9 s as the camera pulls back: the two CC BY photos (BAW, Russ) and the MuldjordKit drums, in mono at a size that reads in the whole-wall frame. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+A printed card pinned at the bottom right of the wall from the start, seen only in the reveal: "उदाहरण", a red rule, "ENGINEERING / BRIEFING BOARD", "उदाहरण". It is part of the final wall (the poster) and is on screen for the last three seconds. A second card, CREDITS, fades in on the empty middle of the wall at 36.9 s as the camera pulls back: the two CC BY photos (BAW, Russ) and the MuldjordKit drums, in mono at a size that reads in the whole-wall frame. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py            the page: fonts, setScene / render / TEXTS / SUBCHECK / RESCHECK
-  kit/board.js          the renderer (style engine)            kit/batch.mjs   stills from scene JSON
-  kit/objects/          cut-outs + meta (anchors L/R for bridges, bow/stern for the ships)
-  kit/tools/            prep_object.py, sky_key.py, mirror_span.py, stretch_span.py, redraw_stays.py,
-                        redraw_suspension.py, repair_hangers.py, clean_lettering.py, ship_anchors.py,
-                        make_print.py, rebuild_objects.sh; fetch_fonts.py, fetch_sources.py, kit_env.sh
-  scenes/_gen_film.py   the film as data → scenes/film.json, audio/cues.json
-  audio/lines.json      narration (Kokoro)          audio/demo/film.py   score, foley, voice, mix
-  tools/                camcheck.mjs + camplot.py, rescheck.mjs, subcheck.mjs, cuecheck.py, rhythm_report.py, final_asr.py
-  sources/              candidates/candidates.json (every photo looked at: URL, author, licence, evidence;
-                        the six used ones with sha256); photos, masks and derived/ are downloaded or rebuilt
-```
-
-1. `sh demo/demo/film.py` (library set up with `setup.sh deps voice music`): fetches what git does not hold — fonts from Google Fonts (`fetch_fonts.py`: Archivo and IBM Plex Mono from github.com/google/fonts, the CJK subsets through the CSS API), the six photos from Commons (`fetch_sources.py`, ~470 MB), a private `demo/.venv` with onnxruntime and the BiRefNet model (`kit_env.sh`, ~970 MB unless cached), the voice model and the freepats / vsco2ce / vcsl samples — and cuts the objects again (`rebuild_objects.sh`); then speech check → scene → cue check → reading check → camera check (incl. judgement frames) → resolution check → events → render (960 frames, 5 workers) → mix → subtitles (+ one-line check) → mux (−14 LUFS, grain 1) → poster and styleframe → rhythm report → speech check on the final mix → camera plot.
-2. Objects: `sh demo/kit/tools/rebuild_objects.sh` recreates every cut-out from the photos at their own resolution (BiRefNet masks are cached in `sources/masks/`; a recomputed mask can differ by a pixel or two from ours).
-3. Stills and thumbnails: a scene JSON that `extends` `scenes/film.json` with its own `cam` and `t`, rendered by `python demo/film.py`.
-
-Bridge-specific choices: each landing is met close on a pylon top, an arch rib, the hangers or a pier's foot; stays, main cables and hangers are redrawn as clean lines at the positions measured in the photos. Pitfalls tied to this demo: show each bridge whole in a held judgement frame, widening each time, with the voice and the verdict inside the hold: riding each dimension line close and never showing the cable-stayed or suspension bridge whole loses what is being tested. Pin every label block where the camera rests and frame each new row with the previous row's result: text first glimpsed during a move fails the reading check. Cut every object at full resolution and let `rescheck.mjs` cap each zoom: downscaled cut-outs get upsampled in the close-ups (a blocky ship). Measure and redraw stays and suspension cables, and continue the arch hangers to the deck: keyed stays turn into stair-steps and arch hangers vanish against the hills. Place name tags from the number's measured advance width: at a fixed offset they overlap the wider numbers. The stretched suspension photo allows z 1.38 at most, so its landing close-up is on the near tower, which is not stretched. The photographed suspension bridge has the proportions of a 500 m span; scaled uniformly to 2,023 m its towers would be far too tall, so only the main span is stretched. Remove lettering from the photos (here a road sign, a water-level gauge, a ship's name and container logos). Keep the pier clacks low: louder, they mask "piers" in the voice.
+- Declarative pure-Python script: `styles/briefing-board/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/briefing-board/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview briefing-board --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/briefing-board/demo/film.py --hd --out out/briefing-board.mp4`

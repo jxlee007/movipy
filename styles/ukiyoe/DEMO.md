@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *Toward the Mountain · उदाहरणへउदाहरण* (44 s) · `ukiyoe.mp4` · source in [`demo/`](demo/)
 
-
 ## Story & structure
 
 A traveller in a straw hat walks from the rice fields toward a distant mountain: across a bridge in the rain, past a teahouse where the mountain waits in a round window, to a sea that stands up between them. The wave washes the print back to a blank sheet; the next print is the mountain, and he takes off his hat. Five views, one constant subject; the story is told by *where the mountain sits in the frame* each time (tiny on the horizon → framed by a window → dwarfed by a wave → filling the sheet). One character, one goal, one turn.
@@ -87,42 +86,17 @@ Voice: calm male storyteller, first person, 5 short lines (Kokoro `am_adam`, spe
 
 ## Titles, subtitles & end card
 
-- **Subtitle cartouche**: cream `rgba(243,231,198,.96)` slip, 2.6 px + 1 px ink border, a small red seal "उदाहरण" at the left, Shippori Mincho 500 42 px in sumi, centred 72 px above the bottom. It prints in over 0.22 s with the reveal mask and fades out over 0.25 s.
+- **Subtitle cartouche**: cream `rgba(243,231,198.96)` slip, 2.6 px + 1 px ink border, a small red seal "उदाहरण" at the left, Shippori Mincho 500 42 px in sumi, centred 72 px above the bottom. It prints in over 0.22 s with the reveal mask and fades out over 0.25 s.
 - **View cartouche** (vertical, Yuji Syuku): उदाहरण उदाहरणのउदाहरण · उदाहरण उदाहरणのउदाहरण · उदाहरण उदाहरणのउदाहरण · उदाहरण उदाहरणつ · उदाहरण उदाहरण, seal below/beside. Cartouche drop-in: fade + 14 px.
 - **Title**: a vertical cartouche उदाहरणへउदाहरण + a horizontal English slip *Toward the Mountain* laid on the first print, stamped with a seal, lifted away before the first line.
 
 ## End card
 
-The whole scroll across the middle on dark indigo `#161a22`; title above, `UKIYO-E · a Lemo-Opuscar demo · LemoLab × Claude Opus 5.5` below, one seal (drawn `source-over`, not multiply, on the dark background). The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+The whole scroll across the middle on dark indigo `#161a22`; title above, `UKIYO-E · a Movipy demo ·` below, one seal (drawn `source-over`, not multiply, on the dark background). Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-styles/ukiyoe/demo/
-  print.js     paper, woodgrain, baren, specks, blocks, bokashi, carved lines, reveal masks, cartouche, seals
-  nature.js    mountain + snow drips, pines, rocks, rain, geese, simple claws
-  traveler.js  the traveler (walk / stand / hold hat / straw cape / sit & drink / back view / hat off)
-  views.js     the five prints: cached blocks (g0–g3) + per-frame paint()
-  wave.js      sea rows, wave geometry, banded body, fractal claws, spray clusters
-  story.js     the timeline (single source of truth)     main.js  camera, scroll, sheets, reveal, titles, subtitles, events
-  lines.json   voice   music/score.py  original score   demo/film.py  foley + voice + ducking + the silent ma   subs.py  cues → srt
-  demo/film.py     one-command rebuild
-```
-
-1. `python demo/film.py demo/film.py --draft|--hd|--still styles/ukiyoe/demo <t…>` (`--q nosub=1`, `--q test=trav` for the character sheet, `--q poster=1`).
-2. `opus.tts.engine (--tts kokoro) lines.json voices` → `opus.tts.asr_check`.
-3. `python demo/film.py demo/film.py --draft|--hd|--still styles/ukiyoe/demo` → `music/score.py` → `demo/film.py`.
-4. `python demo/film.py demo/film.py --draft|--hd|--still styles/ukiyoe/demo --fps 24 --workers 3` (1056 frames ≈ 45 s, opus.Canvas).
-5. `opus.film mux out/video24.mp4 mix.wav ukiyoe.mp4 24 0` → `check_asr.py ukiyoe.mp4`.
-
-Or simply `sh styles/ukiyoe/demo/demo/film.py`.
-
-Pitfalls tied to this demo's props:
-- A zig-zag snow line looks like a crown; smooth waves look like icing. Use narrow pointed drips of random length, and force control points to be x-monotonic (otherwise tiny self-intersecting loops appear).
-- A wave with flow lines fanning from the base looks like a waterfall curtain. Flow lines must follow the back-slope contour; the body needs banded blues; claws must branch and hook inward: a single curled strip reads as a ribbon.
-- Offset curves self-intersect at the tight lip → only use the back slope for inner flow lines.
-- The wave breaking the border must escape **both** the sheet clip and the frame clip; its sides are clipped to the frame so only the top breaks out.
-- `mountain()` fills only when a flat colour is passed, so gradient bodies come out transparent: watch option flags.
-- A seal drawn with `multiply` vanishes on the dark end card and on the wave: draw it `source-over` there.
-- The traveller walking past a foreground tree reads as "in front of" it; keep low branches clear of the walking path.
-- The subtitle band covers anything in the bottom 150 px: raise ground lines and figures above it.
+- Declarative pure-Python script: `styles/ukiyoe/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/ukiyoe/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview ukiyoe --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/ukiyoe/demo/film.py --hd --out out/ukiyoe.mp4`

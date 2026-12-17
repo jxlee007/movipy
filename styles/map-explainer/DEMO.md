@@ -55,13 +55,11 @@ Voice: Kokoro `bm_george`, speed 0.74–0.84, ten lines (`demo/voice/lines.json`
 
 ## End card
 
-In the empty sky to the right of the globe, set like a chart's title block: a north arrow and an amber rule, STRAIT OF HORMUZ (54 px) / उदाहरण (36 px), a hairline, 3D MAP EXPLAINER उदाहरण, and "LemoLab × Claude Opus 5.5" (30 px). It arrives 48.6–49.0 s (the 84% steps aside 48.3–48.7) and holds to 52.0 s, clear of the subtitles at the bottom left. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+In the empty sky to the right of the globe, set like a chart's title block: a north arrow and an amber rule, STRAIT OF HORMUZ (54 px) / उदाहरण (36 px), a hairline, 3D MAP EXPLAINER उदाहरण, and. It arrives 48.6–49.0 s (the 84% steps aside 48.3–48.7) and holds to 52.0 s, clear of the subtitles at the bottom left. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-- `sh styles/map-explainer/demo/demo/film.py` (from anywhere; `WORKERS=2` by default, `LIB=` when the demo sits outside the library): map data if missing, fonts if missing, narration if missing (Kokoro) and the speech check, `tools/cues.py`, `events.json`, picture at 24 fps (about 1–1.5 min of rendering with 2 workers), `demo/film.py`, `opus.film mux`, `srt.py`, `readcheck`, poster and `demo/stills/styleframe.jpg` (13.8 s). The whole run takes about 6 minutes on Apple silicon once the data is there.
-- **In a fresh clone** the map data (`demo/raw/`, `demo/assets/*.bin|jpg|png`) and fonts are not in git; the first run downloads them (~60 MB, a few minutes): AWS Terrain Tiles and EOX Sentinel-2 cloudless 2016 tiles (`tools/fetch.py` z10/z11 for the strait, `tools/fetch_wide.py` z8/z9 for the region, `tools/fetch_world.py` z4 for the globe, plus OSM seamark data from the Overpass API), then `prep.py`, `prep_wide.py` and `bake.py` rebuild the assets. `FETCH=1` forces it. Every URL is logged in `demo/raw/manifest.jsonl`. The score needs `sh tools/fetch.sh instruments vsco2ce` and `… vcsl`; the voice `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice`.
-- `demo/demo/film.py`: the film. `demo/post.js`: post. `demo/demo/film.py`: score + foley + voice. `demo/tools/`: data, fonts, cues. Sources and facts: `demo/CREDITS`, `demo/FACTS.md`.
-- Render a slice: `python demo/film.py demo/film.py --draft|--hd|--still styles/map-explainer/demo --q 't0=48&t1=52' …`; the page draws film second `t0 + t`, so a slice joins the full render frame-exactly.
-- Checks: `python demo/film.py --check` passes every on-screen text (subtitles are checked by their `.srt`: each cue ≥ 3.5 s and ≥ the spoken line + 0.6 s).
-- Pitfalls of this demo's props: the flat ribbons need double-sided faces; the globe dissolves only match when the globe camera is converted from the map camera; the first pillar slab must not grow while the camera is still beside it (bloom); a white pillar on bright terrain disappears.
+- Declarative pure-Python script: `styles/map-explainer/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/map-explainer/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview map-explainer --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/map-explainer/demo/film.py --hd --out out/map-explainer.mp4`

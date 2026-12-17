@@ -2,7 +2,7 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *The Last Night Train* 《उदाहरण》 (51.0 s, 1920×1080, 30 fps) · `paper-lantern.mp4` · source in [`demo/`](demo/) · engine: opus.gl3d 0.170 (Numba SIMD shaders / ModernGL, SSAA 2×, VSM soft shadows, custom DoF + bloom compositor), opus.Canvas-drawn paper layers, headless Chrome frame capture.
+Demo: *The Last Night Train* 《उदाहरण》 (51.0 s, 1920×1080, 30 fps) · `paper-lantern.mp4` · source in [`demo/`](demo/) · engine: movipy.gl3d 0.170 (Numba SIMD shaders / ModernGL, SSAA 2×, VSM soft shadows, custom DoF + bloom compositor), movipy.Canvas-drawn paper layers, headless Chrome frame capture.
 
 An old night train makes its last run. At a snowy mountain halt its windows light up car by car and it pulls away over a curved viaduct; it runs alongside a pine forest past three small halts; it goes into a long tunnel and the picture blinks to black; it comes out in a river valley where the town lights its windows as it passes; it slows along the sea cliffs; at the seaside terminus its windows go out one by one, the last one last, and the station lamp stays on. No figures: the story is told by the train, its lit windows, the stations and the light. English narration (Kokoro `bm_george`) with Hindi and English subtitles. The line and its stations are fiction ([`demo/FACTS.md`](demo/FACTS.md)).
 
@@ -42,20 +42,20 @@ Film time; dissolves are 0.6 s.
 - Glockenspiel: one note per window, rising D5–F♯6 at the halt, the same notes falling at the terminus. A bowed-vibraphone note under the lamp.
 - Flute tune over the harp on the viaduct and again by the river; strings tremolo in D minor into the tunnel, cut to silence for the blink; an open D major chord with a harp sweep on the way out; solo violin and strings at the sea; harp and strings under the end card.
 - Foley: snow wind, river, sea, room tone; lamp clicks, horn (two detuned saws, band-passed), brake hiss, wheel clacks and rumble, whooshes in and out of the tunnel, paper for the ticket. Everything stops during the blink.
-- Mix (`demo/demo/film.py`): voice compressed, RMS −18 dB; music ducked 5 dB under speech with a 300 Hz–4 kHz dip; peak-limited; `opus.film mux` to −14 LUFS, true peak ≤ −1 dBTP.
-- Instruments from VSCO 2 CE, VCSL (CC0) and Salamander Grand Piano (CC BY 3.0) through `opus.audio.sampler.py`.
+- Mix (`demo/film.py`): voice compressed, RMS −18 dB; music ducked 5 dB under speech with a 300 Hz–4 kHz dip; peak-limited; `movipy.film` to −14 LUFS, true peak ≤ −1 dBTP.
+- Instruments from VSCO 2 CE, VCSL (CC0) and Salamander Grand Piano (CC BY 3.0) through `movipy.audio.sampler.py`.
 
 ## Palette & props
 
 - Units in metres, y up. Layers from the sky at z −0.142 to the foreground at about −0.03; the train at −0.0785, its viaduct or embankment at −0.08, platforms and lamp posts in front at about −0.073.
-- The train: an engine and seven carriages (`world.js` `car()`), each its own sheet, placed along the track by arc length and turned to its slope; windows are glow-mapped panes. `shots.js` `train()` places the same train on any track function `y(x)` and drives the headlight flare and its light wedge (`uBeam`), which lights the paper it crosses.
+- The train: an engine and seven carriages (`demo/film.py` `car()`), each its own sheet, placed along the track by arc length and turned to its slope; windows are glow-mapped panes. `demo/film.py` `train()` places the same train on any track function `y(x)` and drives the headlight flare and its light wedge (`uBeam`), which lights the paper it crosses.
 - Warm light only in points: windows `#ffc46a`, lamps `#ffc070`, headlight `#ffd590`. Bloom strength 0.3, threshold 1.15.
 - Paper text: name boards (PINE HALT, ELM HALT, STONE HALT, MILL HALT, SEA END) and the ticket, all placed clear of every light.
 
 ## Titles, subtitles & end card
 
 - Subtitles: one Hindi line (Noto Sans Devanagari 500, 40 px) over one English line (Cormorant Garamond 600, 42 px), warm off-white, 64 px from the bottom, on the dark front band, with a faint dark band (`#sub .band`). `demo/tools/subcheck.py` measures the ground under every cue: 98 % or more of the non-text pixels are dark in this film. The last line stays to the end.
-- End card: a paper ticket on a thread drops from above at 47.5 s, overshoots and swings to rest. Main panel: a route line `FROM PINE HALT → TO SEA END`, the title (English largest, then उदाहरण), a rule, the style name उदाहरण / Paper-cut Lightbox, and `LemoLab × Claude Opus 5.5` on its own line, with the licence credit for the Salamander piano samples (CC BY 3.0) in fine print under it; notched corners, a punched hole top left, a perforated stub with a red उदाहरण stamp. The sign-off belongs to the library's own demos: a user's film carries no LemoLab credit and no copy of this card.
+- End card: a paper ticket on a thread drops from above at 47.5 s, overshoots and swings to rest. Main panel: a route line `FROM PINE HALT → TO SEA END`, the title (English largest, then उदाहरण), a rule, the style name उदाहरण / Paper-cut Lightbox, and `` on its own line, with the licence credit for the Salamander piano samples (CC BY 3.0) in fine print under it; notched corners, a punched hole top left, a perforated stub with a red उदाहरण stamp. The sign-off belongs to the library's own demos: a user's film carries no Movipy credit and no copy of this card.
 
 ## Pitfalls
 
@@ -65,51 +65,9 @@ Film time; dissolves are 0.6 s.
 - A long black reads as a broken film: the tunnel blink is 0.27 s, sound included.
 - Wide frames with the train as a thin dotted line in the middle and empty dark below look thin: fill the frame with layers (a foreground silhouette, a slope or a town behind, a curve in the line) and get close at the moments that matter.
 
-## Build
+## Build notes
 
-```sh
-LIB=<library root> sh styles/paper-lantern/demo/demo/film.py          # fonts, voice, timeline, picture, mix, master, poster, style frame
-LIB=<library root> sh styles/paper-lantern/demo/demo/film.py 40 51    # only a span of the film → demo/out/cut_40-51.mp4
-```
-
-On a fresh clone, first: `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice`, `sh tools/fetch.sh instruments vsco2ce`, `sh tools/fetch.sh instruments vcsl`, `sh tools/fetch.sh instruments salamander`. `demo/tools/fonts.py` downloads the two OFL fonts and subsets Noto Sans Devanagari to the film's characters. The narration WAVs are regenerated from `demo/voices/lines.json` when missing, then checked with `asr_check.py`.
-
-`demo/tools/timeline.py` is the one timeline: narration starts, subtitle cues, every action's time (`HIT`: the lamp, each window, the departure, the tunnel, the stop, each window going out, the card) and the shot list. The page (`demo/film.pyon`) and `demo/film.py` read it; it writes `paper-lantern.srt`. Query options: `?from=a&to=b` renders a span, `?nosub=1` hides the subtitles (for stills). About 40 s for 1 530 frames with 2 workers on an M-series Mac.
-
-Reading-time check (`python demo/film.py --check`): the page exposes no `Film.render_frame / Film.cue`, so the tool reports that it cannot check. The paper text on screen (the name boards, the ticket) stays in frame for at least 4 s each; subtitles are timed by the `.srt` (each ≥ 1.8 s and ≥ its line + 0.6 s).
-
-## Engine reference
-
-**Page contract** (`src/main.js`): `window.READY`, `Film.render_frame / Film.cue`, `Film.render_frame / Film.cue(t)` (deterministic). Query `?ssaa=N` (default 2).
-
-| Module | Key API | Notes |
-|---|---|---|
-| `paper.js` | `sheet({ U, w, h, draw, glowDraw?, glow, glowCol, trans, z, x, y, ax, ay, shadow, recv, finish, ppm })` | One paper layer; `ax/ay` = pivot. Per sheet: `uGlowLit` (switch the glow), `uGR` (glow only inside a radius; it lights the river town behind the train), `uGY`, `uClip`. Shared: `uLight`, `uFloor`, `uBeamO/uBeamD` (the headlight wedge). |
-| | `skyPanel`, `moon`, `text`, `burst`, `finish`, `paint`, `PPM` | |
-| `stage.js` | `stage({ light, lightR, lightCol, key, keyCol, keyPos, keyTarget, amb, floor })`, `aim(cam, [px,py,pz, tx,ty,tz], t, { hand })`, `dispose()` | Scene, top spot (VSM), backlight uniforms, hand-held drift. |
-| `post.js` | `Pipe.shot(scene, cam, { focus, aper, maxCoc, bloom }, target)`, `Pipe.final({ mixB, expo, vig, sat, contrast, lift, gain, fade })` | Grade keys fall back to defaults every frame. |
-| `world.js` | `peaks(x, o)`, `firs(x, o)`, `car(x, g, L, H, loco)`, `tint`, `cut`; `world(E)` = shot S1 | Motifs in metre space; sheets are cut in neutral grey and coloured by `tint()`. |
-| `shots.js` | `s2`…`s6(E)`; helpers `train(S, U, z)`, `lampPost`, `haltSign`, `glowDisc`, `band`, `fir` | Each shot: `{ S, update(t), post(), grade() }`, `t` in film seconds. |
-
-**Minimal shot** (a train crossing a lit valley):
-
-```js
-import { sheet, skyPanel } from './paper.js';
-import { stage, aim } from './stage.js';
-import { tint, PAPER, peaks } from './world.js';
-import { train } from './shots.js';
-export function crossing(E) {
-  const S = stage({ light: [0, .03, -.1], lightR: .12, lightCol: '#b8c8f0', key: 1, amb: .2, floor: .3 });
-  const { U } = S;
-  S.add(skyPanel({ w: 1, h: .5, z: -.142, stops: [[0, '#060b22'], [1, '#283a6a']], stars: 200 }));
-  const far = S.add(sheet({ U, w: .74, h: .36, z: -.126, trans: .85, draw: x => { x.fillStyle = PAPER; peaks(x, { x0: -.37, x1: .37, base: 0, list: [[-.1, .1, .07], [.12, .08, .06]] }); } }));
-  tint(far, '#7385b6');
-  const tr = train(S, U, -.0785);
-  return {
-    S,
-    update(t) { tr.set(-.2 + .12 * t, () => -.006, 1); aim(S.cam, [0, 0, .43, 0, -.01, -.08], t); },
-    post() { return { focus: .51, aper: 10, maxCoc: 10, bloom: { strength: .3, radius: .5, threshold: 1.15 } }; },
-    grade() { return {}; },
-  };
-}
-```
+- Declarative pure-Python script: `styles/paper-lantern/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/paper-lantern/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview paper-lantern --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/paper-lantern/demo/film.py --hd --out out/paper-lantern.mp4`

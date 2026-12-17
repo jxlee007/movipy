@@ -4,7 +4,7 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *The Butterfly* (《उदाहरण》, 64.5 s) · `crayon-world.mp4` · source in [`demo/`](demo/)
 
-Style and demo by [2nd1st](https://github.com/2nd1st), contributed to Lemo-Opuscar in [pull request #17](https://github.com/lemomo-ai/lemo-opuscar/pull/17).
+Style and demo by [2nd1st](https://github.com/2nd1st), contributed to Movipy in [pull request #17](https://github.com/lemomo-ai/Movipy/pull/17).
 
 ## Story & structure
 
@@ -36,7 +36,7 @@ D major, 3/4, 78 BPM (one bar = 2.308 s). Take-off (bar 3), the cut (19), the bu
 - Bars 15–18, the garden: the guitar alone with a music-box note or two; the water foley on each pour; bar 17, beats 1–2: nothing (he looks down at her flower); bar 18 a suspension resolving as he looks back.
 - Bars 19–26, his eyes: the recorder plays the theme (held back until now) once, whole: D | Bm | D | A | G | Em | Asus–A | D; from bar 23, with the words, the music box doubles it an octave up. Bar 26: back on D, one strummed chord.
 - After the resolution the music box plucks four more notes, slower and slower, the last one drooping in pitch (the spring has run down), ringing to 64.5 s.
-- Mix: the recorder samples sit some 14 dB hotter than the guitar and music box, so their gain is 0.22–0.27. Room reverb on everything; limited, then mastered to −14 LUFS by `opus.film mux`.
+- Mix: the recorder samples sit some 14 dB hotter than the guitar and music box, so their gain is 0.22–0.27. Room reverb on everything; limited, then mastered to −14 LUFS by `movipy.film`.
 
 ## Palette & props
 
@@ -49,36 +49,11 @@ D major, 3/4, 78 BPM (one bar = 2.308 s). Take-off (bar 3), the cut (19), the bu
 
 ## End card
 
-No separate card: the film ends on the printed words, held over the music box running down. On the last bar line (bar 26, 60.0 s, with the final strummed chord) the sign-off `2nd1st × LemoLab × Claude Opus 5.5` is written in on the same blank paper, letter by letter over 1.4 s in the film's own crayon type (Patrick Hand, 32 px, indigo line colour), right-aligned on the paper between the roof and the tree at the right (`CREDIT`, `CR_AT` in `film.js`); it holds to the end, 4.5 s. 2nd1st made this style and its demo. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+No separate card: the film ends on the printed words, held over the music box running down. On the last bar line (bar 26, 60.0 s, with the final strummed chord) the sign-off `2nd1st ×` is written in on the same blank paper, letter by letter over 1.4 s in the film's own crayon type (Patrick Hand, 32 px, indigo line colour), right-aligned on the paper between the roof and the tree at the right (`CREDIT`, `CR_AT` in `demo/film.py`); it holds to the end, 4.5 s. 2nd1st made this style and its demo. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-sh styles/crayon-world/demo/demo/film.py
-```
-
-Fonts (if missing) → sample libraries (if missing) → `tools/score.py` → picture at 24 fps with `python demo/film.py --draft|--hd|--still` (≈ 1 min on an M-series Mac, 4 workers; `WORKERS=2` for fewer) → `opus.film mux` (−14 LUFS, no grain) → delivery encode → `python demo/film.py --check` → poster at 32.5 s (over the fence into the garden) and four stills.
-
-On a fresh clone: the fonts need the network (Google Fonts); the sample packs come from `sh tools/fetch.sh instruments freepats`, `vcsl` and `vsco2ce` (demo/film.py fetches any that are missing); opus.gl3d and playwright-core from the library's `npm install`, numpy/scipy/soundfile from its `.venv`.
-
-File size: every drawing is new wax and paper texture, so at `opus.film mux`'s crf 19 the film is about 500 MB. demo/film.py therefore masters without added grain (the second frame of each drawing is then an exact repeat and costs almost nothing) and re-encodes the master with x264 `-preset slow -crf 30`, audio copied, to about 150 MB. Strokes, outlines and type keep their look; only the finest paper tooth softens a little. `CRF=<n>` changes it.
-
-![Waking on the slope](demo/stills/frame_wake.jpg) ![Over the village](demo/stills/frame_village.jpg)
-![On her flower, watching him](demo/stills/frame_landed.jpg) ![His words](demo/stills/frame_words.jpg)
-
-| File | What it holds |
-|---|---|
-| `opus/npr.js` | regions, the analysis render and ring tracing (STYLE.md §10) |
-| `opus/crayon.js` | crayon line, scribble fill, dabs, type |
-| `opus/gl.js` | the Numba SIMD shaders / ModernGL compositor: paper, wax adhesion, knock-out, emboss, vignette |
-| `demo/film.js` | the world, the camera route and gaze, his watering, the butterfly, the words, `frame(t)` and `texts(t)` |
-| `demo/main.js` | the page contract (`render(t)`, `DUR`, `TEXTS(t)`); `?to=<s>` renders only the start |
-| `demo/tools/score.py` | the score and foley, written to `demo/out/mix.wav` |
-| `demo/tools/fonts.py` | subsets Long Cang and Patrick Hand to the two printed lines and the sign-off (reads `LINE`, `LINE_EN` and `CREDIT` in `film.js`; needs the network) |
-
-Pitfalls tied to this demo:
-
-- The hill is a squashed sphere; its slope must stop short of the wheat, or the flight passes inside it.
-- Waking, flight and landing share one gaze follow (`follow(dirTarget, WAKE, t)`), and the camera while waking is the start point plus the flower head's offset from rest, so neither take-off nor landing jumps.
-- The butterfly's wings alternate two poses in flight; for the first 0.6 s after leaving the flower the downstroke stays above level, or the wing goes through the petals.
-- In his view the clouds are hidden: in this style they are outlines on paper, and floating on the blank paper they looked unfinished.
+- Declarative pure-Python script: `styles/crayon-world/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/crayon-world/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview crayon-world --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/crayon-world/demo/film.py --hd --out out/crayon-world.mp4`

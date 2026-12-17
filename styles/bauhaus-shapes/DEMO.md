@@ -16,7 +16,7 @@ Native moves spent: *the snowball* (S1), *the ruler* (S2), *cut and tangent* (S3
 
 ## Shots
 
-Film time (`SHOTS`, `T1`…`T5` in `demo/film.js`).
+Film time (`SHOTS`, `T1`…`T5` in `demo/film.py`).
 
 | # | Time | Shot | Camera / transition | Native move |
 |---|---|---|---|---|
@@ -28,11 +28,11 @@ Film time (`SHOTS`, `T1`…`T5` in `demo/film.js`).
 
 ## Narration and subtitles
 
-`demo/voice/lines.json`: twelve lines, each with the spoken text (numbers spelled out), the Hindi and English subtitle lines and the Kokoro settings (`af_heart`, speed 0.76–0.78, about 2.2–2.7 words per second). Line starts are `VO_T` in `film.js`; subtitle cues are built from them (each ≥ 1.8 s and ≥ its line + 0.6 s) and burned into a paper block fixed to the bottom-right corner.
+`demo/voice/lines.json`: twelve lines, each with the spoken text (numbers spelled out), the Hindi and English subtitle lines and the Kokoro settings (`af_heart`, speed 0.76–0.78, about 2.2–2.7 words per second). Line starts are `VO_T` in `demo/film.py`; subtitle cues are built from them (each ≥ 1.8 s and ≥ its line + 0.6 s) and burned into a paper block fixed to the bottom-right corner.
 
 ## Score
 
-`demo/demo/film.py`, one 120 bpm grid in D major, one bar = 2 s: pizzicato bass on 1 and 3, marimba broken chords (half the notes in S3 to leave air), vibraphone on the title blocks, a kalimba note per ring climbing the scale, a harp + vibraphone + glockenspiel chord at each landing (128 at 7.35, 64 at 37.3) and a bigger one when the grid folds (48.95), decaying to the end. Effects follow the geometry (pen hiss per grid line, clacks for squares, thuds lower as balls grow, whooshes for the swing, the zoom and the whip). The voice is compressed; the bed sits 10 dB under it by RMS and dips in 300 Hz–4 kHz while a line plays.
+`demo/film.py`, one 120 bpm grid in D major, one bar = 2 s: pizzicato bass on 1 and 3, marimba broken chords (half the notes in S3 to leave air), vibraphone on the title blocks, a kalimba note per ring climbing the scale, a harp + vibraphone + glockenspiel chord at each landing (128 at 7.35, 64 at 37.3) and a bigger one when the grid folds (48.95), decaying to the end. Effects follow the geometry (pen hiss per grid line, clacks for squares, thuds lower as balls grow, whooshes for the swing, the zoom and the whip). The voice is compressed; the bed sits 10 dB under it by RMS and dips in 300 Hz–4 kHz while a line plays.
 
 ## Palette & props
 
@@ -40,22 +40,11 @@ Palette Klein (paper #F8F7F3, protagonist #0E9F7A, field #2138C8, pivot #F4E04D,
 
 ## End card
 
-From 48.2 s to the end (52.0 s), in the right column under the small COMPOUND INTEREST signature: a yellow square drops, `BAUHAUS SHAPES उदाहरण` and `LemoLab × Claude Opus 5.5` rise from their slots like every other label in the film.
+From 48.2 s to the end (52.0 s), in the right column under the small COMPOUND INTEREST signature: a yellow square drops, `BAUHAUS SHAPES उदाहरण` and `` rise from their slots like every other label in the film.
 
-## Build
+## Build notes
 
-```sh
-sh tools/fetch.sh voice
-sh tools/fetch.sh instruments vsco2ce
-sh tools/fetch.sh instruments vcsl
-sh tools/fetch.sh instruments freepats
-sh styles/bauhaus-shapes/demo/demo/film.py          # bauhaus-shapes.mp4 + .srt, poster.jpg, demo/stills/styleframe.jpg
-PAL=sorbet sh styles/bauhaus-shapes/demo/demo/film.py
-```
-
-`demo/film.py` fetches the fonts if missing (Jost and Noto Sans Devanagari from google/fonts) and builds the Hindi subset (`subset.sh`), makes the voice if missing and checks every line with `asr_check.py`, exports events and subtitle cues from the page (`cues.mjs`), mixes (`demo/film.py`), renders, masters to −14 LUFS and runs `python demo/film.py --check`. About 1,560 frames at 30 fps; two workers take a few minutes.
-
-Code entry points:
-- `demo/demo/film.py`: drawing kit (shapes, type, the paper finish), the two palettes, three still layouts (`?frame=1|2|3`: title, a lever, a share of water), and the film switch. Query: `?pal=klein|sorbet`, `?cut=a:b` for a stretch, `?sign=1` to draw the credit in a stretch's last 2.5 s.
-- `demo/film.js`: the whole film: rolling balls (`makeRoll`, phase integrated along the path), rings (`ball`), the camera (`camLerp`, `camZoomTo` for zooms through a shape), one function per scene, subtitles, sound events, `Film.render_frame / Film.cue` for the reading check.
-- `demo/demo/film.py`: voice, score and effects for the whole timeline, cut to `[a, b]`.
+- Declarative pure-Python script: `styles/bauhaus-shapes/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/bauhaus-shapes/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview bauhaus-shapes --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/bauhaus-shapes/demo/film.py --hd --out out/bauhaus-shapes.mp4`

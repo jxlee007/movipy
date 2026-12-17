@@ -46,31 +46,16 @@ Narration (Kokoro `bm_george`, speed 0.88), starts: 0.8, 3.7, 7.45, 11.6, 14.8, 
 ## Palette & props
 
 - Ground `#F3F0EA`, neutral `#DDD8CF`, case floor `#E7E2D9`, dial `#FAF8F3`, ink `#25282D`; power `#E6B94F`, train `#79B09F`, regulator `#8A97D4`, accent `#E8472A` (the escape wheel from 29.55 s).
-- The teaching movement (`demo/physics.js`): barrel 64, pinions 8 / 8 / 8 / 6, wheels 64 / 60 / 60, 15-tooth club escape wheel, 18,000 beats / h; ratio 4,800. Balance amplitude 321° at 72 % wind.
+- The teaching movement (`demo/film.py`): barrel 64, pinions 8 / 8 / 8 / 6, wheels 64 / 60 / 60, 15-tooth club escape wheel, 18,000 beats / h; ratio 4,800. Balance amplitude 321° at 72 % wind.
 - The pocket watch: a case band around the centre wheel, a dial with 12 markers, small seconds on the fourth wheel, hour, minute and seconds hands driven by the same watch time, crown and bow at 12.
 
 ## End card
 
-From 47.75 s to 52.0 s a drawing's title block draws itself in the bottom-left corner (ink rules, mono field names): **Title** *Three systems keep the time* · **Style** *Color-Coded Mechanism* उदाहरण · **Drawn by** `LemoLab × Claude Opus 5.5`. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+From 47.75 s to 52.0 s a drawing's title block draws itself in the bottom-left corner (ink rules, mono field names): **Title** *Three systems keep the time* · **Style** *Color-Coded Mechanism* उदाहरण · **Drawn by** ``. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```sh
-sh styles/precise-mechanism/demo/demo/film.py                 # fonts if missing → voice + speech check → events → picture → sound → master → subtitles → poster
-LIB=<clone with .venv, Kokoro model and sample packs> sh styles/precise-mechanism/demo/demo/film.py
-python demo/film.py demo/film.py --draft|--hd|--still styles/precise-mechanism/demo 39.2 --out /tmp/still   # one moment
-python demo/film.py         # the three style frames → demo/stills/frame_*.jpg
-```
-
-| File | What it does |
-|---|---|
-| `demo/film.py` | shots, narration and subtitles, the speed curve, every cue, dye order, explode layers |
-| `film.js` | movement and watch geometry, shader, cuts, motion, explode, camera keys, sound events |
-| `film-outline.js` | outline pass with per-part normal materials (so the cuts clip there too) |
-| `film-overlay.js`, `film.css`, `overlay.css` | text levels, labels and pins, the 4,800× frame, the title block, subtitles |
-| `demo/film.py` | narration, foley (ticks, cuts, clacks, gear buzz), score, mix |
-| `gears.js`, `physics.js` | gear profiles; the teaching train and its physics |
-| `main.js`, `outline.js`, `overlay.js`, `render_png.mjs` | the three style frames (`demo/film.py?f=1`, `2`, `3`) |
-| `voice/lines.json` | the narration script (numbers spelled out for the voice) |
-
-A full build takes about 5 minutes with 2 workers on an M-series Mac. Checks: `asr_check.py` on every line, `python demo/film.py --check` (in `demo/film.py`), ebur128 on the final.
+- Declarative pure-Python script: `styles/precise-mechanism/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/precise-mechanism/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview precise-mechanism --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/precise-mechanism/demo/film.py --hd --out out/precise-mechanism.mp4`

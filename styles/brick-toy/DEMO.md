@@ -29,7 +29,7 @@ Lens settings as used: aperture ~500–700 for close-ups, ~800 for mediums, ~400
 
 ## Score structure
 
-Two Kevin MacLeod tracks (CC BY 4.0), edited to the picture by `demo/music/edit.py`: "Monkeys Spinning Monkeys" (playful, cut on bars) for building, the same theme returning quietly for the rebuild, "Heroic Age" as the orchestral swell for the climax. The edit makes the climax hit land on ignition and the final chord land on the end card (bar-aligned jumps, chroma similarity at the joins). `story.js` times are aligned to the music bars.
+Two Kevin MacLeod tracks (CC BY 4.0), edited to the picture by `demo/music/edit.py`: "Monkeys Spinning Monkeys" (playful, cut on bars) for building, the same theme returning quietly for the rebuild, "Heroic Age" as the orchestral swell for the climax. The edit makes the climax hit land on ignition and the final chord land on the end card (bar-aligned jumps, chroma similarity at the joins). `demo/film.py` times are aligned to the music bars.
 
 Silences: music cut dead on the collapse, leaving room tone and a ticking clock; music pulled out again before the climax, with a low heartbeat drum under the countdown.
 
@@ -43,32 +43,16 @@ Voice: warm British storyteller, Kokoro `bm_george`, speed ~0.9, 4–6 short lin
 - Set: walnut desk (Poly Haven `american_walnut_veneer`), `photo_studio_loft_hall` HDRI, tea set (teapot mountain, cup), pencil, books (the moon), desk lamp (the sun). Key light `#fff4e8` from upper left; softboxes key front-left, cool rim behind, one over the finale set. GTAO radius ~3.5 studs, scale 2.5. Grade: contrast +0.26, saturation ×1.1, slightly cool.
 - The astronaut: 1×1 columns for legs, a 2×2 brick torso, round-brick arms, a round 2×2 helmet with a curved visor panel.
 - The rocket, fire (translucent orange/yellow round plates jittered every frame), smoke (white round bricks that grow and roll outward), the moon (grey round plates with crater tiles).
-- Subtitles: a dark rounded pill `rgba(18,20,26,.62)` centred 150 px above the bottom, Fredoka 600 46 px white, a small yellow 2×1 brick icon on the left. Radio lines get a red brick icon and a "MISSION CONTROL" tag.
+- Subtitles: a dark rounded pill `rgba(18,20,26.62)` centred 150 px above the bottom, Fredoka 600 46 px white, a small yellow 2×1 brick icon on the left. Radio lines get a red brick icon and a "MISSION CONTROL" tag.
 - Title: "Rocket from Spare Parts", Fredoka 700, popping in on 12 fps steps, with the yellow sub-line "A BRICK TOY FILM".
 
 ## End card
 
-The darkened final wide, the title (Fredoka 700), a brick icon, "BRICK TOY · LEMO-OPUSCAR" in yellow, the "LemoLab × Claude Opus 5.5" line and the asset credits. That sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card (remove the line drawn in `main.js` if you adapt it).
+The darkened final wide, the title (Fredoka 700), a brick icon, "BRICK TOY · Movipy" in yellow, theline and the asset credits. That sign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card (remove the line drawn in `demo/film.py` if you adapt it).
 
 ## Build notes
 
-```
-styles/brick-toy/demo/
-  bricks.js   geometry + plastic materials        rockets.js  props, physics, fx
-  actors.js   brick-built character rig            set.js      desk, HDRI, real props, moon
-  story.js    timeline aligned to music bars        main.js     acting, cameras, subtitles, events
-  lines.json  voice script    demo/film.py  foley+voice+music    music/edit.py  score edit
-```
-
-1. `python demo/film.py demo/film.py --draft|--hd|--still styles/brick-toy/demo <t…>`: review stills, iterate.
-2. `.venv/bin/python opus.tts.engine (--tts kokoro) lines.json voices` → `opus.tts.asr_check` to verify.
-3. `python demo/film.py demo/film.py --draft|--hd|--still styles/brick-toy/demo` → `python music/edit.py` → `python demo/film.py`.
-4. `python demo/film.py demo/film.py --draft|--hd|--still styles/brick-toy/demo --fps 24` (1296 frames with 2× SSAA + GTAO ≈ 65 s on an M4 Pro).
-5. `opus.film mux out/video24.mp4 mix.wav brick-toy.mp4 24`.
-
-Pitfalls tied to this demo's props:
-- Build the helmet visor as a curved open-cylinder panel: a sphere segment disappears inside the cylinder helmet.
-- Follow the launch with a tracking shot aimed at the moon: a rocket simply accelerating upward becomes a dot on a blank wall.
-- Keep props such as the desk lamp off the camera axis of later shots, or they sneak into the background.
-- Move the camera on ones: stepping it at 12 fps like the animation looks unsmooth.
-- Keep spare-parts piles away from the frame edges, where they block the lens.
+- Declarative pure-Python script: `styles/brick-toy/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/brick-toy/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview brick-toy --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/brick-toy/demo/film.py --hd --out out/brick-toy.mp4`

@@ -1,4 +1,4 @@
-# Build the plot: every mark on the A2 sheet as pen strokes in plotting order → plot.json (read by plot.js).
+# Build the plot: every mark on the A2 sheet as pen strokes in plotting order → plot.json.
 # Terrain is NASADEM (tools/fetch_dem.py, crop_dem.py); the route is tools/route.py; facts are in FACTS.md.
 # Sheet: 594 × 420 mm, origin top left, y down. Map 1:80 000, contour interval 50 m (index every 250 m).
 # Run from the library root:  .venv/bin/python -I styles/pen-plotter/demo/tools/make_plot.py

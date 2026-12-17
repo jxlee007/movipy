@@ -18,7 +18,7 @@ Formats spent, each once and each for a new fact: show sting; match-record card 
 
 ## Shots
 
-Times in seconds; segment boundaries in `demo/demo/film.pyon`. Clip `a` = the Commons cut of the third goal (25 fps); `b` = the broadcaster's summary at 110.52 s (first goal); `c` = the summary at 140.80 s (second goal: main camera F001–090, high reverse replay F091–192).
+Times in seconds; segment boundaries in `demo/film.py`. Clip `a` = the Commons cut of the third goal (25 fps); `b` = the broadcaster's summary at 110.52 s (first goal); `c` = the summary at 140.80 s (second goal: main camera F001–090, high reverse replay F091–192).
 
 | # | Time | Picture | Format / move | Note |
 |---|---|---|---|---|
@@ -64,25 +64,11 @@ Times in seconds; segment boundaries in `demo/demo/film.pyon`. Clip `a` = the Co
 
 ## End card
 
-From 49.6 s, held to 54.1 then cut to black with the picture: "उदाहरण" (150 px), "Freeze Frame" (yellow), a thin rule, "SPORTS TELESTRATOR · उदाहरण", "LemoLab × Claude Opus 5.5", then five lines of credits: the broadcaster's CC BY video and its Commons cut with title and licence, the changes made, the CC BY photo, the CC BY drum kit, and the CC0 sources with the voice. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+From 49.6 s, held to 54.1 then cut to black with the picture: "उदाहरण" (150 px), "Freeze Frame" (yellow), a thin rule, "SPORTS TELESTRATOR · उदाहरण", then five lines of credits: the broadcaster's CC BY video and its Commons cut with title and licence, the changes made, the CC BY photo, the CC BY drum kit, and the CC0 sources with the voice. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py              the page: segments, one function per format, tracking keyframes (TRK), GOALS, TEXTS for readcheck
-  demo/film.pyon           segments (clip, source frame ranges) and voice lines — shared by page, .srt and mix
-  audio/lines.json        narration (Kokoro, with phonetic names and expected ASR)
-  tools/fetch_sources.sh  downloads raw/ (~55 MB: Commons clip and photos, the broadcaster's CC BY video via uvx yt-dlp)
-  tools/prep.sh           clips → 1920 JPEG sequences a/ b/ c/ (deblock, lanczos 1.5×, unsharp, grade), photos, match sound
-  tools/pitch.json        pitch points per shot frame     tools/homography.py   → assets/pitch.json (matrices, shot positions)
-  tools/demo/film.py            score, foley, voice, match sound, ducking → out/mix.wav
-  tools/cues.py           demo/film.pyon → audio/cues.json     tools/fonts.py   OFL subsets
-  tools/final_check.sh    loudness, black frames, speech-to-text of the final mix
-  tools/footage.py        finding and logging footage (see STYLE.md §10)     tools/license-evidence.json
-  FACTS.md, SOURCES.md, SOURCES.jsonl, CREDITS
-```
-
-`sh demo/demo/film.py` (library set up with `setup.sh deps voice music`, sample packs freepats / vsco2ce / vcsl, and `uv`): sources → frames → homographies → fonts → voice + speech check → cues → reading check → render (1,632 frames, 30 fps) → mix → .srt → master (−14 LUFS, grain 2) → poster and styleframe (13.6 s, the dual-angle freeze) → final checks. `?dbg=1` paints the tracked points; `?nosub=1` hides subtitles.
-
-Demo-specific choices and pitfalls: the first two goals come from the broadcaster's full summary, which is the source of the Commons clip (its file page cites the video), so all footage is one CC BY release; the Commons page has no licence-review stamp, so check the licence on the video page itself (verified channel, CC BY field), see `demo/SOURCES.md`. Sources disagree on the first goal's assist (Valbuena vs Dirar), so the film names neither and shows "No. 17 from the right"; the official goal list (55′ / 61′ / 67′) wins over match reports that say 62′ and 66′. A "far corner" claim in one report contradicts the footage, so the third goal's corner is not mentioned. Clip each split-screen window to its slice in source coordinates: unclipped, the sliding windows show the broadcaster's URL for a few frames. Land the VAR stamp after the ball crosses the line (after F057), and make the segment long enough for that. Lengthen record card, shot map, data card and end card (don't slow them) until every row they carry passes the reading check.
+- Declarative pure-Python script: `styles/telestrator/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/telestrator/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview telestrator --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/telestrator/demo/film.py --hd --out out/telestrator.mp4`

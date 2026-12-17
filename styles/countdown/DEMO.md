@@ -64,25 +64,11 @@ Sync per camera (source second `s`): broadcast `s = M + 46.8`; rocket camera `s 
 
 Opening package (lower left of the first cell, 0.45–6.8 s): उदाहरण / COUNTING ITSELF DOWN, then उदाहरण · 2026 उदाहरण 4 उदाहरण 1 उदाहरण · 39B उदाहरण and the English line.
 
-End card (54.0–59.5 s, left-aligned over the rocket camera, the clock and transcript still running): उदाहरण (Noto Sans Devanagari 700, 112 px) / COUNTING ITSELF DOWN; a thin orange rule; उदाहरण LIVE COUNTDOWN SPLIT-SCREEN; LemoLab × Claude Opus 5.5; उदाहरण：NASA · उदाहरण · उदाहरण / FOOTAGE: NASA · PUBLIC DOMAIN · UNOFFICIAL. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+End card (54.0–59.5 s, left-aligned over the rocket camera, the clock and transcript still running): उदाहरण (Noto Sans Devanagari 700, 112 px) / COUNTING ITSELF DOWN; a thin orange rule; उदाहरण LIVE COUNTDOWN SPLIT-SCREEN;; उदाहरण：NASA · उदाहरण · उदाहरण / FOOTAGE: NASA · PUBLIC DOMAIN · UNOFFICIAL. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py          the page: LAY layouts, camRegion, clock / transcript / checklist / doc / profile / thrust cells,
-                      EV (mix events), TEXTS (readcheck), SUBFIT (one-line subtitles)
-  tools/prep.sh       the sync table: every camera to frames/<cam>/<film frame>.jpg with one grade
-  tools/grab.py       HTTP range excerpt of a NASA original + SOURCES.jsonl entry
-  tools/footage.py    search / fetch / record licences (NASA, Commons, Internet Archive) → SOURCES.md
-  tools/subs.mjs      cues → audio/cues.json (+ one line per language, ≥ 1.8 s)
-  tools/fetch_fonts.py  Barlow, Barlow Condensed, IBM Plex Mono, Noto Sans Devanagari subset (OFL)
-  tools/final_asr.py  Whisper on the finished film
-  audio/lines.json    narrator (Kokoro)      audio/demo/film.py   native audio, ticks, foley, score, ducking, pre-master
-  FACTS.md · SOURCES.md · SOURCES.jsonl · CREDITS
-  raw/ frames/ out/ fonts/ audio/vo/   downloaded or generated, not committed
-```
-
-`sh demo/demo/film.py` (library set up with `setup.sh deps voice music`): fetches the NASA excerpts (~400 MB), fonts, voice model and the vsco2ce / vcsl samples if missing → narrator + speech check → frames (`prep.sh`) → subtitles + one-line check → `readcheck` → events → render (1,785 frames, 30 fps) → mix → mux (−14 LUFS, grain 1) → small cut → poster / style frame (t 28.5) → Whisper on the film.
-
-Demo-specific choices and pitfalls: the broadcast excerpt is a stream copy, so its zero (46.8 s) depends on the keyframe it starts on; re-measure after a re-fetch. The rocket camera's burned-in timer gives a frame-exact zero, but the same file's audio runs about 1 s early, so sync it on picture only. The Firing Room reel has no clock: it is labelled "same window" and kept away from the seconds where its content could contradict the clock. "GLS, go for ALS" is heard by Whisper as "go for your left"; it is identified from NASA's countdown list and the commentary that follows (FACTS.md §T). Split the count into two cues: shown as one, its whole Hindi line ("…RS-25 उदाहरण") appears four seconds early. Fill the 3×3 grid's empty slots with "standby" frames that each count opens, not black. Put the fact-sheet annotation in a dark band below the paper, not over the page's own type, and keep the paper window a fixed 600 source px wide (scaled to fit, paper white above and below) so every row's text is whole. Don't hold a static pad wide shot for ten seconds; break it with a punch-in on "sound suppression water" (from a 2,880-px extraction, no upscaling).
+- Declarative pure-Python script: `styles/countdown/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/countdown/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview countdown --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/countdown/demo/film.py --hd --out out/countdown.mp4`

@@ -94,17 +94,12 @@ Framing: off-centre, cropped, close. The first frame holds a readable subject; t
 - **Photos**: Wikimedia Commons (read each file page's licence and author), national libraries and archives (e.g. the Library of Congress: check each item's rights statement), agency media pages, Flickr Commons. Fine: CC0, public domain, CC BY (credit it). CC BY-SA, "no known restrictions" (≠ CC0) or other terms: name them to the user and ask first. For the user's own product, site or people, ask for their photos. No licensable photo of a real thing → draw it in marker as a sketch; never a generated image presented as the real object.
 - **Facts**: keep a `FACTS.md` in the project folder (each claim on screen or in the voice, its source URL, the quoted wording, or the measurement method) and deliver it with the film. List every photo in `CREDITS` with source, author and licence.
 - **Extra packages and packs** (beyond `setup.sh deps voice music`): `onnxruntime` and the BiRefNet-general matting model (MIT, ~970 MB: https://github.com/danielgatis/rembg/releases/download/v0.0.0/BiRefNet-general-epoch_244.onnx, path in `$BIREFNET_ONNX`) for cut-outs; `fonttools` only to subset CJK fonts offline. The agent installs them itself into a private venv in the project folder (`demo/kit/tools/kit_env.sh` does venv and model), never into `$LIB/.venv`. Without the model: cut with `prep_object.py --poly` (hand polygon) or `--mask` (a mask image).
-- **Engine** (copy into the project): `demo/kit/board.js` (camera, prints, tags, magnets, ruler, cards, stamp, ink, erasing, `sceneTexts(t)`, `subCheck()`; fields in `demo/kit/README.md`), `demo/kit/batch.mjs` (stills), `demo/kit/tools/` (cut-outs, line redraws, lettering wipe, prints, fonts), checks in `demo/tools/` (`camcheck.mjs` visible share and judgement frames, `rescheck.mjs`, `subcheck.mjs`).
+- **Engine:** Pure Python (`movipy/`), deterministic in `t`, built on `movipy.Film`, `movipy.Scene`, `movipy.Canvas`, `movipy.cam`, `movipy.ui`, `movipy.fx`, and style preset `briefing-board` (`movipy/presets/`). Validate framing and reading times via `python demo/film.py --check`, preview via `movipy preview briefing-board --mode draft`, and render via `python demo/film.py --hd`.
 
-A minimal world (`python demo/film.py park.json`; `fetch_fonts.py park.json` first for new characters):
-
-```json
-{ "dur": 6, "t": 5.5, "board": { "w": 4000, "h": 2400 }, "hand": 0, "cam": { "x": 1500, "y": 1000, "z": 0.8, "moves": [] },
-  "elements": [
-    { "type": "tag", "text": "उदाहरण", "xy": [560, 800], "size": 60, "arrive": { "t": 0.2, "kind": "swing" } },
-    { "type": "ink", "kind": "dim", "from": [700, 900], "to": [1300, 900], "color": "blue", "t": 0.6, "d": 0.6 },
-    { "type": "ink", "kind": "write", "text": "120 उदाहरण", "xy": [1360, 940], "size": 100, "color": "blue", "t": 1.2 },
-    { "type": "stamp", "text": "उदाहरण", "xy": [1500, 700], "size": 110, "rot": -8, "t": 4.2 } ] }
+```python
+from movipy import Film, cam, ui, fx
+from movipy.presets import get_preset
+from movipy.presets.families import render_style_frame
 ```
 
 ## 11. Variation space

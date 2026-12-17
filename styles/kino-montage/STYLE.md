@@ -20,7 +20,7 @@ Not **Data Storytelling** or a keynote: no centred headline with bullets, no sli
 - **Cut-outs**: a person-segmentation model (u2net_human_seg via onnxruntime) → threshold 0.5 → median filter → largest component → 7 px paper border dilated outside the mask. The border is the medium's own look and hides the model's edge errors. Group photos rarely segment cleanly: use them whole in windows.
 - **Documents**: scans at full resolution, never retyped. They are marked: a red highlighter bar in `multiply` over the exact sentence, a hand-drawn red ellipse round a heading, a red circle on a map. Drawings on a document (a chart, a map) may be lifted off the page and reused, keyed from their paper (`alpha = (205 − luminance) / 90`).
 - **Resolution ceiling**: archive film ≤ 2.5× its source pixels on screen, modern footage ≤ 1.5×, photos ≥ 1 source px per screen px where possible. Prepare clips with `hqdn3d → lanczos → light unsharp` before grading; add grain only in the mux. A 720-line film transfer can fill a 1,700 px window, not a full 1080p frame: frame it (a window, a split strip, an iris) instead of stretching it.
-- **Paper fibre**: a fixed seeded noise canvas multiplied over the frame at α 0.5; film grain 4 added by `movipy.film mux`.
+- **Paper fibre**: a fixed seeded noise canvas multiplied over the frame at α 0.5; subtle grain added via `movipy.fx.post_pass`.
 
 ## 3. Colour logic
 
@@ -62,7 +62,7 @@ Not **Data Storytelling** or a keynote: no centred headline with bullets, no sli
   - *jump-in*: inside a freeze, a cut to a 1.2× crop of the same frame, the annotation scaling with it.
 - **Two silences**: one where the orchestra stops and only an original recording remains, and one true half-bar of nothing (ink frame, one red dot) before the heaviest hit.
 
-## 6. Formats (each is a function in `demo/demo/film.py`)
+## 6. Formats (scene callbacks in `demo/film.py`)
 
 | Format | How it looks | How it is built |
 |---|---|---|
@@ -89,7 +89,7 @@ Not **Data Storytelling** or a keynote: no centred headline with bullets, no sli
 - **Score**: an original machine ostinato (eighths, minor, e.g. D–D–F–D–A–D–E–F) in spiccato cellos + staccato bassoon, staccato tuba / trombone on the beat, snare sixteenth taps, xylophone for counts (one rising note per lit cell or built floor), horn / trumpet stabs and a short brass motif, timpani rolls into section changes, gran cassa + gong on the heaviest hit. Sampled CC0 libraries (VSCO 2 CE, VCSL). No piano-and-strings bed.
 - **Original sound alternates with music**: in one section the orchestra stops and a real recording (a rivet gun, a machine, a crowd) carries the cut alone, each burst trimmed to its shot. Bring it in a beat early (J-cut).
 - **Foley for every printed action**: slam = low thump + steel clank; stamp = thump + clack; wipe and iris = whoosh; marker = filtered noise scrub; paper = band-passed rustle; floors and cells = pitched clanks.
-- **Layers**: ambience (a real site / street recording, about 20 dB under the voice, out for the silence), foley ducked 35 % under speech, music ducked 70 % under speech (≈ 10 dB under the voice), narration compressed and levelled by RMS. Master to −14 LUFS with the peaks limited to −1.8 dBFS before `movipy.film mux`, and a 25 ms fade at sample 0 (an AAC encode overshoots on a hit at the first sample).
+- **Layers**: ambience (a real site / street recording, about 20 dB under the voice, out for the silence), foley ducked 35 % under speech, music ducked 70 % under speech (≈ 10 dB under the voice), narration compressed and levelled by RMS. Master to −14 LUFS via `movipy.film` loudnorm mux with a 25 ms fade at sample 0.
 - **Narration** (when the film has one): short declarative lines, newsreel cadence, never more than one sentence over a format; numbers spelled out for TTS, digits in subtitles.
 
 ## 8. Native moves
@@ -120,9 +120,8 @@ Every number, date and claim on screen or in the voice comes from an official or
 
 ## 11. Engine
 
-- `demo/demo/film.py`: one movipy.Canvas page, stateless `render(t)`; scene functions draw a full frame; wipes draw the old scene, clip, draw the new one, then the band. `txt()` draws and registers rotated text boxes for `python demo/film.py --check`; `reg()` registers a group drawn in pieces; `slam()`, `flash()`, `flicker()`, `shake()`, `slant()` (parallelogram windows), `cover()` (focus-point cover fit), `clipImg()` (forward / reverse / ping-pong / speed).
-- `demo/tools/prep.py`: the print grade, clip extraction to 24 fps JPEG sequences (one percentile set per clip), stills, document pages and outline keying, cut-outs. `demo/tools/fonts.py`: fetch the OFL fonts and subset Noto Sans Devanagari to the characters used. `demo/tools/cues.mjs`: subtitle cues from the page's own table, measured one line per language. `demo/audio/demo/film.py`: score, foley, narration, ambience, master.
-- Checks: `python demo/film.py --check`, `asr_check.py` per line, `tools/final_asr.py` on the final mix, `tools/rhythm_report.py` (flat windows, cut points, hit-to-onset alignment), `movipy.film mux` loudness.
+- `demo/film.py`: pure-Python `movipy.Film` + `movipy.Canvas` timeline, deterministic in `t`, built on `movipy.cam`, `movipy.ui`, `movipy.fx`, and style preset `kino-montage` (`movipy/presets/`).
+- Checks: `python demo/film.py --check` (`movipy.checks.readcheck` + `.srt`), `movipy preview kino-montage --mode draft`, and `--hd` 1080p@24fps render via `imageio-ffmpeg` with −14 LUFS loudnorm mux.
 
 ## 12. Pitfalls of the medium
 

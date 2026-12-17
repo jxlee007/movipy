@@ -53,36 +53,27 @@ Native moves spent: the page writes itself (throughout), one colour as the threa
 
 ## Palette & props
 
-- **Palette**: "honey & graphite": paper #FBFAF6, ink #1E1E22, notes #5B5852, grey marker in three strengths, yellow rgba(255,205,40,.80), dark yellow #F5AA00.
+- **Palette**: "honey & graphite": paper #FBFAF6, ink #1E1E22, notes #5B5852, grey marker in three strengths, yellow rgba(255,205,40.80), dark yellow #F5AA00.
 - **Props**, all drawn in code:
-  - the spoon;
-  - the flower (grey petals, yellow centre, three water droplets);
-  - the bee (grey body, ink stripes clipped to the abdomen, two marker-tinted wings, the honey stomach as a dashed yellow oval);
-  - a sucrose ring pair and its split products, about 3 px on the page;
-  - a 7-cell comb with two yellow cells;
-  - the water chart;
-  - a jar with a lid, a glass highlight and a label;
-  - an open cell and a wax-capped cell;
-  - a row of tiny flowers;
-  - the takeaway box "NECTAR + ENZYMES − WATER = HONEY".
+ - the spoon;
+ - the flower (grey petals, yellow centre, three water droplets);
+ - the bee (grey body, ink stripes clipped to the abdomen, two marker-tinted wings, the honey stomach as a dashed yellow oval);
+ - a sucrose ring pair and its split products, about 3 px on the page;
+ - a 7-cell comb with two yellow cells;
+ - the water chart;
+ - a jar with a lid, a glass highlight and a label;
+ - an open cell and a wax-capped cell;
+ - a row of tiny flowers;
+ - the takeaway box "NECTAR + ENZYMES − WATER = HONEY".
 - Page text: English, plus one Hindi line under the title.
 
 ## End card
 
-The footer of the page, written by the pen at 47.6–48.35 s and held to 51.0 s: a dashed rule, "How Bees Make Honey · Sketchnote उदाहरण" on the left, "LemoLab × Claude Opus 5.5" on the right (Kalam Bold, ≈ 29 px on screen). The final framing (0.84×) leaves the footer above the subtitle slip. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+The footer of the page, written by the pen at 47.6–48.35 s and held to 51.0 s: a dashed rule, "How Bees Make Honey · Sketchnote उदाहरण" on the left,on the right (Kalam Bold, ≈ 29 px on screen). The final framing (0.84×) leaves the footer above the subtitle slip. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-- **One command**: `sh styles/sketchnote/demo/demo/film.py` (`WORKERS=2` by default). It runs:
-  1. the sample libraries the score plays, downloaded if missing (`opus.audio.sampler.py --need demo/film.py`), then fonts if missing (`tools/fonts.sh`);
-  2. glyph skeletons if missing (`tools/skeleton.py`);
-  3. voice (Kokoro, `voice/lines.json` → `voice/out/`) and `asr_check.py`;
-  4. `timeline.py` (line starts, subtitle cues, `demo/film.pyon`, `sketchnote.srt`);
-  5. events, picture, `demo/film.py`, `opus.film mux`;
-  6. readcheck (written to `demo/out/readcheck.txt`);
-  7. style frame: the finished page at 47.5 s (before the footer), rendered without the subtitle slip (`demo/film.py?nosub=1`); poster: the film's frame at 48.7 s (`frame_sec` in `style.json`).
-- **Files**: `demo/film.py` (engine, the page, camera, subtitles); `glyphs.json` (skeletons for Kalam Bold, Patrick Hand, Noto Sans Devanagari); `timeline.py` (the narration starts and both subtitle languages); `demo/film.py` (foley, score, balance); `voice/lines.json` (the phrases; the `asr` field on the invertase line holds what the small Whisper model writes for that word).
-- **Re-render a few seconds**: `demo/film.py?from=a&to=b` renders only [a, b) of the film.
-- **Reading check**: readcheck lists the notes the camera passes before they have been on screen for their full reading time. They are all on screen again, whole, in the final page hold, and the voice-over or the subtitles carry the same point while they are written.
-- **Picture timing**: the picture is timed to the line starts in `timeline.py`; if the voice changes, check each line still ends before the next start.
-- **Facts on screen and in the voice**: [`demo/FACTS.md`](demo/FACTS.md).
+- Declarative pure-Python script: `styles/sketchnote/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/sketchnote/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview sketchnote --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/sketchnote/demo/film.py --hd --out out/sketchnote.mp4`

@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *The Colour of Rain* (39.7 s) · `impasto.mp4` · source in [`demo/`](demo/)
 
-
 ## Story & structure
 
 A grey square in the rain. A street cellist plays and nobody stops; halfway through he gives up. A little girl opens a red umbrella in front of him: the film's first colour. The cello starts again as a waltz, and umbrella after umbrella turns to colour on the beat. From overhead, the crowd's waltz paints a coloured mandala on the cobbles. The last chord lands, the rain stops, colour fills the whole square.
@@ -33,20 +32,20 @@ Six moves (push, truck, tilt-up, pull, rotate, crane-out overhead); sizes from C
 
 ## Score structure
 
-`demo/demo/film.py` holds the grids; picture and score both read it.
+`demo/film.py` holds the grids; picture and score both read it.
 
 - **Part A**: solo cello, D minor, 3/4 at 80 BPM from 0.4 s. The phrase stops on an unresolved E3 at 10.15 s; the bow leaves the string 0.3 s later.
 - **Silence** 10.45–12.4: rain nearly gone, one drip at 11.15, two small steps at 11.5 / 11.95 enter before the picture (J-cut), a big splash at 12.4 is the first sound after it.
 - **Part B**: street-musette waltz, D major, 3/4 at 132 BPM.
-  - 15.3 POP (pickup bar): glockenspiel + rising harp glissando.
-  - 16.66 accompaniment enters: pizzicato bass + accordion "oom-pah-pah".
-  - 18.03 the cello melody enters.
-  - 19.39–23.03 nine umbrellas, one per beat; glockenspiel pitches climb G→B→D / A→C#→E / D→F#→A.
-  - 23.48–31.21 overhead, six bars of choreography; accordion repeats the melody an octave up, one harp arpeggio per bar.
-  - 31.21 grand pause, digital zero; the rain freezes in the air.
-  - 31.66 final chord (tutti + timpani + suspended cymbal).
-  - Coda F#→E→D resolves the phrase that broke off at the start.
-  - 35.75 last pizzicato, end card.
+ - 15.3 POP (pickup bar): glockenspiel + rising harp glissando.
+ - 16.66 accompaniment enters: pizzicato bass + accordion "oom-pah-pah".
+ - 18.03 the cello melody enters.
+ - 19.39–23.03 nine umbrellas, one per beat; glockenspiel pitches climb G→B→D / A→C#→E / D→F#→A.
+ - 23.48–31.21 overhead, six bars of choreography; accordion repeats the melody an octave up, one harp arpeggio per bar.
+ - 31.21 grand pause, digital zero; the rain freezes in the air.
+ - 31.66 final chord (tutti + timpani + suspended cymbal).
+ - Coda F#→E→D resolves the phrase that broke off at the start.
+ - 35.75 last pizzicato, end card.
 - Other voices: violin pizz, shaker.
 
 Sound design, section by section:
@@ -71,53 +70,18 @@ Palette-knife scrapes sit on every repaint.
 - After-rain sunset sky: cobalt `#34507e` → peach `#d99a78` → gold `#f7dca0`. Facades ochre `#dca064` and rose `#c98d7e`, shutter green `#3f7a6c`, awning red `#b8342a`.
 - Umbrellas at full chroma: cadmium red `#dc2f28`, yellow `#f4bc2a`, cobalt `#2f62c0`, viridian `#23906c`, magenta `#cc3a82`, orange `#ee7a2a`, turquoise `#26aab4`, violet `#6e4cc0`.
 - Grey world = luminance of the same strokes, slightly cool, 5 % colour residue; its specular is slightly higher (wet).
-- Light: `light [-.55,-.6,.7]`, `norm 3.2`, `amb .8`, `dif .28`, `spec .16–.3`, `ao 1.2`.
+- Light: `light [-.55,-.6.7]`, `norm 3.2`, `amb .8`, `dif .28`, `spec .16–.3`, `ao 1.2`.
 - Stroke sizes: 40–60 px planes in sky and walls, 3–6 px only at edges and faces. Knife stroke: skew ±0.55, angle jitter ±13°, value jitter ±6 %. Figures and umbrellas use `run: 0–0.25` so they stay solid.
 - Figures: the cellist (IK bow arm, bow direction changes on each note), the girl (dips the umbrella before it snaps open), the crowd (rings swell on every downbeat; umbrellas pop on beats with a scale bounce and a burst of paint dabs, swing down to hang after closing). Faces: eyes, brows and mouth are separate procedural strokes so they can act.
 - Wet reflections: stacks of short horizontal dabs under each lamp and window.
 
 ## End card
 
-Knife-painted title on deep ultramarine, a red dot (an umbrella from above), and crisp DOM text for the credits (small text must stay legible): "an impasto palette-knife study", then "Lemo-Opuscar · LemoLab × Claude Opus 5.5", then the sample and font credits. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card (the line lives in `demo/film.js`: remove it if you adapt that file).
+Knife-painted title on deep ultramarine, a red dot (an umbrella from above), and crisp DOM text for the credits (small text must stay legible): "an impasto palette-knife study", then "Movipy · then the sample and font credits. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card (the line lives in `demo/film.py`: remove it if you adapt that file).
 
 ## Build notes
 
-```
-styles/impasto/demo/
-  engine/impasto.js  Numba SIMD shaders / ModernGL knife-stroke renderer     engine/plate.js  reference illustration → strokes
-  demo/film.py        BPM grids, cut times, melodies (MEL_A, MEL_B), pops
-  scenes/*.js        sets as reference illustrations (Ref.fill/line/text/tint) → paintRef()
-  film.js            shots, cameras, transitions (EDIT table), post looks, end card
-  music/score.py     sampler score (CC0 instruments)   demo/film.py  foley + ambience + ducking + true silence
-  tools/dump_timeline.mjs  timeline → out/demo/film.pyon    demo/film.py
-```
-
-1. `demo/film.py` first: BPM grids, cut times, melodies, pops. `tools/dump_timeline.mjs` writes `out/demo/film.pyon` for the score.
-2. Sets in `scenes/*.js` → `paintRef()`.
-3. `film.js`: shots, cameras, transitions, post.
-4. `music/score.py`, then `demo/film.py`.
-5. `sh styles/impasto/demo/demo/film.py` renders everything (≈ 30 s of GPU render for 952 frames), muxed with grain 0.
-
-Engine-level traps: `half` is a reserved word in GLSL ES 3.00; binding the composite quad while a stroke VAO is still bound silently rewires attribute 0 ("vertex buffer not big enough" on the next frame): unbind the VAO first.
-
-Pitfalls tied to this demo's props:
-- Keep the umbrella radius at 0.34 × body height: 0.46 looks like a parasol table.
-- Coats as plain rectangles read as bollards: A-line taper + lit edge + shoulder dab + hair dab.
-- Use a per-shot index in the per-shot ribbon loop: a global index flings control points off-screen (a streak from the sky).
-- Paint the ground before the buildings: painted after, it covers their feet.
-
-## Engine reference
-
-`opus/impasto.js` (renderer) and `opus/plate.js` (reference → strokes).
-
-| API | What it does |
-|---|---|
-| `new Impasto(canvas, {W, H, ss})` | Numba SIMD shaders / ModernGL renderer, supersampled colour + height buffers |
-| `E.begin()` / `E.finish(post)` | start a frame / light + grade (`light, norm, amb, dif, spec, ao, expo, sat, vig…`) |
-| `E.batch(Float32Array)` → `E.draw(batch, o)` | static stroke set. `o = {M, cam:{x,y,zoom,rot}, t, grey, reveal, revDur, appear, appDur, alpha, run, hgt}` |
-| `E.drawNow(Float32Array, o)` | transient strokes (figures, weather, ribbons) |
-| `E.texture(canvas)` + `E.under(tex, w, h, o)` | thin underpainting (supports `revC:[x,y,speed]` reveal wave) |
-| `new Strokes().push({x,y,ang,len,wid,c,c2,type,taper,bend,skew,alpha,hgt,rev,app,seed})` | build strokes; `type`: `KNIFE`, `BRUSH`, `DAB`, `LINE` |
-| `new Ref(w, h, scale)` + `.fill(path, fill, props)` / `.line` / `.text` / `.tint` | reference illustration; props `{dir, maxR, detail, group, type, hgt, jit, len, wid, aj, fallback}` |
-| `paintRef(ref, {R:[radii], T, rev(x,y), app(x,y,level)})` | coarse→fine knife strokes confined to shape groups |
-| `strokePath(out, pts, {wid, c, type, step})` | strokes along a polyline |
+- Declarative pure-Python script: `styles/impasto/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/impasto/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview impasto --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/impasto/demo/film.py --hd --out out/impasto.mp4`

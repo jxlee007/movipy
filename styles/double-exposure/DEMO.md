@@ -68,15 +68,11 @@ D minor strings throughout (cello, double bass, viola, violins), one harmonic co
 
 ## End card
 
-On the night sky over the shore in register: the vertical Hindi title उदाहरण on the right; top left the English title *Mountains and Seas* (58 px italic), the style name (Double Exposure 30 px, उदाहरण 34 px), a thin rule, and `LemoLab × Claude Opus 5.5` (32 px). All develop from blur to sharp like a print and take the grade, vignette and grain; the credit is fully sharp for 3.8 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+On the night sky over the shore in register: the vertical Hindi title उदाहरण on the right; top left the English title *Mountains and Seas* (58 px italic), the style name (Double Exposure 30 px, उदाहरण 34 px), a thin rule, and `` (32 px). All develop from blur to sharp like a print and take the grade, vignette and grain; the credit is fully sharp for 3.8 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-- `demo/demo/film.py`: the whole film as `Film.render_frame / Film.cue(t)`, a pure function of time; five scene shaders (stag, wolf, eagle, salmon/superimposition, whale/register) and the composite; timeline constants (`T_AB0`… `T_CRED`), cameras (`camA`, `cam1`, `cam2`, `camD`, `cam3`), the breach arc (`whaleScreen`, `keys`), `SUBS`, `TEXTS` for readcheck.
-- `demo/audio.py`: score, foley and voice mix → `demo/out/mix.wav` (`opus.audio.sampler.py`, `opus.audio.sfx.py`).
-- `demo/vo/`: `lines.json` (script), `cues.json` (subtitles), `dur.json`, `words.json`; the clips `v1.wav`… `v6.wav` are local.
-- `demo/fetch_assets.py` with `demo/sources/photos.jsonl` and `demo/sources/silhouettes.jsonl`: fetches the photographs (Wikimedia Commons, 2560 px wide) and silhouettes (PhyloPic) into `demo/assets/` when missing. `demo/make_fonts.py` subsets Noto Sans Devanagari 600 to the characters in `demo/film.py`.
-- `sh styles/double-exposure/demo/demo/film.py` from the library root: assets and fonts if missing, voice if missing (`VOICE=1` to regenerate) and the speech check, picture (`WORKERS`, default 2), mix, master, subtitles, readcheck, poster and style frame (38.5 s). On a fresh clone first run `sh tools/fetch.sh voice` and `sh tools/fetch.sh instruments` for `vsco2ce`, `vcsl` and `salamander`.
-- A single frame: `python demo/film.py demo/film.py --draft|--hd|--still styles/double-exposure/demo <seconds>`.
-- About 30–70 ms a frame at 1080p; 1,515 frames.
-- Checks at the last render: 50.5 s; about −14 LUFS, true peak −1.6 dBTP; no black frames; every voice line transcribes correctly; readcheck passes on the title and credit.
+- Declarative pure-Python script: `styles/double-exposure/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/double-exposure/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview double-exposure --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/double-exposure/demo/film.py --hd --out out/double-exposure.mp4`

@@ -72,7 +72,7 @@ One colour, one identity, throughout the film: a label's left bar takes the colo
 
 ## 7. Grade and image quality
 
-- Footage: `hqdn3d=1.2:1.2:2.5:2.5` → lanczos to 1920×1080 (modern footage at most 1.5×) → `unsharp=5:5:0.55` → `eq=saturation=0.9:contrast=1.04:gamma=0.97` + slightly cool shadows; one grade for every clip; film grain 2 added once at the master (`movipy.film mux`).
+- Footage: `hqdn3d=1.2:1.2:2.5:2.5` → lanczos to 1920×1080 (modern footage at most 1.5×) → `unsharp=5:5:0.55` → `eq=saturation=0.9:contrast=1.04:gamma=0.97` + slightly cool shadows; one grade for every clip; subtle grain via `movipy.fx.post_pass`.
 - Broadcaster logos and URLs are covered by the packaging (bug and score bar placed exactly over them, present from frame 1), or kept outside split-screen windows — never by cropping past 1.5×.
 - Prefer a broadcaster's native resolution over an "AI-upscaled" stream.
 
@@ -81,11 +81,11 @@ One colour, one identity, throughout the film: a label's left bar takes the colo
 - **Layers**: English voice-over (one line per freeze, ≈2.5–3 s) → match sound (commentary + crowd at full level in live play; under freezes only a low-passed crowd bed, looped; the goal roar on the goal frame) → score → foley. Voice ducks everything else to 0.55.
 - **Score**: sampled band (drum kit, electric bass, staccato trumpet and trombone, timpani, horn, cellos, glockenspiel), about 120 BPM. The groove restarts at the head of each played segment, so cuts don't need a global bar grid. **On a freeze the drums stop**: one brass stab + timpani + low thump + camera shutter, then only closed hi-hat — the music freezes with the picture. Goals: a big brass chord with crash and glockenspiel on the score-bar flip.
 - **Foley**: marker squeak (2–5 kHz band-passed noise with flutter) for each line, pops for rings, a tick per landed label, whoosh on every wipe, tape-motor whine on a rewind, a stopwatch tick every 0.2 s, a thump for the stamp, a long whoosh and a timpani roll under the flatten.
-- Mix limited before `movipy.film mux` normalises to −14 LUFS.
+- Mix limited before `movipy.film` normalises to −14 LUFS.
 
 ## 9. Native moves (and how the code does them)
 
-1. **Freeze and draw** — a freeze segment = one source frame + flash + punch + desaturate + spotlight; overlays drawn by progress (`overlayAnalysis()`, `overlayG1()` in `demo/demo/film.py`).
+1. **Freeze and draw** — a freeze segment = one source frame + flash + punch + desaturate + spotlight; overlays drawn by progress in `demo/film.py`.
 2. **Tracked ring** — hand keyframes of the feet point in source pixels every ~3–6 frames, linearly interpolated (`TRK`, `at()`); check them with `?dbg=1`, which paints every tracked point in magenta.
 3. **Frame-counting stopwatch** — starts at the receiving frame and counts source frames ÷ fps; stops and turns yellow on the strike (`stopwatch()`).
 4. **Score-bar flip on the goal frame**, one entry per goal (`GOALS`, `scoreAt()`, `bugScore()`).
@@ -108,7 +108,7 @@ One colour, one identity, throughout the film: a label's left bar takes the colo
 
 ## 11. Engine
 
-movipy.Canvas, one page: `Film.render_frame / Film.cue(t)` is async and deterministic, frames load on demand from JPEG sequences (one folder per clip, 90-frame cache). `demo/film.pyon` (segments with clip and source frame range, voice lines) drives the page, `tools/demo/film.py` and `tools/cues.py`. `Film.render_frame / Film.cue(t)` reports the text that must be read, for `python demo/film.py --check`. `python demo/film.py --draft|--hd|--still` renders at 30 fps.
+Pure Python (`movipy/`), deterministic in `t`, built on `movipy.Film`, `movipy.Scene`, `movipy.Canvas`, `movipy.cam`, `movipy.ui`, `movipy.fx`, and style preset `telestrator` (`movipy/presets/`). Validate reading times via `python demo/film.py --check`, and render `--draft`, `--hd`, or `--still <t>` at 30 fps (`Film(..., fps=30)`).
 
 ## 12. Pitfalls
 

@@ -28,7 +28,7 @@ Not Isometric Infographic (no isometric or perspective view: everything is a fla
 - **Spot colours have one meaning each for the whole film** (in a recycling plant, say: ochre = paper, vermilion = plastic, teal = glass). Room frames may rotate through the spot colours by station; the cargo's own colours stay fixed.
 - **Ground dark enough to frame, never black**: a deep indigo or wine reads as "inside" and lets the spot colours sit on it. Check that every spot colour separates from the ground (cobalt on indigo does not).
 - Numbered station circles are one colour (ochre fill, ink edge); a circle is an outline until its station is reached, then fills.
-- Example (our demo, palette A "Night Shift"): paper #F2ECE0, ink #1D2030, ground #24345A, wall #FBF7EE, body #EE9F87, vermilion #E04A2F, ochre #F3B23A, teal #2E8D87. Two alternatives live in `demo/lib.js` (`PALS.B`: a daylight chart with a pale body-colour ground; `PALS.C`: a wine-red ground).
+- Example (our demo, palette A "Night Shift"): paper #F2ECE0, ink #1D2030, ground #24345A, wall #FBF7EE, body #EE9F87, vermilion #E04A2F, ochre #F3B23A, teal #2E8D87 (alternatives: daylight chart on pale body-colour ground, or wine-red ground).
 
 ## 4. Type & subtitles
 

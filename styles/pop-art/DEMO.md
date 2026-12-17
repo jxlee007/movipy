@@ -18,7 +18,7 @@ Native moves spent: *dot pull* (opening), *stamped copies* (wall), *push into a 
 
 ## Shots
 
-Film time; shot starts in `SHOTS` in `demo/timeline.py`, everything else derived in `demo/main.js`.
+Film time; shot starts in `SHOTS` in `demo/timeline.py`, everything else derived in `demo/film.py`.
 
 | # | Time | Shot | Camera / transition | Move |
 |---|---|---|---|---|
@@ -57,7 +57,7 @@ Subtitles are printed by the page (paper slip, bottom centre) and exported to `p
 
 ## Score structure
 
-Original 60s exotica, 112 BPM, C major; chords and moods per shot in `SECT` in `demo/demo/film.py`.
+Original 60s exotica, 112 BPM, C major; chords and moods per shot in `SECT` in `demo/film.py`.
 
 | Section | Time | Palette |
 |---|---|---|
@@ -77,30 +77,16 @@ Foley from `events.json`: squeegee and thunk for every printed label, a stamp pe
 
 - Inks: red #E4232B, yellow #FFD21F, blue #1E62B0, key #141414, paper #F8F2E2; orange, green and the dark purple of the disease are overprinted dots.
 - The clone print: cobalt ground, paper disc, Cavendish banana tilted −0.38 rad. The old print: red ground, dotted yellow sun, plumper Gros Michel, caption GROS MICHEL, age 0.42. The cross-section: rounded pentagon, three soft lobes, nine seed specks. The plants: pseudostem and six broad leaves, a sucker growing beside each.
-- Eleven banana colourways in `VAR` (`demo/banana.js`): Cavendish, Gros Michel, red, blue-green, plantain, small finger, pink, purple, striped, orange, green.
+- Eleven banana colourways in `VAR` (`demo/film.py`): Cavendish, Gros Michel, red, blue-green, plantain, small finger, pink, purple, striped, orange, green.
 - Labels: paper slips, 5 px black frame, 12 px red or blue offset block, tilted ±2–3°, top left.
 
 ## End card
 
-On the final mosaic, top left, a paper slip tilted −1.4°: MANY BANANAS (Anton 132 px, red), उदाहरण (Noto Sans Devanagari Black 56 px), POP ART · उदाहरण (38 px, blue), `LemoLab × Claude Opus 5.5` (Archivo Black 34 px). Printed with the slip at 47.4 s and held 4.6 s while the giant banana stays on screen. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+On the final mosaic, top left, a paper slip tilted −1.4°: MANY BANANAS (Anton 132 px, red), उदाहरण (Noto Sans Devanagari Black 56 px), POP ART · उदाहरण (38 px, blue), `` (Archivo Black 34 px). Printed with the slip at 47.4 s and held 4.6 s while the giant banana stays on screen. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py         one command: fonts and voice (if missing) → speech check → timeline + .srt → events → picture → mix → master → readcheck → poster, styleframe
-  demo/film.py       one canvas, fonts.css
-  main.js          render(t): the wall (stamps, flips, mosaic), shots 1–10, printType, label, subtitles, EV, TEXTS; ?from=&to= renders a span, ?sign10=1 a sign-off label in 7.5–10 s, ?nosubs=1 hides subtitles (poster, styleframe at 42.4 s)
-  banana.js        banana, bananaLite, bananaPolys, slice, plant, VAR (colourways)
-  engine/pop.js    the print engine (plates, key, spot; dots, misregistration, plate mask, readable text boxes)
-  timeline.py      shot starts, narration cues → demo/film.pyon, pop-art.srt
-  demo/film.py           voice + score + foley from demo/film.pyon and events.json → out/mix.wav (with start end: a cut with a short fade)
-  voice/lines.json Kokoro am_michael phrases (rendered to out/voice/)
-  tools/font_subset.py   Noto Sans Devanagari Black subset for the characters in main.js and timeline.py
-  tools/final_asr.py     Whisper on the finished film, line by line against the script
-  FACTS.md         sources and wording for every fact
-```
-
-- `sh demo/demo/film.py` renders at 24 fps with `--workers 2` (`WORKERS=3` for more). On a new clone, first: `sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments vsco2ce`, `… vcsl`, `… karoryfer`. Fonts are downloaded on the first run (the CJK subset needs a connection); delete `demo/fonts/NotoSansSC-Black-subset.ttf` after changing any Hindi text.
-- About 30 s for the whole film with two workers on Apple silicon; the final mosaic (≈ 900 tiles, simplified below 0.16 zoom) is the slowest part. `render(t)` depends on `t` only.
-- Demo-specific notes: the giant banana's colours come from testing each tile centre against the giant's outline (`gInk`), and its key line is built from the cell edges between inside and outside tiles (`G_EDGES`), so line and colours always agree; the rot overlay is drawn after the unflipped tiles and before the flipped ones, so a flip clears it.
+- Declarative pure-Python script: `styles/pop-art/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/pop-art/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview pop-art --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/pop-art/demo/film.py --hd --out out/pop-art.mp4`

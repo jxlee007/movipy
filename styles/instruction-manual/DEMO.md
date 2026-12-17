@@ -18,7 +18,7 @@ Native moves spent: *parts explosion* (step 1), *line art grows* (the people, st
 
 ### The assembly state table
 
-Every picture of the crib (steps 2–10, the parts list, the final page) is drawn by `crib(v, S[k])` in `demo/crib.js` from this table.
+Every picture of the crib (steps 2–10, the parts list, the final page) is drawn by `crib(v, S[k])` in `demo/film.py` from this table.
 
 Parts (as on the step 1 list): end panels 2 (two posts with knobs and an arched board each), side rails 2 (top rail, bottom rail, 11 round bars), base board 1, mattress 1, bolts 8, hex key 1.
 
@@ -82,7 +82,7 @@ Eleven cues, each at least 1.8 s and at least the spoken line + 0.6 s; the last 
 
 ## Score structure
 
-F major, 92 BPM, a small ensemble (`demo/demo/film.py`).
+F major, 92 BPM, a small ensemble (`demo/film.py`).
 
 | Section | Time | Palette | Notes |
 |---|---|---|---|
@@ -95,41 +95,22 @@ F major, 92 BPM, a small ensemble (`demo/demo/film.py`).
 | Step 10 | 37.0–44.6 | near silence, pencil on paper | hand chimes + glockenspiel as the swaddle fills, then the piano plays the unboxing figure slowly |
 | Whole page | 44.6–50.6 | the strings for the first time, harp running up | lands on F major as the sign-off prints; ends naturally |
 
-Foley follows the materials: carton landing, lid, wood knocks, pencil, paper sliding, bolts, ratchet, click, rubber stamp, wood turning and landing. Mix: the voice compressed, the music about 10 dB under it and cut at 300 Hz–4 kHz while it speaks; −14 LUFS, true peak ≤ −1 dB (`opus.film mux`). All cue times come from `events.json`.
+Foley follows the materials: carton landing, lid, wood knocks, pencil, paper sliding, bolts, ratchet, click, rubber stamp, wood turning and landing. Mix: the voice compressed, the music about 10 dB under it and cut at 300 Hz–4 kHz while it speaks; −14 LUFS, true peak ≤ −1 dB (`movipy.film`). All cue times come from `events.json`.
 
 ## Palette & props
 
 - Paper `#F4F1EA`, ink `#1E1D1B`, fitted parts white in three shades, the new part safety yellow, ✗ red `#D23A2E`, ✓ blue `#2C66AC`; mattress `#FFFFFF` / `#F1EEE7` / `#E4E0D6`.
-- People (`rig.js`): faceless, about seven heads tall (she is 0.94 of his 172 cm). He: white top, mid-grey trousers, short hair. She: light-grey top, dark-grey trousers, a bun.
+- People (`demo/film.py`): faceless, about seven heads tall (she is 0.94 of his 172 cm). He: white top, mid-grey trousers, short hair. She: light-grey top, dark-grey trousers, a bun.
 - Props: the flat carton, the crib (as in the state table), bolts, a hex key, the open manual, a room corner with a window and a rug, the swaddle.
 - Line 2.6 px at 1:1, scaled by zoom^0.55; step numbers Inter 700 at 150 page units; parts counts Inter 600.
 
 ## End card
 
-Printed on the page's footer, in ink, to the right of step 10: *Step Ten* उदाहरण (title, 46.5 s), then *Instruction Manual Art* उदाहरण and `LemoLab × Claude Opus 5.5` (47.3 s), held 3.3 s during the final settle. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Printed on the page's footer, in ink, to the right of step 10: *Step Ten* उदाहरण (title, 46.5 s), then *Instruction Manual Art* उदाहरण and `` (47.3 s), held 3.3 s during the final settle. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py        one command: fonts (if missing) → voice (if missing) + speech check → timeline → events → picture → mix → master → readcheck → poster, style frame, model sheet
-  demo/film.py      the page: no query = the film; ?f=figs = the people's turnaround sheet (demo/film.py leaves it in out/modelsheet.jpg); ?f=hands = close-up hands
-  film.js         render(t): the long page, camera keys, steps 1–10, footer, subtitles, motion blur; events() → Film.render_frame / Film.cue; texts() → Film.render_frame / Film.cue
-  iso.js          the 45° orthographic engine
-  rig.js, poses.js   the people and their poses;  figs.js  the turnaround sheet and the close-up hands sheet (?f=hands)
-  hand.js         a hand in close-up (not used in this film: its one close-up hand, in the step-5 magnifier, is drawn in film.js)
-  crib.js         the one crib model and its state table S
-  page.js         fonts, magnifier circle
-  demo/film.py          score + foley + narration from events.json and demo/film.pyon → out/mix.wav
-  tools/timeline.py   narration placement, subtitle cues → demo/film.pyon, ../instruction-manual.srt
-  vo/             lines.json (Kokoro bm_george), dur.json, words.json; the clips are local
-  shot.mjs        one still through the library's page opener (used for the model sheet)
-  tools/fonts.sh  Noto Sans Devanagari 500 subset to the characters on screen (Google Fonts CSS API, &text=); refetched when they change
-```
-
-- `sh styles/instruction-manual/demo/demo/film.py` from the library root (renders at 30 fps with `--workers 2`; `WORKERS=3` for more; `VOICE=1` regenerates the narration). On a fresh clone run `sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments vsco2ce` and `sh tools/fetch.sh instruments vcsl` first; Inter is downloaded on the first run, and the Hindi subset whenever the on-screen characters change.
-- Single frame: `python demo/film.py demo/film.py --draft|--hd|--still styles/instruction-manual/demo 41.75`. Model sheet: `python demo/film.py out.png --q f=figs`; hands sheet: `--q f=hands`.
-- The model sheet (`?f=figs`; `demo/film.py` leaves it in `demo/out/modelsheet.jpg`) shows both people at eight headings and in the film's working poses; check every new pose there before using it in a shot.
-- `render(t)` depends on `t` only; the camera is a list of keys (`buildKeys` in `film.js`) with zoom in log space, the zoom centre staying put on screen.
-- Reading check: `Film.render_frame / Film.cue` reports the step numbers, the parts counts and the footer (subtitles excluded). 28 of 30 pieces pass. Two do not, on purpose: step 2's number "2" and its parts count "1×" cross the frame for well under a second during the whip pan at 10.0–10.7 s, which skims steps 2 and 3; both are read later on the whole page (from about 46 s, more than 4 s). The picture is left as it is; demo/film.py reports these two and goes on.
-- Demo-specific pitfalls: the crib is drawn in three depth groups (far end and back rail → board, mattress and swaddle → front rail, near end, bolt heads), or the board and mattress cut through the bars; only the right end's outer face is turned to the viewer, so only its bolt heads are drawn; at step 7 the people stand off the crib's left front corner (behind the crib their legs showed through the bars); at full-page scale the upside-down end is small, so the ✗ sits on it and step 8 cuts in close.
+- Declarative pure-Python script: `styles/instruction-manual/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/instruction-manual/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview instruction-manual --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/instruction-manual/demo/film.py --hd --out out/instruction-manual.mp4`

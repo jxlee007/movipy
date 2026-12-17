@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *Aura — Hear the Light* (32 s) · `glass-product.mp4` · source in [`demo/`](demo/)
 
-
 ## Story & structure
 
 A fictional pair of stemless, lens-shaped glass earbuds in a pebble-shaped glass case. In the dark they only reflect other people's light; taken apart and snapped back together on the bass drop, they light up from inside: sound becomes light running inside the glass. Theme: transparency = nothing to hide; sound = light.
@@ -38,7 +37,7 @@ Motion numbers used: camera orbits 0.2–0.4 rad per shot; exploded-part tilts `
 
 ## Score structure
 
-Original numpy score (`demo/music/score.py`), **120 BPM, minor key**. Sub drone + glass shimmer for the dark open; FM glass-pluck arpeggio with a low-pass opening over the build; soft short kicks on every beat under the macro sweeps; noise + saw risers over the exploded view; **half a bar of total silence (reverb tails cut too)** before the drop, with a long reverse whoosh inside it; **808 drop** with a syncopated pattern ([0, .75, 1, 1.5] per bar) that the light pulses follow exactly; clap on 2 & 4; a four-note glass-bell motif; a minor-9 pad for the reveal; a high glass ding on the final settle. One kick list shared between the score and the renderer (`story.js`, `cues.json`).
+Original numpy score (`demo/music/score.py`), **120 BPM, minor key**. Sub drone + glass shimmer for the dark open; FM glass-pluck arpeggio with a low-pass opening over the build; soft short kicks on every beat under the macro sweeps; noise + saw risers over the exploded view; **half a bar of total silence (reverb tails cut too)** before the drop, with a long reverse whoosh inside it; **808 drop** with a syncopated pattern ([0.75, 1, 1.5] per bar) that the light pulses follow exactly; clap on 2 & 4; a four-note glass-bell motif; a minor-9 pad for the reveal; a high glass ding on the final settle. One kick list shared between the score and the renderer (`demo/film.py`, `cues.json`).
 
 Foley as used: shimmer per sweep, lid friction, magnetic clicks, an air puff per exploded part, and on the snap a cluster of six clicks 15 ms apart + the inharmonic glass chord.
 
@@ -58,7 +57,7 @@ Voice: Kokoro `am_michael`, speed 0.86–0.88, 3–4 very short lines. "Aura." a
 
 ## End card
 
-The title stays; credits (style name, `LemoLab × Claude Opus 5.5`) fade in at the bottom over a soft dark gradient while the camera pulls back to make room; fade to black in the last 0.6 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+The title stays; credits (style name, ``) fade in at the bottom over a soft dark gradient while the camera pulls back to make room; fade to black in the last 0.6 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Rights
 
@@ -66,28 +65,7 @@ Product, name and shape are all original. No stemmed earbud, no dot-matrix type,
 
 ## Build notes
 
-```
-styles/glass-product/demo/
-  product.js   earbud + case geometry, glass/metal/guide materials, comet-pulse shader, explode()
-  studio.js    strip-light env (PMREM per frame), sweep strip, background sweep, floor mirror + caustics + beat rings
-  story.js     120 BPM timeline: shots, kicks, sweeps, VO, SFX events
-  main.js      per-shot staging & cameras, light/pulse logic, frosted-glass subtitles, titles, end card
-  music/score.py  original numpy score (stems + score.json self-check)
-  demo/film.py       foley synthesis + voice + ducking → mix.wav
-  lines.json · subs.py · check_demo/film.py · demo/film.py
-```
-
-1. Write the cue map and `story.js` first (BPM grid, kick list shared by score and renderer).
-2. `python demo/film.py demo/film.py --draft|--hd|--still styles/glass-product/demo 9.3 14.6 26.8 [--q nosub=1]`: iterate stills; `--range 0.5:31.5:1` + `sheet.py` for overview passes.
-3. `.venv/bin/python opus.tts.engine (--tts kokoro) demo/lines.json demo/voices` → `opus.tts.asr_check` until all OK.
-4. `python demo/music/score.py` → `python demo/film.py demo/film.py --draft|--hd|--still demo` → `python demo/demo/film.py`.
-5. `python demo/film.py demo/film.py --draft|--hd|--still demo --fps 24 --workers 3` (768 frames with 2× SSAA, transmission, per-frame PMREM and mirror ≈ 30–45 s on an M-series Mac).
-6. `sh opus.film mux out/video24.mp4 mix.wav glass-product.mp4 24 0`, then `python demo/check_demo/film.py glass-product.mp4`.
-7. Or simply `sh styles/glass-product/demo/demo/film.py`.
-
-Pitfalls tied to this demo's props:
-- Light the frosted case base with a dim cool-white disc: a cyan light strip inside it smears a teal cast over the whole case.
-- The lens dome magnifies the light ring's idle glow into a pale-blue blob.
-- Hovering earbuds seen straight-on read as mushrooms (turn them 3/4 toward camera); the lid lying flat behind the case reads as a pot lid (stand it at ~100°).
-- Fly the second earbud in from the side: rising "from below", it passes through the visible floor.
-- ASR mishears "Aura." alone (hence "Meet Aura.").
+- Declarative pure-Python script: `styles/glass-product/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/glass-product/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview glass-product --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/glass-product/demo/film.py --hd --out out/glass-product.mp4`

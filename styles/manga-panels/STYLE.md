@@ -20,7 +20,7 @@ One spot colour (by default a vermilion; a user's brand colour can take its plac
 - **Code tone**: dot gradients (`tone(key, w, h, fn, cell)`, coverage as a function of panel u, v) and line tone (`lineTone`, parallel lines whose width follows coverage), cached per key. Use dot gradients for sky, depth and emotion backgrounds; line tone for speed, shadow and the book spine.
 - **Panel border**: 7 px solid ink with mitred corners at 1080p, gutters 18–40 px, at least one edge slanted 1–6° on most panels (shōnen energy). A dashed border means an *empty* panel, still to be filled.
 - **उदाहरणフチ (paper rim)**: a figure or product that breaks out of its panel gets a 12 px paper outline plus a 3 px ink outline (`halo()`, pre-composited once from the keyed image's silhouette).
-- **Spot colour** `#F03C1E` is printed flat with ink dots on top for its shadows (the red area of the source image keyed by red dominance). The colour is written in two places, `ACC` in `demo/kit.js` (what the code draws) and `ACC` in `demo/tools/prep.py` (what the drawings are printed with): change both together.
+- **Spot colour** `#F03C1E` is printed flat with ink dots on top for its shadows (the red area of the source image keyed by red dominance). Keep the accent `#F03C1E` consistent between `demo/film.py` and any print prep script (`demo/tools/prep.py`).
 
 ## 3. Colour logic
 
@@ -98,7 +98,7 @@ Our demo opens on a *chapter title page*, spends *panel split = burst* as its si
 
 ## 9. Characters, props and image generation
 
-**An image generator is required.** Characters, products and every panel drawing are generated for the user's own topic, following the pipeline below, with the image tool the user provides: their Codex CLI through `core/image/gen_image.py` (`--check` first), or another image API or app, where they make the images from your prompts and save them under your file names. With neither, a film in this style cannot start: say so in the brief (core/README.md, "Image generation"); never draw stand-in characters in code.
+**An image generator is required.** Characters, products and every panel drawing are generated for the user's own topic, using `movipy/image_gen.py` or another image API/tool, saving images under the project's asset filenames. With no generated artwork, do not draw stand-in characters in code.
 
 **Images belong to each film.** The demo's images (its character, its camera, its city) are there only to show the technique: never reuse them, recolour them or edit them into a user's film.
 
@@ -110,7 +110,7 @@ Our demo opens on a *chapter title page*, spends *panel split = burst* as its si
 3. Figures and props go on **flat pure green (`#00FF00`)** for keying (not white: white cannot be separated from paper and highlights). Full-frame panel art (backgrounds, close-ups, over-the-shoulder, crowds) fills the frame edge to edge.
 4. The spot-colour subject is painted **FLAT PURE RED (`#FF0000`)**; midtones are flat light-grey areas, screened later by `tools/prep.py`.
 5. **No lettering in images**: every prompt ends with the style suffix below; all lettering is set in code.
-6. **Changing a prop later** without redrawing the characters: generate the new prop reference first, then edit each image with the old image as the first reference and the new prop reference as the second, in edit mode ("replace only the {prop}; keep everything else exactly as it is"; `core/image/gen_image.py --edit`). Re-measure every anchor that sits on the prop (a logo spot, a seam, a handle) and every crop, since an edit can move things by a few per cent.
+6. **Changing a prop later** without redrawing the characters: generate the new prop reference first, then edit each image with the old image as the first reference and the new prop reference as the second, in edit mode ("replace only the {prop}; keep everything else exactly as it is"; `movipy/image_gen.py`). Re-measure every anchor that sits on the prop (a logo spot, a seam, a handle) and every crop, since an edit can move things by a few per cent.
 7. Prefer new poses and new framings over reusing one drawing at a new size: a 45 s film needs 12–16 different drawings.
 
 **A product that reads as real.** A fictional product earns its place on a launch page when it borrows the design language its category is known for, so the viewer recognises the type at a glance: name in the prompt the silhouette and the few parts every model of that type has (for headphones, the band, the cups and the hinge; for a sneaker, the sole line, the lacing and the heel tab; for a kettle, the spout, the handle and the base). Never a real brand's model, logo, badge, name or numbers: every product prompt says "an original design, not any real brand or model; no logo, no badge, no letters or numbers anywhere". The spot colour goes on one material of the prop (a headphone shell, a sneaker's upper, a kettle's body), the rest stays ink and paper.
@@ -140,7 +140,7 @@ Our demo opens on a *chapter title page*, spends *panel split = burst* as its si
 
 ## 12. Engine
 
-In `demo/`: `kit.js` (panel, tone, lineTone, focus, speed, rings, star, sfx, narration, shout, balloon, afBox, halo, put, cover, cam, flash, text registry for readcheck), `film.js` (sections), `beats.json` (the whole cut grid: bpm, offset, cuts in bars, lyric lines in seconds — retime to a new song by editing only this file), `tools/prep.py` (screentone print), `tools/gen_all.sh` + `prompts/` (generation queue and prompt texts), `core/image/gen_image.py --edit` + `tools/gen_camswap.sh` (swap a prop in existing images, §9; the demo's script swaps its camera), `demo/film.py`. A minimal new use: one generated figure screened by `prep.py`, three `panel()` calls on three beats, one `sfx()`.
+Pure Python (`movipy/`), deterministic in `t`, built on `movipy.Film`, `movipy.Scene`, `movipy.Canvas`, `movipy.cam`, `movipy.ui`, `movipy.fx`, `movipy/image_gen.py`, and style preset `manga-panels` (`movipy/presets/`). Keep cut timing in `beats.json` / `demo/film.py`, validate via `python demo/film.py --check`, and render via `--draft` / `--hd`.
 
 ## 13. Variation space
 

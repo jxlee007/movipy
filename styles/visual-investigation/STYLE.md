@@ -19,7 +19,7 @@ Not **Satellite Briefing** (no orbital imagery, no zoom from space). Not **Archi
 - **Documents**: a scanned page is shown as a strip or a page, never re-drawn; only the decisive line is highlighted (red, `multiply`, α ≈ 0.6, wiped left to right). Text that exists only as a transcription (a report, radiograms) is re-typeset by code and labelled as a transcription.
 - **Archival picture pipeline** (pre-1950 film, max ≈ 2.5×): deinterlace (`bwdif=0`) → crop borders → deblock (`hqdn3d=2:2:3:3`) → lanczos upscale → light unsharp (`5:5:0.5`) → greyscale; one grain for everything. Modern footage: ≤ 1.5×. Never colourised or "restored" copies.
 - **One grade** (canvas `ctx.filter`): footage and photos `grayscale(1) contrast(1.22) brightness(0.94)`; paper `grayscale(1) contrast(1.05) brightness(0.86)` (white pages pressed to light grey); maps greyscale, inverted, `brightness(.62)` so they read as dark line drawings.
-- **One grain**: six 256² Gaussian tiles rotated per frame, `overlay`, α 0.22 on footage/photos, 0.10 on paper. Grain only on sources, never on type or lines (`movipy.film mux … 0`).
+- **One grain**: six 256² Gaussian tiles rotated per frame, `overlay`, α 0.22 on footage/photos, 0.10 on paper. Grain only on sources, never on type or lines (`grain=0.0` on post-pass).
 - **Drawn evidence** (plan, side schematic, charts, dot matrix) is thin line work on the panel colour, marked *schematic* when it is not measured.
 - Remove channel bugs, watermarks and the source's own title cards; never generate an image to stand in for a historical one.
 
@@ -120,9 +120,8 @@ Keep `FACTS.md` (claim on screen or in the voice → source URL → quoted wordi
 
 ## 12. Engine
 
-- One Canvas-2D page (`demo/demo/film.py`), `Film.render_frame / Film.cue(t)` deterministic, `Film.render_frame / Film.cue(t)` for `python demo/film.py --check` (key texts only; counters exempt), `window.SUBCHECK()` for the one-line subtitle check; all timing in `demo/film.json` (sections, voice starts, original-sound clips, subtitles), shared by the page, the mix (`demo/audio/demo/film.py`) and the subtitles (`demo/tools/cues.py`).
-- Reusable parts in the page: `plate()` (grade + grain + flash), `ring()` (circle + leader label), `cover()` (fill a panel without stretching, returns a source → screen map for circles), `badge()`, `wave()` (waveform with play-line), `playhead()` (event-clock keyframes shared with the mix), `planPanel()`, `schematic()` (16-cell side view with zone/flutter), `push()`.
-- Prep: `demo/tools/prep.sh` (ffmpeg + pdftoppm + PIL), `demo/tools/wave.py` (waveform peaks), `demo/tools/fonts.py` (OFL subsets). Checks: `demo/tools/subcheck.mjs`, `demo/tools/final_asr.py` (speech check on the finished film, per line).
+- Pure Python (`movipy/`), deterministic in `t`, built on `movipy.Film`, `movipy.Scene`, `movipy.Canvas`, `movipy.cam`, `movipy.ui`, `movipy.fx`, and style preset `visual-investigation` (`movipy/presets/`). Validate reading times and `.srt` cues via `python demo/film.py --check`, preview via `movipy preview visual-investigation --mode draft`, and render via `python demo/film.py --hd` (−14 LUFS loudnorm mux).
+- Reusable scene primitives (`demo/film.py` / `movipy`): `plate()` (grade + grain + flash), `ring()` (circle + leader label), `cover()`, `badge()`, `wave()`, `playhead()`, `planPanel()`, `schematic()`, `push()`.
 
 ## 13. Variation space
 

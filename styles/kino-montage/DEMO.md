@@ -50,7 +50,7 @@ Narration (Kokoro `am_michael`, eleven short lines) and bilingual subtitles: 5.1
 - 120 BPM, D minor, turning to D major at the chart's winner and staying there for the result. Instruments (VSCO 2 CE, VCSL; CC0): spiccato cellos, staccato bassoon, staccato tuba and trombone, horns, trumpets, contrabass, violins, violas, snare, gran cassa, timpani, xylophone, suspended cymbal, clash, gong, tubular bells.
 - Arc: strike (gran cassa, timpani, tuba, trombone) → trombone D–F–A under the stamped digits → the machine ostinato (D D F D A D E F in eighths) → half band under the map → timpani roll into the iris → full machine under the grid (one xylophone note per lit cell, rising) → trumpet motif over the strips → one held chord on the freeze, timpani on the jump-in → horn stabs on the brochure, ostinato an octave up → up a fourth for the 80 hours with motif and a timpani roll → **everything stops at 28** except one boom → the rivet gun alone → strings swell under the answer → pizzicato ticks under the chart, one brass chord per building (Dm, F, A, D major) held under the comparison → tutti D-major stab on the verdict → the machine rebuilds → the tower: one rising xylophone / violin note per floor, trombone chords stepping up each bar, snare roll → brass fanfare on the crown → **half a bar of silence** → D-major tutti with gong and gran cassa → strings under the last lines → a low D and tubular bell under the end card.
 - Foley (procedural, `audio/demo/film.py`): slams (thump + steel clank), stamps, whooshes for wipes and the iris, marker scrubs, paper rustles, pitched clanks for cells, strips and floors, a freeze click. Real recordings: the rivet gun (CC BY 4.0), a steam whistle (CC0), a construction site ambience (public domain).
-- Mix: music ducked 70 % under the voice (about 10 dB under it), foley 35 %, ambience about 20 dB under the voice and out for the silence; mastered to −14 LUFS with peaks at −1.8 dBFS before `opus.film mux`.
+- Mix: music ducked 70 % under the voice (about 10 dB under it), foley 35 %, ambience about 20 dB under the voice and out for the silence; mastered to −14 LUFS with peaks at −1.8 dBFS before `movipy.film`.
 
 ## Palette & props
 
@@ -58,23 +58,11 @@ Red `#D52B1E`, ink `#141210`, paper `#EDE4D0`; axis −18°, wipe band 72°. Typ
 
 ## End card
 
-Paper ground; "410 उदाहरण" / "410 DAYS"; a red rule; "उदाहरण / CONSTRUCTIVIST MONTAGE"; "LemoLab × Claude Opus 5.5"; five credit lines (the film, the photographs, the document, the CC BY rivet recording with author, title and licence, and "Unofficial film from public archives · fonts OFL · samples CC0"); a still of the rider and the returning red girder. Held 4 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library demo only; a user's film carries no LemoLab credit and no copy of this card.
+Paper ground; "410 उदाहरण" / "410 DAYS"; a red rule; "उदाहरण / CONSTRUCTIVIST MONTAGE";; five credit lines (the film, the photographs, the document, the CC BY rivet recording with author, title and licence, and "Unofficial film from public archives · fonts OFL · samples CC0"); a still of the rider and the returning red girder. Held 4 s. Thesign-off belongs to this library demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py          the page: scenes S1–S12, VO table, subtitles, EV (sound cues), TEXTS (readcheck)
-  tools/prep.py       print grade; clips → 24 fps JPEG sequences; stills; brochure pages and outline keying; cut-outs
-  tools/fonts.py      fetch OFL fonts, subset Noto Sans Devanagari       tools/cues.mjs   subtitle cues from the page, one-line check
-  tools/fetch_sources.sh  download raw/ from SOURCES.jsonl       tools/kit_env.sh  python with onnxruntime + u2net model
-  tools/footage.py    search / fetch / record archive material   tools/cq.py      Commons queries
-  tools/final_asr.py  speech check on the final mix              tools/rhythm_report.py  flat windows, cuts, hit alignment
-  audio/lines.json    narration (Kokoro)                         audio/demo/film.py     score, foley, voice, ambience, master
-  FACTS.md · CREDITS · SOURCES.md / SOURCES.jsonl · stills/styleframe.jpg
-```
-
-1. `sh demo/demo/film.py` (library set up with `setup.sh deps voice music`): downloads the sources (~95 MB) and fonts, makes a python with onnxruntime and the u2net_human_seg model if needed, prepares the footage (~2 min), voices and checks every line, runs the reading check, exports events and cues, renders 1,440 frames, mixes, writes the subtitles, masters to −14 LUFS (grain 4), writes the poster (51.0 s), the styleframe (2.5 s) and a 1280-wide small copy, then runs the rhythm report and the speech check on the final mix.
-2. Footage windows never show the 704-pixel film source above 2.5×: full-frame shots of the film are avoided on purpose (windows, panels, an iris that opens onto a 1,760 px image on ink).
-
-Pitfalls: place the title's bilingual line from the girder band's centre line, or it runs off the girder's left end; split the strips into two panels rather than stretch one clip across 2,300 px (3.3× the source); window the iris and the multiple exposure instead of filling the whole frame from the 704 px film; set the answer block in ink, not red on the red exposure ground; put the verdict in a block in the empty corner after the hold, not on a band across the chart, where it covers two of the compared numbers; hold the freeze 2.5 s with a jump-in and a live inset, not 3 s with almost no motion; put the 80-hours English line on a paper tab above the dark window, not under it; keep the tower's counter on 86 while the dated line saying 86 is up (number and caption never disagree); give the people counter a unit ("उदाहरण MEN"); don't hold the result 7 s nearly still: tilt up the tower and restamp "410" on the last line; fade a hit at sample 0 in over 25 ms, or it overshoots the AAC encode to +3 dBTP.
+- Declarative pure-Python script: `styles/kino-montage/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/kino-montage/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview kino-montage --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/kino-montage/demo/film.py --hd --out out/kino-montage.mp4`

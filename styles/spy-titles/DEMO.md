@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *The Velvet Cipher* (44 s) · `spy-titles.mp4` · source in [`demo/`](demo/)
 
-
 A 30–60 second film: an agent chases a courier and a stolen key through sets built from the credits, and the key turns out to open the film's title.
 
 ## Story & structure
@@ -60,14 +59,14 @@ Adapting any topic: make the topic the **MacGuffin** and the title its destinati
 - **Paper texture**: one full-frame texture multiplied on top (low-frequency mottling + faint fibers) and a sparse "ink void" speckle screened on (only shows on dark ink), plus faint horizontal squeegee streaks. Film grain in the mux at ~6. No halftone (that belongs to other styles).
 - **Silhouette figures** (model sheet: `?sheet=1`): 7-head-tall agent with narrow-brim hat (the band is a cut slit), broad-shouldered jacket, pointed shoes, **one red tie as his only color** (it streams back when he runs — the motion indicator). Villain 1.2× taller: wide flat brim, A-line coat with a red lining that only shows when he runs, a mustard key chained to his wrist so the MacGuffin is findable in every shot. Pieces **merge into one outline** inside the figure; only thin (1.7 px) slits at shoulder, elbow, hip/hem and knee. Hands are sharp wedges. No faces except a cream eye slit in close-ups.
 - **The MacGuffin** always sits on a black backing (= ink keyline) so it reads on any ground; it is the brightest thing in frame.
-- **Type**: credits in League Gothic (OFL), glyph outlines extracted with opentype.js and **re-cut** per letter (edge noise, ±0.8° rotation, ±1.5 px baseline jitter). The film title uses custom geometric cut glyphs (straight cuts + arcs, uneven weights, jaunty staggered baselines) — never a real title's lettering. Subtitles in League Spartan 600.
+- **Type**: credits in League Gothic (OFL), glyph outlines extracted with demo/film.py and **re-cut** per letter (edge noise, ±0.8° rotation, ±1.5 px baseline jitter). The film title uses custom geometric cut glyphs (straight cuts + arcs, uneven weights, jaunty staggered baselines) — never a real title's lettering. Subtitles in League Spartan 600.
 
 ## Titles, subtitles & end card
 
 - **Subtitles**: a narrow paper strip (scissor-cut ends, tilted −1°) bottom-left at (96, 958), a small red keyhole glyph as the bullet, League Spartan 600 44 px. Cream strip with ink text on dark scenes; ink strip with cream text on cream scenes. Slides in 60 px from the left in 0.18 s. Display ≥ max(1.8 s, voice + 0.6 s).
 - **Credits live in the set**, never in the subtitle band. One line per location.
 - **Title**: custom cut glyphs; the MacGuffin's slot is a letter (here the I of CIPHER is a black "lock plate" with a red keyhole; the key's outline fills it).
-- **End card**: small title, "60s SPY TITLE SEQUENCE" in cut League Gothic, "LemoLab × Claude Opus 5.5" in red Spartan, tiny agent tipping his hat. Under the credit line, the licence credit for the MuldjordKit drums (CC BY 4.0). The LemoLab sign-off (and the "A LEMOLAB PICTURE" credit) belong to this library's demo only: a user's film carries no LemoLab credit and no copy of this card; its fictional credits name the user's own roles.
+- **End card**: small title, "60s SPY TITLE SEQUENCE" in cut League Gothic,in red Spartan, tiny agent tipping his hat. Under the credit line, the licence credit for the MuldjordKit drums (CC BY 4.0).
 
 ## Pitfalls
 
@@ -84,20 +83,7 @@ Adapting any topic: make the topic the **MacGuffin** and the title its destinati
 
 ## Build notes
 
-```
-styles/spy-titles/demo/
-  paper.js   four inks, scissor edges (cached), cut gaps, paper shadow, texture, silhouette layer + joint slits
-  glyph.js   League Gothic → opentype.js outlines → re-cut letters
-  chars.js   agent / courier rigs (side, front, back), poses, run/walk cycles, key + keyhole
-  title.js   custom title glyphs, lock-plate I, diagonal split
-  scenes.js  keyhole, grid, velvet, intro, airport, train, wheel, casino, pupil, rooftop, title background
-  film.js    timeline, acting, cameras, subtitles, sound events     story.js  132-BPM grid (single source of truth)
-  sheet.js / demo/film.py --still   model sheet and style frames
-  music/score.py   original big-band score (sampler)      demo/film.py  foley + tape voice + ducking
-```
-
-1. `python demo/film.py demo/film.py --draft|--hd|--still styles/spy-titles/demo 12 20.8 --q nosub=1` — review stills (`?sheet=1&v=1`, `?frame=airport|train|title`).
-2. `opus.tts.engine (--tts kokoro) lines.json voices` → `opus.tts.asr_check` (6/6).
-3. `python music/score.py` → `python demo/film.py demo/film.py --draft|--hd|--still` → `python demo/film.py`.
-4. `python demo/film.py demo/film.py --draft|--hd|--still styles/spy-titles/demo --fps 24 --workers 3` (1058 frames ≈ 17 s, opus.Canvas).
-5. `CRF=24 sh demo/tools/opus.film mux out/video24.mp4 mix.wav spy-titles.mp4 24 6` (core mux + a CRF knob: flat inks + grain at crf19 = 270 MB, at crf24 = 18.5 MB with no visible difference). Or just `sh demo/demo/film.py`.
+- Declarative pure-Python script: `styles/spy-titles/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/spy-titles/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview spy-titles --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/spy-titles/demo/film.py --hd --out out/spy-titles.mp4`

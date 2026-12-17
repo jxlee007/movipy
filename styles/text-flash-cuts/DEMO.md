@@ -61,7 +61,7 @@ Reading: every held line is checked by `python demo/film.py --check` (the shorte
 - Arc: card hits and a tunnel rush (0–0.7) → contrabass D + cello E♭ under the stairs, the woodblock clock on every beat (0.8–3.2) → two harpsichord notes under her back → chapter 1: tubular bell, then the harpsichord ostinato in 16ths with pizzicato bass and the clock → chapter 2: the ostinato drops out; tremolo violins at a whisper, bowed vibraphone, rain, a wet footstep per beat getting louder (15.8–18.2) → **hard silence 18.40–18.60** → sting (high cluster, bass drum, cymbal scrape) on the hand → chapter 3: her glockenspiel lullaby (A–D–F–E–D–A), the ostinato in 8ths, one glockenspiel note per pane, low brass stab on the group tilt → chapter 4: ostinato back in 16ths, timpani rising one step per beat (F2 → E3), brass stabs on उदाहरण / उदाहरण / उदाहरण (Dm, E♭, E), snare accelerating 30.6–32.2, a low brass pedal under "उदाहरण" → timpani and bass drum on उदाहरण → **silence 35.05–36.37** (only two clock ticks, 35.4 and 36.0) → reversed swell → the tilt: neck crack + tam-tam + low brass D–A–D–F–E♭ (Dm♭9) + low strings → heartbeat and glockenspiel fragments under the eye and the mouth → end card: tubular bell D, timpani, tam-tam, glockenspiel D–F–A–D.
 - Hits per card, pitched up as tension rises (×1 → 1.12 → 1.26 … → 2.1).
 - J-cuts: rain before the उदाहरण card; the phone buzz before the phone; the clock ticks before the tilt. L-cuts: the tam-tam into the eye; the rain under the umbrella.
-- Mix: limited before `opus.film mux`, −14 LUFS integrated. No voice: the cards are the dialogue.
+- Mix: limited before `movipy.film`, −14 LUFS integrated. No voice: the cards are the dialogue.
 
 Beat / action table (seconds):
 
@@ -94,23 +94,11 @@ Beat / action table (seconds):
 
 ## Title card
 
-Black, left-aligned, held 5.0 s: "उदाहरण" (Noto Sans Devanagari 900, 300 px) with a small red clip mark, "BEHIND YOU", the line "उदाहरण，उदाहरण。" / "Some answers wait behind you.", a thin rule, "उदाहरण Text Flash Cuts", "LemoLab × Claude Opus 5.5", "Samples: Versilian Studios (CC0)". A red bar descends on the right with her small white silhouette beneath it. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Black, left-aligned, held 5.0 s: "उदाहरण" (Noto Sans Devanagari 900, 300 px) with a small red clip mark, "BEHIND YOU", the line "उदाहरण，उदाहरण。" / "Some answers wait behind you.", a thin rule, "उदाहरण Text Flash Cuts", "Samples: Versilian Studios (CC0)". A red bar descends on the right with her small white silhouette beneath it. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py          page: fonts, render(t) / TEXTS(t) / EV
-  main.js             the film: SH timeline (frames), FLIPS, EV, every shot function, rail(), the head-tilt rig
-  demo/film.py              score (sampler) + procedural sound, reads events.json
-  tools/prep.py       keys the chroma-green images, pulls generated reds to #d4162b
-  tools/key.py        keys and crops char_lookback (rig coordinates are in that crop)
-  tools/fonts.sh      font subsets built from every non-ASCII character in main.js
-  tools/gen_all.sh    draws the images from prompts/prompts.json through core/image/gen_image.py (not called by demo/film.py)
-  gen/                the 11 images (Codex image generation; local, not in git)      prompts/   prompts and --ref chain
-```
-
-1. `sh demo/demo/film.py` (library set up with `setup.sh deps music`): fonts → assets → events → reading check → render (1,386 frames, 30 fps) → mix → mux (−14 LUFS, grain 0) → poster and styleframe (38.3 s). Workers default to 2 (`WORKERS=4 sh demo/demo/film.py` to change). On a fresh clone `demo/film.py` fetches the two sample libraries itself (`sh tools/fetch.sh instruments vsco2ce` and `… vcsl`) and fetches the font subsets from Google Fonts; the 11 images in `demo/gen/` are not in git, so a clone cannot rebuild this film as it is (`demo/film.py` stops and says so): `sh demo/tools/gen_all.sh` draws a new set through `core/image/gen_image.py` (it needs the Codex CLI), and the rig is then re-measured.
-2. Rig coordinates: `PIVOT`, `HEADPOLY`, `COLLAR` (char_lookback, cropped coordinates), `HB` (her back view), `HF` (face points for the nine panes). Re-measure them if an image is regenerated.
-3. Pitfalls tied to this demo: a held line needs the shot under it to last its reading time (her line on the call shot needs 3.0 s, not 2.5 s); keep the chapter on the beat grid by taking the difference from a neighbouring architecture shot. A figure in a long street must be large enough to read as a person (here about twice the first size). A low angle on a figure at the top crops at the calves, never the head. A window wall keeps its grid while panes go dark: dark panes stay inside white mullions and go out slowly.
-4. Images: the 11 pictures are Codex image generation made for this story (CREDITS). A film on another topic generates its own characters and inserts from its own model sheets (STYLE.md §9); the demo's images are never reused.
+- Declarative pure-Python script: `styles/text-flash-cuts/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/text-flash-cuts/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview text-flash-cuts --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/text-flash-cuts/demo/film.py --hd --out out/text-flash-cuts.mp4`

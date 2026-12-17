@@ -15,7 +15,7 @@ Not a vector glow line on black (no bore, no board, no wet street); not LED "neo
 
 ## 2. Materials & rendering
 
-- **Tube = centreline polyline in metres** (`lib.js tubeFromStrokes`): corners filleted with a radius of about one tube diameter, strokes joined by painted double-backs, painted sleeves and an electrode cap at each end (a broken end has neither). Diameters 1.0–1.9 cm; ties every 22 cm.
+- **Tube = centreline polyline in metres** (e.g. `Canvas.polyline` with rounded fillets): corners filleted with a radius of about one tube diameter, strokes joined by painted double-backs, painted sleeves and an electrode cap at each end (a broken end has neither). Diameters 1.0–1.9 cm; ties every 22 cm.
 - **Cross-section profile layer**: each tube is stroked into a canvas as concentric bands of the cylinder height `h = sqrt(1 - r²)` with a material code (clear, coated, black paint, metal). The shader takes the normal from a Sobel gradient of that profile: gas column inside 70–85 % of the radius, glass rim, Fresnel edge, specular streak, refraction of what is behind.
 - **Emission layer** at half resolution, blurred into a pyramid, used twice: as light on surfaces (lobes sized in metres, 2 cm to 3 m) and as bloom on screen. Bricks and tiles get relief toward the light.
 - **Characters from silhouettes.** Build each pose from a small rig (haunch, body, chest, neck, head, muzzle, ears, two-segment legs) as a smooth union of signed-distance shapes; take the outer contour with marching squares, smooth it and open it at one point for the electrodes (usually under the body). Eyes, whiskers and tail are separate thin tubes. One pose = one tube; a pose library of 30–40 covers a short film.

@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *Einstein in Your Pocket* (111 s) · `whiteboard.mp4` · source in [`demo/`](demo/)
 
-
 In one line: a science explainer drawn live on one glossy dry-erase board: single-line handwriting that is actually *written* stroke by stroke, floating markers with no hand, a magnet that can move, an eraser that can rewind time — and a camera that never leaves the board until the final pull-back shows the whole lesson hanging on the wall.
 
 ## Story & structure
@@ -60,7 +59,7 @@ Demo motion numbers: pen hop lift 35 % of the window max; gaps > 0.75 s send the
 
 - **Board**: warm white `#fbfbf9 → #eeede9` gradient, a faint scuff/micro-scratch tile, ~46 **ghost marks** (old words, circles, arrows) at 5–10 % in grey `#9aa0a8` / pale blue `#8aa0c8`. A soft diagonal **window sheen** (white, 10–16 %) that moves at 0.35× the camera — this one detail sells "glossy".
 - **Ink**: black `#23262c`, blue `#2a5cb3`, orange `#d97757`, alpha 0.94, composited with **multiply** so overlaps darken like real marker. Width 6–11 px for drawing, 13 % of cap height for lettering.
-  - Colour semantics: **black** = things and structure, **blue** = signals, light, measurement, **orange** = you / time / the thing that matters (one accent per scene). Monochrome variant: keep one element orange (the "only colour").
+ - Colour semantics: **black** = things and structure, **blue** = signals, light, measurement, **orange** = you / time / the thing that matters (one accent per scene). Monochrome variant: keep one element orange (the "only colour").
 - **Stroke character**: resampled every ~0.6 × width; low-frequency hand wobble along the normal (±2.6 px, wavelength ~220 px) plus a finer tremor; chisel-tip width modulation by direction (0.8–1.0); pressure ramp at the start (0.72 → 1) and a 12 % taper at the end; circles start at an angle and **overlap past closure**; rectangles are 4 strokes with small corner overshoot; a darker pooled dot just inside the start of every long stroke.
 - **Dry-marker texture**: a 512 px tile of speckles and short streaks subtracted from the ink layer (destination-out), locked to board space, faded out when the camera is wide.
 - **Lettering**: single-line font **EMS Tech** (OFL, a single-stroke version of Architects Daughter), every glyph with ±2° rotation, ±3.5 % baseline and scale jitter. Missing glyphs (μ ≈ → × − ✓ ² ↓ ° ± .) are hand-defined in the engine. Title 200 / 120 px cap height, labels 30–70 px.
@@ -71,57 +70,11 @@ Demo motion numbers: pen hop lift 35 % of the window max; gaps > 0.75 s send the
 - Title and end card are **written on the board** in the same single-line hand; the end card is written under the title so the film ends where it began.
 - Burned subtitles: off-white rounded label (90 %), Architects Daughter 44 px, dark ink text, a short orange marker dash bottom-left. Split at clauses, ≤ 44 chars per line, short clauses merged, two lines above 1250 px.
 
-The demo's end card is written under the title in the same hand (`demo/film.js`, block `END CARD`, from 103.3 s): "Whiteboard Explainer", "Lemo-Opuscar" in orange, "LemoLab × Claude Opus 5.5", then voice, lettering and sample credits in small type; the pen caps at 107.3 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card (take those `credit()` lines out when reusing the code).
+The demo's end card is written under the title in the same hand (`demo/film.py`, block `END CARD`, from 103.3 s): "Whiteboard Explainer", "Movipy" in orange, then voice, lettering and sample credits in small type; the pen caps at 107.3 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card (take those `credit()` lines out when reusing the code).
 
 ## Build notes
 
-1. Write the script as short lines (`demo/lines.json`), synthesize with `opus.tts.engine (--tts kokoro)` (voice `bm_george`, `lang: en-gb`), check with `demo/tools/asr_check.py` (`WM=medium.en`) → `voices/words.json` word times.
-2. Lay out the board (regions for each idea), then write `demo/film.js`: VO start times, drawings hung on spoken words with `at(id, word)`, pens, camera keys.
-3. `python demo/film.py demo/film.py --draft|--hd|--still demo` → `events.json` (every stroke, wipe, magnet, cue anchors).
-4. `music.py` (reads the same events) → `demo/film.py` (foley generated from events + VO + ducked score).
-5. `python demo/film.py demo/film.py --draft|--hd|--still demo --fps 24` → `opus.film mux … 24 2`. Whole film renders in ~30 s.
-6. `demo/demo/film.py` does steps 3–5 plus subtitles, poster and stills; `--vo` also redoes step 1.
-
-### Pitfalls
-
-- **One pen, too many jobs**: a single pen scheduled back-to-back drifts later and later (satellites can arrive 12 s late). Give every drawing a window (`by:`) and let overlapping jobs go to another pen.
-- **Minimum stroke duration × dashes**: a 60-dash line with a 0.09 s floor takes 6 s. Dashes need their own tiny floor.
-- **Pooled-ink dot bigger than the stroke start** → grey halos on every letter. Keep the dot inside the stroke.
-- **Punctuation vanishes**: a font period is a 1 px stroke. Render sub-width strokes as dots.
-- **Labels half-cut by a push-in** look sloppy: a label must be either fully in or fully out of every shot it appears in.
-- **Motion blur with few sub-frames** strobes text. Step ≤ 4 px between sub-frames.
-- **British voice + US phonemes**: Kokoro `bm_george` with `lang: en-us` says "clocks" like "Clarks". Use `en-gb` for British voices; check with `medium.en`.
-- Keep eraser paths off labels you want to keep.
-
-## Engine reference
-
-| Function | What it does |
-|---|---|
-| `loadFont(name, url)` | Load a single-line font converted by `demo/tools/svgfont2json.py` (`'tech'` = EMS Tech) |
-| `line / curve / poly / arc / circle / rect / roundRect / arrow / dashed / hatch` | Hand-drawn shapes → `Stroke` / `Stroke[]`. Options: `w`, `color`, `jitter`, `over` (overshoot), `bow`, `lap` (circle overlap), `clip` (rounded rect), `alpha` |
-| `text(str, x, y, {h, align, w, color, font})` | Handwritten text as strokes in writing order (`h` = cap height) |
-| `new Stroke(points, opts)` | Any path (flat `[x,y,…]`) in marker style |
-| `new Pen(id, color, {park})` | A floating marker; `park` = its off-frame spot in screen px |
-| `Timeline.draw(pen, shapes, t, {by, speed, minGap, maxGap})` | Schedule strokes; with `by` the hand speed is solved to finish on time |
-| `Timeline.erase(path, t, dur, {width, strength})` | Felt eraser along a path (leaves a ghost) |
-| `Timeline.cue(t, type, extra)` | Extra sound/music anchors exported to `events.json` |
-| `new Camera([[t, x, y, zoom, roll, ease], …])` | Keyed 2D camera; ease `io` `i` `o` `l` `s` |
-| `new Board(tl, {ghosts})` · `board.render(ctx, t, cam)` | Board, ink (multiply + dry texture + erasers), sheen, `objs` (world props) and `overlays` (screen) |
-| `penPose / drawMarker / drawEraser / drawPinMagnet` | The physical props |
-
-Minimal call — draw a warm-orange four-point sparkle with a short cursor tail, in marker:
-
-```js
-import * as W from './engine/wb.js';
-await W.loadFont('tech', 'fonts/EMSTech.json');
-const tl = new W.Timeline(), O = new W.Pen('orange', '#D97757');
-const star = [], cx = 960, cy = 540, R = 120, r = 26;
-for (let i = 0; i <= 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, q = i % 2 ? r : R; star.push([cx + Math.cos(a) * q, cy + Math.sin(a) * q]); }
-tl.draw(O, [W.poly(star, { w: 10 }), W.line(cx + 150, cy + 60, cx + 150, cy + 150, { w: 10 })], 0.5, { by: 1.6 });
-tl.draw(O, W.text('ready', cx + 190, cy + 150, { h: 60 }), 1.7, { by: 2.4 });
-tl.end();
-const board = new W.Board(tl), cam = new W.Camera([[0, 960, 540, 1]]);
-board.objs.push({ draw: (ctx, t, c) => W.drawMarker(ctx, O, W.penPose(O, t, cam), c, t) });
-Film.render_frame / Film.cue = t => board.render(ctx, t, cam);           // ctx = your 1920×1080 canvas 2D context
-```
-Single-colour variant: draw everything with the black pen and give only the element that matters `{ color: '#D97757' }`.
+- Declarative pure-Python script: `styles/whiteboard/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/whiteboard/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview whiteboard --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/whiteboard/demo/film.py --hd --out out/whiteboard.mp4`

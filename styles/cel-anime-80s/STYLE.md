@@ -97,7 +97,7 @@ A menu: use the ones your story needs.
 - Pink faces under coloured light → skin gets its own colour per set; weaker light sweeps on faces.
 - Front views are the hardest drawing → hide them behind a visor, a windscreen or backlight when you can.
 - Pseudo-3D points behind the camera flip into the sky → clamp z to the near plane.
-- Canvas silently falls back to a serif → `document.fonts.load` every weight before painting.
+- Missing font weights or unshaped Devanagari → always render text via `Canvas.text(...)` (`movipy.fonts` with HarfBuzz RAQM).
 - CRT detail inflates files → noise in the shader, only `noise=c0s=2:allf=t` in ffmpeg, CRF ≈ 23; loudnorm in two passes with `linear=true`; don't let a limiter flatten the dynamics.
 
 ## 10. Engine

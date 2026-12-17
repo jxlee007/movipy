@@ -48,7 +48,7 @@ One continuous camera. Times in seconds; 96 BPM, bar = 2.5 s.
 | Closing | 25.0–33.75 | groove returns, four on the floor | 21 key landings (clack + click), board taps, the case thud; a pen hiss per dimension |
 | Card | 33.75–38.75 | D-major marimba roll, bowed vibraphone D–F♯–A, bass D, glockenspiel answers | long tail |
 
-Mix (`demo/demo/film.py`): voice compressed and about 8–10 dB over the music while it speaks (music ducked 55 % on the voice envelope), music high-passed at 44 Hz, foley at 36 Hz; loudest moments in order: the landings (26.6), the card, the pull back (25.0), the opening hit (5.0). The film measures −14.2 LUFS integrated, LRA 4.9 LU, true peak about −1 dBTP; 20–60 Hz sits 12.5 dB under the full band.
+Mix (`demo/film.py`): voice compressed and about 8–10 dB over the music while it speaks (music ducked 55 % on the voice envelope), music high-passed at 44 Hz, foley at 36 Hz; loudest moments in order: the landings (26.6), the card, the pull back (25.0), the opening hit (5.0). The film measures −14.2 LUFS integrated, LRA 4.9 LU, true peak about −1 dBTP; 20–60 Hz sits 12.5 dB under the full band.
 
 ## Palette & props
 
@@ -58,27 +58,11 @@ Mix (`demo/demo/film.py`): voice compressed and about 8–10 dB over the music w
 
 ## End card
 
-उदाहरण (Noto Sans Devanagari 500), *21 Keys, Opened* (Inter Light), `उदाहरण · EXPLODED TEARDOWN`, `CAD：foostan/crkbd · CC BY 4.0`, `LemoLab × Claude Opus 5.5`, an orange rule; the closed keyboard drifting on the right. 5 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+उदाहरण (Noto Sans Devanagari 500), *21 Keys, Opened* (Inter Light), `उदाहरण · EXPLODED TEARDOWN`, `CAD：foostan/crkbd · CC BY 4.0`, ``, an orange rule; the closed keyboard drifting on the right. 5 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py          one command: voice → speech check → cues → events → video → mix → master → .srt → checks → poster
-  demo/film.py        Numba SIMD shaders / ModernGL canvas + 2D marks canvas, fonts
-  src/demo/film.py   the single timeline: beats, layer timings, gaps, narration, label windows, camera keys
-  src/main.js       scene, layers, explode/gap, camera (monotone keys), lights, render(t), Film.render_frame / Film.cue
-  src/parts.js      keycap, switch, outline extrusion, spacer, screw geometry
-  src/pcbtex.js     board textures painted from the KiCad data
-  src/comps.js      back-side parts at footprint positions
-  src/overlay.js    labels, dimensions, subtitles, end card, readcheck texts, subtitle width check
-  demo/film.py            score (sampler), foley (synthesised), voice, mix → out/mix.wav + out/stems/
-  tools/            extract_pcb.py, kicad_geom.py, sexp.py, step2mesh.mjs, fetch_cad.sh (data); fetch_fonts.py;
-                    export.mjs (voice lines, cues, demo/film.pyon); subcheck.mjs, motioncheck.py (checks)
-  data/             pcb.json (left half, extracted), case.bin (case mesh)
-  FACTS.md, CREDITS, stills/styleframe.jpg
-```
-
-- `sh demo/demo/film.py` takes about 3 minutes on Apple silicon (picture about 60 s with 4 workers). In a clean clone it first rebuilds what git does not carry: `data/case.bin` and `data/pcb.json` from the CAD at the pinned commit (network, and npm for a temporary occt-import-js), the fonts from Google Fonts, and any missing library pack (HDRI, Kokoro, the vcsl / freepats / vsco2ce samples). `FETCH=1` forces the CAD and fonts.
-- Checks it runs: `asr_check.py` with `small.en` (two lines carry the words Whisper writes: "RP 2040", "19.05 millimeters"), subtitle single-line widths with the real fonts (widest 552 px against 1500), `python demo/film.py --check` (all 19 texts pass), `motioncheck.py` (no one-frame black tiles; motion per second).
-- Demo-specific pitfalls: the v4 board file is a panel with breakaway tabs, so the board outline is the 3x6 plate outline inset 0.4 mm (the plate's 21 cutouts sit 0.4 mm off the switch footprints, measured, and corrected); the case STEP has y up and must be flipped and shifted onto the board (offsets in `tools/step2mesh.mjs`), checked by the four screw holes; the project logo footprint is skipped at extraction; the Kokoro voice reads "RP2040" badly, so the spoken text says "R P twenty forty".
+- Declarative pure-Python script: `styles/teardown/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/teardown/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview teardown --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/teardown/demo/film.py --hd --out out/teardown.mp4`

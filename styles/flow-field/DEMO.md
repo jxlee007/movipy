@@ -16,7 +16,7 @@ Native moves spent: *the field organises* (2), *beads on a track* (3), *the prin
 
 ## Shots
 
-Film time, 30 fps. The chart code keeps a 49 s story clock (`TAU_KEYS`, `SHOTS` in `film.js`, key times `T` in `story.js`); `demo/demo/film.py` maps film time onto it through a monotone cubic (`ANCHORS` in `demo/tools/timeline.py`), which is how the narrated cut gives each line room without rewriting a shot.
+Film time, 30 fps. The chart code keeps a 49 s story clock (`TAU_KEYS`, `SHOTS` in `demo/film.py`, key times `T` in `demo/film.py`); `demo/film.py` maps film time onto it through a monotone cubic (`ANCHORS` in `demo/tools/timeline.py`), which is how the narrated cut gives each line room without rewriting a shot.
 
 | # | Time | Shot | Camera | Native move / note |
 |---|---|---|---|---|
@@ -62,23 +62,17 @@ D minor, unmetred, under the wind; the voice owns the mids.
 
 ## Palette & props
 
-Paper #ECE0C4, ink #262C38, vermilion #B8432A for verdicts, landfalls and the ring; wind lines by grade (`GRADES` in `wind.js`). The chart: ETOPO1 coastlines as a double line, dotted depth contours, Hainan relief contours, 1° and 5° graticule, umber land with hill shading and hatching. The South China Sea islands and reefs, the dashed line and the Diaoyu Islands from `scs.js` (FACTS.md §9): island marks scaled up to stay legible, reefs as dotted rings; the उदाहरण inset (`raw/inset.json`, a land mask and coastline at 6′) printed as a cartouche with the same paper, ink and type. Props: the tropical-cyclone symbol at the storm centre, the dashed track with beads, four cartouches (grade table, intensity curve, उदाहरण inset, title block). Typefaces: Noto Sans Devanagari, Newsreader (roman and italic), IBM Plex Mono Medium.
+Paper #ECE0C4, ink #262C38, vermilion #B8432A for verdicts, landfalls and the ring; wind lines by grade (`GRADES` in `demo/film.py`). The chart: ETOPO1 coastlines as a double line, dotted depth contours, Hainan relief contours, 1° and 5° graticule, umber land with hill shading and hatching. The South China Sea islands and reefs, the dashed line and the Diaoyu Islands from `demo/film.py` (FACTS.md §9): island marks scaled up to stay legible, reefs as dotted rings; the उदाहरण inset (`raw/inset.json`, a land mask and coastline at 6′) printed as a cartouche with the same paper, ink and type. Props: the tropical-cyclone symbol at the storm centre, the dashed track with beads, four cartouches (grade table, intensity curve, उदाहरण inset, title block). Typefaces: Noto Sans Devanagari, Newsreader (roman and italic), IBM Plex Mono Medium.
 
 The wind model and what is approximated are in FACTS.md §7: Holland (1980) profile, Willoughby et al. (2006) Rmax, Sobey et al. (1977) inflow, Lin & Chavas (2012) background flow; terrain is an approximation (vortex cut to 0.75 over land, turned 15° inward, up-slope component removed by slope).
 
 ## End card
 
-The chart's title block, printed bottom left of the final map from 48.4 s and fully in place from 48.6 s to 52.0 s: उदाहरण / *Typhoon Yagi over Qiongzhou*, उदाहरण / *Flow-field Wind Lines*, and "LemoLab × Claude Opus 5.5". The sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+The chart's title block, printed bottom left of the final map from 48.4 s and fully in place from 48.6 s to 52.0 s: उदाहरण / *Typhoon Yagi over Qiongzhou*, उदाहरण / *Flow-field Wind Lines*, and. The sign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
-## Build
+## Build notes
 
-`sh styles/flow-field/demo/demo/film.py` (`WORKERS=3` for more render workers, `VOICE=1` to regenerate the narration).
-
-- Needs the voice tier and three sample libraries: `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice`, `sh tools/fetch.sh instruments salamander`, `… vsco2ce`, `… vcsl`. Numba SIMD shaders / ModernGL for the printed ground.
-- In a fresh clone `demo/tools/fetch_data.py` downloads what git does not carry: the ETOPO1 subsets through ERDDAP (~32 MB, `raw/dem/`), the Natural Earth dashed-line layer (`raw/ne/`) and the four OFL fonts (`fonts/src/`). `tools/prep_dem.py` then builds `raw/chart.json` (coastlines, contours, height grids), `tools/prep_inset.py` builds `raw/inset.json`, `tools/make_trackjs.py` builds `track.js` from `data/yagi_cma_track.csv`, `tools/make_scs.py` builds `scs.js`, `tools/subset.py` subsets the fonts.
-- Then: narration (`voice/lines.json` → Kokoro → `asr_check.py`, every line passes), `tools/timeline.py` (captions, the time map, `flow-field.srt`), events, picture, `demo/film.py`, `opus.film mux`, readcheck, poster and the gallery style frame (t = 33.6, rendered with `?nocap=1`: no subtitles, no sign-off).
-- Code: `demo/film.py` → `film.js` (time map, `TAU_KEYS`, `SHOTS`, flow clock, chart vectors, islands, frame), `field.js` (Mercator km, storm, wind, terrain), `wind.js` (streamline engine, `GRADES`), `camera.js`, `chartgl.js` (Numba SIMD shaders / ModernGL ground), `overlay.js` (printing on the plane, pinned text, `Film.render_frame / Film.cue`), `story.js` (everything printed or pinned, captions, end card, sound events), `demo/film.py`, `track.js`, `scs.js`.
-- `render(t)` keeps no state between frames: every streamline is recomputed from t. 1080p: about 0.3–0.7 s per frame on an M-series Mac.
-- Review tools: `tools/frames.mjs` renders exact consecutive frames; `tools/flicker.py` reports pixels that spike against both neighbours.
-- `python demo/film.py --check` (`--step 0.1`) passes everything except three map labels, left as they are: the smallest line of the title block, "2024उदाहरण9उदाहरण · उदाहरण" (4.20 s against 4.34 s); the sea name "उदाहरण Qiongzhou Strait", printed on the water as the camera rises (1.6 s); and the tag "22उदाहरण20उदाहरण उदाहरण / Second landfall · 22:20" (2.8 s against 3.1 s; longer would meet the next subtitle).
-- Pitfalls tied to this demo: plane-printed text in the grazing pass (pin labels there instead); the eye over land reads as an empty patch unless the land wash is light; the table must sit clear of the storm's strongest quadrant; on wide shots the curve cartouche must not cover the South China Sea islands, and island-group names must sit clear of the dashed line.
+- Declarative pure-Python script: `styles/flow-field/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/flow-field/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview flow-field --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/flow-field/demo/film.py --hd --out out/flow-field.mp4`

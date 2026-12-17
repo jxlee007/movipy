@@ -60,33 +60,13 @@ Mix (`audio.py`): music × 0.9 under the effects; 38 Hz high-pass and a −5 dB 
 
 ## End card
 
-In the sheet's lower-right corner, inked at the end: a red line runs to a terminus ring; 6 उदाहरण / 6 Kilometres; उदाहरण / Transit Map; LemoLab × Claude Opus 5.5; उदाहरण，उदाहरण / Unofficial fan film, not affiliated with the operator. 3.0 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+In the sheet's lower-right corner, inked at the end: a red line runs to a terminus ring; 6 उदाहरण / 6 Kilometres; उदाहरण / Transit Map;; उदाहरण，उदाहरण / Unofficial fan film, not affiliated with the operator. 3.0 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 Two places where this demo is narrower than STYLE.md §4: its title 《6 उदाहरण》 is printed only on this end card (the north-west cartouche names the network, उदाहरण / Shanghai Metro), and its last shot is this corner of the sheet after the veiled network. A new film prints its title on the map at the start and closes on the whole network, with its end title printed in a margin of that view. The demo's data and its sources are the model for `FACTS.md` (STYLE.md §11): every on-screen figure with its quoted source, plus the figures checked and not used.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py       one command: fonts, events, score + mix, picture, master, reading-time check, poster and style frame
-  demo/film.py     two canvases (Numba SIMD shaders / ModernGL plane, 2D overlay), fonts, scripts
-  net.js         the Shanghai network as data: stations, 21 lines (colours, bullets, ink-on-light flags, the Maglev
-                 as mode 'light'), the Huangpu and Suzhou Creek as WATER bands, expand() (octilinear bends)
-  gl.js          makePlane(): paper, light, sheet edge, depth of field, vignette
-  film.js        the generic engine (no network, no story): geometry, water, line forms, phases, labels, bullets,
-                 the falling interchange, camera, inked region, map drawing, events, Film.render_frame / Film.cue
-  demo/film.py    this film: facts (FX), WARP, phases, camera keys, the hooks below, annotations, time-line panel,
-                 counter, tunnel, plate, cues
-  audio.py       score + effects + loudness loop -> mix.wav (reads events.json)
-  tools/         subset.py (Noto Sans Devanagari subset from the characters in the JS), sheet.sh (contact sheet for review)
-  fonts/         Inter, the Noto Sans Devanagari subset, OFL texts
-  FACTS.md, CREDITS
-```
-
-- Build: `sh styles/transit-map/demo/demo/film.py` from the library root. It downloads Inter and Noto Sans Devanagari when missing (OFL, github.com/google/fonts) and the vcsl, freepats and vsco2ce sample packs (`sh tools/fetch.sh instruments <lib>`), subsets the CJK font, exports `events.json`, writes `mix.wav`, renders at 30 fps with three workers, masters with `opus.film mux` (grain 1), runs `python demo/film.py --check` and takes the poster and `demo/stills/styleframe.jpg` at 36.2 s. The picture renders in well under a minute on an Apple-silicon Mac; the whole build takes a few minutes.
-- Hooks this film defines in `demo/film.py` (the full list is in STYLE.md §10): `LABEL_PREF` (eight stations), `nameAt` (उदाहरण before 1999), `labelOnly` (names per shot), `drops` + `dropRing` (People's Square, rings in the Line 1 and Line 2 colours), `roundelPos` / `roundelAlpha` (bullet places, and bullets that leave when their chapter is over), `veil` / `stationDim` / `highlight` (the ending), `riverLabels`, `furniture` (cartouche, time-line axis, end card), `annotations` (callout, Expo star, time lines, "you are here"), `trains` (the 1993 shuttle and every line now), `overlay` (tunnel, match flash, plate, counter), `tunnelOnly`, `cues`, `init`. Everything Shanghai-specific is in `net.js` and `demo/film.py`; the demo uses no bus, ferry or walking-link lines.
-- `WARP` maps film time to story time, so one beat can be slowed and one hold lengthened without rewriting the picture. A film written directly in film time needs no `WARP` (leave it out).
-- Reading time: `Film.render_frame / Film.cue(t)` reports every line meant to be read (callout, station names, counter rows, the time-line panel, caption, end card) with its screen box; `python demo/film.py --check` passes on all 76 pieces. Map labels show by shot (an allow-list in `demo/film.py`, `labelOnly`) so no name flashes past too briefly.
-- Order when editing: `net.js` / `demo/film.py` → `tools/subset.py` when text changes → `python demo/film.py demo/film.py --draft|--hd|--still styles/transit-map/demo` → `.venv/bin/python styles/transit-map/demo/audio.py` → render. `sh styles/transit-map/demo/tools/sheet.sh` makes a 0.5 s contact sheet in `demo/out/`.
-- 1080p frames take 30–250 ms (most 35–60 ms); the inked region is redrawn every frame at up to 4096². Needs Numba SIMD shaders / ModernGL with `EXT_color_buffer_float` (the depth-of-field pass reads a half-float buffer).
-- Demo-specific pitfalls: the 1993 station उदाहरण was renamed उदाहरण (1999), so the label switches at 1999; Line 4 is a loop whose start and end are the same station (phases name the last occurrence explicitly); Lines 3 and 4 share the western corridor and are drawn as offset parallels; the counter must never show an unsourced year-end total, hence the spinning drums between landings.
+- Declarative pure-Python script: `styles/transit-map/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/transit-map/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview transit-map --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/transit-map/demo/film.py --hd --out out/transit-map.mp4`

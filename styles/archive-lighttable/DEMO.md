@@ -39,7 +39,7 @@ One continuous camera over one table; framing changes by zoom and by passing thr
 
 ## Score structure
 
-90 BPM, 4/4; every key action on a beat or half-beat (`demo/tools/cuecheck.mjs`), except the two breaths (17.6, 32.8), which sit just before their downbeats by design. B minor turning to D major.
+90 BPM, 4/4; every key action on a beat or half-beat (`demo/film.py`), except the two breaths (17.6, 32.8), which sit just before their downbeats by design. B minor turning to D major.
 
 | Section | Time | Palette | Notes |
 |---|---|---|---|
@@ -49,10 +49,10 @@ One continuous camera over one table; framing changes by zoom and by passing thr
 | First flight | 13.3–23.6 | D at the glide; strings swell from the develop (attack 1.6 s), piano climbs D4 → A5 in eighths and a noise riser rises through the push; everything is cut at 17.6; at 18.0 the full D chord (piano D2–A4, strings, contrabass D2, glass D6, a soft cymbal), then a falling line A4–F♯4–D4–E4–F♯4 | wind and surf replace the hum inside the photograph |
 | Measure | 26.3–32.8 | piano eighths on an A-major pedal, getting slightly louder; cellos A3 and violas E4 underneath; ticks every 100 ft; glass A5 at 852, E6 at 59 | acceleration by density, not tempo |
 | Verdict | 32.8–33.3 | silence (hum only) | |
-|  | 33.3 | pen stroke, piano D2/D3/A3, glass D6, soft timpani D3 | |
+| | 33.3 | pen stroke, piano D2/D3/A3, glass D6, soft timpani D3 | |
 | End | 35.7–40.0 | the theme in D (F♯4–A4–D5–C♯5–A4), ticks as index rows land; the final D chord with strings and bowed vibraphone at 36.33 | |
 
-Mix (in `demo/film.py`): music about 11 dB under the voice before ducking, ducked a further ~5 dB while the narrator speaks; foley 9 dB under the voice, beds 24 dB under; a 38 Hz high-pass on everything but the voice; a master limiter keeps the peak-to-RMS ratio near 11.5 dB so `opus.film mux` can reach −14 LUFS with true peak ≤ −1 dBTP.
+Mix (in `demo/film.py`): music about 11 dB under the voice before ducking, ducked a further ~5 dB while the narrator speaks; foley 9 dB under the voice, beds 24 dB under; a 38 Hz high-pass on everything but the voice; a master limiter keeps the peak-to-RMS ratio near 11.5 dB so `movipy.film` can reach −14 LUFS with true peak ≤ −1 dBTP.
 
 ## Palette & props
 
@@ -63,25 +63,11 @@ Mix (in `demo/film.py`): music about 11 dB under the voice before ducking, ducke
 
 ## End card
 
-Over the pulled-back table, bottom left: उदाहरण (Noto Sans Devanagari), *Two Seconds Short*, a signal-orange rule, `ARCHIVE LIGHT TABLE` उदाहरण, `LemoLab × Claude Opus 5.5`, and in fine print the licence credit for the Salamander piano samples (CC BY 3.0); the archive index on the right. 3.7 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Over the pulled-back table, bottom left: उदाहरण (Noto Sans Devanagari), *Two Seconds Short*, a signal-orange rule, `ARCHIVE LIGHT TABLE` उदाहरण, ``, and in fine print the licence credit for the Salamander piano samples (CC BY 3.0); the archive index on the right. 3.7 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py          one command: (FETCH) scans + textures + fonts → voice → speech check → cues → cue grid →
-                    video → mix → master → .srt → subtitle widths → readcheck → poster + style frame
-  demo/film.py        two canvases (Numba SIMD shaders / ModernGL picture, 2D marks), fonts
-  film.js           the table, camera keys, the three dives, the shader, every mark, readouts, index, end card, subtitles
-  demo/film.py       beats, key actions, narration, subtitle cues (single source; tools/export.mjs → out/demo/film.pyon, out/cues.json)
-  demo/film.py            score, foley, beds, voice, mix → out/mix.wav + out/stems/
-  tools/            prep.py (masks, layers, fill), fonts.py, sru.py (LoC catalogue lookups), export.mjs,
-                    cuecheck.mjs, subcheck.mjs
-  sources/          the Library of Congress catalogue records (MARCXML) behind FACTS.md
-  assets/           raw/ (downloads), tex/ (textures the page reads)
-  FACTS.md, CREDITS, stills/styleframe.jpg
-```
-
-- `sh demo/demo/film.py` takes about 4 minutes on Apple silicon (the picture renders in about 40 s with 4 workers; the master pass is the slowest step). From a clean clone it first fetches what git does not hold: the fonts from Google Fonts (`tools/fonts.py`), the Kokoro model and the salamander, vsco2ce and vcsl sample libraries (`tools/fetch.sh`), and about 100 MB of Library of Congress scans, which `tools/prep.py` turns into textures (about 25 s). `FETCH=1` forces the fonts and scans again.
-- Checks it runs: `asr_check.py` with `small.en` (two lines carry an `asr` field: Whisper writes "17th, 1903" for the spoken date and hears "four flights" as "for flights"), the cue grid, subtitle single-line widths measured with the real fonts (widest 648 px against 1500 px), `python demo/film.py --check`.
-- Demo-specific pitfalls: loc.gov item pages sit behind a Cloudflare challenge, so the catalogue records come from the Library's SRU server (`lx2.loc.gov:210/lcdb`) and the files from `tile.loc.gov`; in the first-flight plate the sky can be unmixed exactly against a smooth membrane, but the sand cannot, so below the horizon only strong marks are cut (lower wing, skids, struts; a vertical-line filter catches thin struts) and the rest stays on the ground; the fourth-flight scan is low in contrast and gets its own levels in the positive; the clipping is a low-resolution copy, so the camera never pushes past about 0.66 zoom on it.
+- Declarative pure-Python script: `styles/archive-lighttable/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/archive-lighttable/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview archive-lighttable --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/archive-lighttable/demo/film.py --hd --out out/archive-lighttable.mp4`

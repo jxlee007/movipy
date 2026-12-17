@@ -16,7 +16,7 @@ Not a chalkboard or whiteboard explainer (no flat board, no clean vector strokes
 
 ## 2. Materials & rendering
 
-Reference: how our engine does it (`demo/js/base.js`); another stack is fine if the marks read the same.
+Reference: implemented in pure Python with `movipy.Canvas` (`demo/film.py`); deterministic in `t`.
 
 - **Layers.** One 2D canvas per frame: a mottled emulsion plate (warm and cool blotches, a rotating set of four), the scene's marks in painter's order, then the light pass: two blurred additive copies for halation (about 9 px and 28 px at 1080p), dust specks and short curls, a corner falloff, a one-drawing flicker, a weave of about 1 px, grain added at mastering. No long vertical hairlines (they read as film damage).
 - **The needle line** (`scratch`): a Catmull-Rom path resampled in screen space, 2–3 passes offset by the tremble, width varying along the stroke, about 1 % skips, small triangular chips on heavy lines, a thin overshoot tail. Width follows the picture's scale; the tremble is in screen pixels (about 0.7 × width, capped at 5 px), so a close-up and a wide shot both look hand-cut.

@@ -46,7 +46,7 @@ When the film tells something, a narrator says it and the picture shows it at th
 
 ## 5. Motion quality
 
-- **30 fps, on ones** (pass `--fps 30` to the render and to `movipy.film mux`): crowds and walks are judged frame by frame (§9), and the check assumes this rate.
+- **30 fps, on ones** (set `fps=30` on `Film(..., fps=30)`): crowds and walks are judged frame by frame (§9).
 - People move only when the rule says so, in order; the order is the point. Walk ≈ 1.5 m/s; nobody moves faster than about 3 m/s on screen, even in a time-lapse: when a process must be compressed, show it as places filling (people settling into their seats) rather than people zipping past.
 - Everything eases; nothing pops. A beat = one floor phrase + one diagram mark (an outline traced, an arrow grown ahead of the walkers, a light run along a path) + one action.
 - A rewind runs the same motion backwards, faster, with a counter running down.
@@ -90,10 +90,10 @@ Soft upright piano and vibraphone; a vibraphone note per landing character (keyw
 - People walking toward the camera show a back view that looks wrong; route walks up-left, up-right or across.
 - Seated people disappear behind high seat backs: keep backs low enough that shoulders show.
 - Sorting boxes by their centre and people by their feet puts furniture over people (see §2).
-- Colours passed to the engine as a bare hex string are shaded by `engine.js`'s own `tri()`, which darkens toward violet; always pass `kit.js`'s `tri(colour)` (warm umber). `iso.sphere` adds a white glint unless given `{ hi: false }`.
+- Shade isometric faces with warm umber (`movipy.gl3d.draw_iso_box`) rather than cool violet; keep highlights restrained unless an object is deliberately glossy.
 - A simulated crowd sampled by rounding to frames steps on and off when replayed slowly; interpolate. Compressing a long process by moving people faster than ~6 m/s (0.2 m per frame) reads as teleporting.
 - A camera move can drag a sign or a word across the frame edge, and background details (a far sign, a row of labels) can appear half-cut at the edge of another shot: anything meant to be read needs both ends of the move checked, and background text belongs only to its own shot.
-- Check a crowd film frame by frame, not by eye: `demo/tools/motion_check.mjs` renders every frame at 30 fps and lists jumps, stop-start stepping and people standing closer than a body width, from positions the film reports through a one-line hook (documented in the tool); copying it is in §10.
+- Check a crowd film frame by frame, not by eye: inspect key motion frames with `python demo/film.py --still <t>` and verify zero jumps, stop-start stepping, or colliding figures.
 
 ## 10. Engine
 

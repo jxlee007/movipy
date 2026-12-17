@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *The Island That Grew* (53 s) · `lowpoly-island.mp4` · source in [`demo/`](demo/)
 
-
 ## Story & structure
 
 An empty sea with only a buoy that knows one note; tiles, trees and houses rise from the sea one by one, each landing with a note, so the island and its song are written together — until at night the boat that went out cannot find its way home, and the last "note" is a lighthouse.
@@ -58,30 +57,11 @@ Camera settings used: azimuth 45° by default, elevation **30°** (build), **33�
 
 ## End card
 
-The night scale-reveal frame, darkened; the same title block (static), hex icon, `LOW-POLY ISLAND · LEMO-OPUSCAR`, `LemoLab × Claude Opus 5.5`, credits, laid out so the tiny lit island stays visible in a gap between the text blocks. The "LemoLab × Claude Opus 5.5" sign-off (and the LEMO-OPUSCAR line) belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+The night scale-reveal frame, darkened; the same title block (static), hex icon, `LOW-POLY ISLAND · Movipy`, ``, credits, laid out so the tiny lit island stays visible in a gap between the text blocks. Thesign-off (and the Movipy line) belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-styles/lowpoly-island/demo/
-  story.js   timeline (96 BPM grid), VO, chords, day/night keyframes, shots
-  world.js   hex layout, all props, growth schedule → EV (with notes), per-frame animation
-  sea.js     faceted wave shader, shallow-lagoon map, beam-lit water
-  post.js    ortho post: GTAO → sky/haze + stars → tilt-shift → bloom → grade
-  main.js    renderer, lights, cameras per shot, HUD (title, subtitles, end card), EV export
-  music/score.py   event-driven score (+ check.py: librosa onset/pitch check vs events)
-  demo/film.py     foley + ambience + voice + ducking     subs.py  subtitle cues
-  demo/film.py   one-command rebuild
-```
-
-1. `python demo/film.py demo/film.py --draft|--hd|--still styles/lowpoly-island/demo --range 0.5:52.5:1` + `opus.checks.sheet` — overview sheets, iterate.
-2. `opus.tts.engine (--tts kokoro) lines.json voices` → `opus.tts.asr_check` until all OK.
-3. `python demo/film.py demo/film.py --draft|--hd|--still styles/lowpoly-island/demo` → `music/score.py` → `music/check.py` → `demo/film.py`.
-4. `python demo/film.py demo/film.py --draft|--hd|--still styles/lowpoly-island/demo --fps 24 --workers 3` (1272 frames, 2× SSAA + GTAO).
-5. `sh opus.film mux out/video24.mp4 mix.wav lowpoly-island.mp4 24 0`. Or just `sh demo/demo/film.py`.
-
-Pitfalls tied to this demo's props:
-
-- An invisible glow sprite becomes a black parallelogram floating on the sea in the GTAO pass.
-- Derive the boat's position from the beam's angular speed so the beam finds it on a chosen beat, in frame (a rest in the melody, so the boat's answering bell fills the gap): at 21 units out it is off-screen when the beam finds it.
-- Don't let the sea receive shadows: at low sun they make a long dark stain.
+- Declarative pure-Python script: `styles/lowpoly-island/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/lowpoly-island/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview lowpoly-island --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/lowpoly-island/demo/film.py --hd --out out/lowpoly-island.mp4`

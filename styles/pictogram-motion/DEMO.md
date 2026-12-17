@@ -67,7 +67,7 @@ Narration (English voice, subtitles Hindi over English, one cue per line):
 
 ## Palette & props
 
-Five hues and a dark neutral, five tones each (`G.PAL` in `engine.js`, t0 darkest → t4 lightest; light hues take dark type):
+Five hues and a dark neutral, five tones each (`G.PAL` in `demo/film.py`, t0 darkest → t4 lightest; light hues take dark type):
 
 | key | name | t0 | t1 | **t2 base** | t3 | t4 | type |
 |---|---|---|---|---|---|---|---|
@@ -84,55 +84,11 @@ Type: Inter Tight 900 titles (150–270 px, −0.02 em), Noto Sans Devanagari 90
 
 ## End card
 
-Navy pattern whose rows stop one by one, the yellow umbrella opening on its stage disc, and the type sliding up from 46.5 s, fully in place from about 47.5 s to 50.0 s: LEFT BEHIND / उदाहरण, a hairline, PICTOGRAM MOTION उदाहरण, and "LemoLab × Claude Opus 5.5". The last narration line runs under it at the bottom until 49.05 s. The sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Navy pattern whose rows stop one by one, the yellow umbrella opening on its stage disc, and the type sliding up from 46.5 s, fully in place from about 47.5 s to 50.0 s: LEFT BEHIND / उदाहरण, a hairline, PICTOGRAM MOTION उदाहरण, and. The last narration line runs under it at the bottom until 49.05 s. The sign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
-## Build
+## Build notes
 
-`sh styles/pictogram-motion/demo/demo/film.py` (`WORKERS=3` for more render workers, `VOICE=1` to regenerate the narration, `sh demo/demo/film.py 28 36` for a span).
-
-- Needs the voice tier and three sample libraries: `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice`, `sh tools/fetch.sh instruments vcsl`, `… vsco2ce`, `… freepats`. The three fonts are fetched into `demo/fonts/` on the first run (`tools/fetch_fonts.sh`).
-- Steps: narration (`voice/lines.json` → Kokoro → `out/voice/`, `asr_check.py`), captions (`tools/cues.py`: line starts in `voice/vo.json` + clip lengths → `voice/cues.js` and `../pictogram-motion.srt`; it refuses a caption shorter than max(1.8 s, line + 0.6 s)), events, picture, `demo/film.py`, `opus.film mux`, readcheck, poster and the gallery style frame (t = 9.2, rendered with `?nocap=1`).
-- The page takes `?a=&b=` (render a span of the film; `render(t)` always draws film second a + t) and `?nocap=1`.
-- `render(t)` keeps no state between frames. About 45 s for the whole film with two workers on an M-series Mac.
-- `python demo/film.py --check` passes everything except two known kinds: the three pace-ladder cards (13.5–16.5, one second each by design, the narration says the same thing) and the TAKE ONE sign (1.5 s; it reads as a pictogram and the line "The depot opened every shelf" plays over it).
-
-## Engine reference
-
-### `engine.js` (window.G)
-
-| API | What it does |
-|---|---|
-| `G.E.{lin,io,o3,i3,io3,oExp,iExp,ioExp,oBack,o5}` | easings (input clamped 0..1) |
-| `G.clamp, G.lerp, G.inv(a,b,x)`, `G.rng(seed)`, `G.hash(n)` | maths; `inv` = progress of x between a and b, used for every timing |
-| `G.PAL[key]` (`t`, `fg`, `far`), `G.CREAM`, `G.INK`, `G.UMB`, `G.mix(a,b,t)`, `G.rgba(hex,a)` | palette and colour helpers |
-| `G.pattern(pk, seed, {spread, density, set})` | cached pattern canvas, 3 cells wider than the screen; `set` = `'rain'` or `'sun'` motif library |
-| `G.drawPattern(ctx, pat, offs(row)→px)` | draws the pattern with a per-row horizontal offset (wraps, so rows can travel) |
-| `G.motif(ctx, kind, x, y, size, [bg, main, sub], rng)` | one patterned cell (kinds 0–13 geometry, 14–20 pictogram cells) |
-| `G.umbrella(ctx, x, y, R, open, rot, canopy, gore, shaft)` | umbrella; `open` 0 furled → 1 open; origin = canopy rim centre |
-| `G.drop`, `G.cloud`, `G.sunIcon`, `G.moon`, `G.bolt`, `G.foot(…, mirror)`, `G.item(ctx, kind, …)` | weather, footprint and lost-item pictograms |
-| `G.disc`, `G.seg`, `G.ring`, `G.poly`, `G.rrect`, `G.hair` | round-capped drawing primitives |
-| `G.maskText(ctx, text, x, y, font, col, p, {align, ls})`, `G.typeText(…)` | mask slide-up entrance; typewriter |
-
-### `film.js`
-
-`SHOTS` (film seconds and a `kind` per shot), `TRANS` (grid transition per shot boundary: `rows`, `cols`, `slide`, `split`, `quarter`, `flip`), `EV` (sound events). One function per kind (`rainOpen`, `busStop`, `titleCard`, `track`, `ladder`, `lastStop`, `lost`, `wall`, `storm`, `split`, `shutter`, `bloom`, `route`, `echo`, `endCard`); shared pieces `textBlock`, `chip`, `stopSign`, `drawBus`, `drawWall` (the shelf, with `open`, `sweep` and `shift` callbacks), `hud`, `subtitles`. `frame(t)` handles the boundary transitions and the custom ones (flip, iris, descent, lightning split); `render` averages five sub-frames inside the `FAST` windows.
-
-### Minimal example: a new pictogram and a card
-
-```js
-// engine.js: a kite, built from the same geometry
-G.kite = (ctx, x, y, s, col, line) => {
-  G.poly(ctx, [[x, y - s], [x + s * 0.6, y], [x, y + s], [x - s * 0.6, y]], col);
-  G.seg(ctx, [x, y + s], [x - s * 0.3, y + s * 2.2], s * 0.06, line);
-};
-// film.js: a card that uses it, entered with the shared text block
-function kiteCard(ctx, t) {
-  const P = PAL.sky, lt = t - 50;
-  ctx.fillStyle = P.t[2]; ctx.fillRect(0, 0, W, H);
-  G.drawPattern(ctx, G.pattern('sky', 7, { spread: 0.42, set: 'sun' }), rowDrift(lt, 1));
-  stageDisc(ctx, 1290, 520, 360, P.t[4], lt);
-  G.kite(ctx, 1290, 420 + Math.sin(lt * Math.PI) * 20, 140, G.UMB, P.fg);   // tugs on the beat
-  textBlock(ctx, lt, 130, 540, { title: 'WIND', px: 230, zh: 'उदाहरण', zpx: 70, fg: P.fg });
-}
-```
-Then add `{ t0, kind: 'kite' }` to `SHOTS`, a case in `drawShot`, a transition in `TRANS` and its sound in `EV`.
+- Declarative pure-Python script: `styles/pictogram-motion/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/pictogram-motion/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview pictogram-motion --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/pictogram-motion/demo/film.py --hd --out out/pictogram-motion.mp4`

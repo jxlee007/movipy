@@ -45,7 +45,7 @@ One continuous take. Times in seconds; 96 BPM, a bar is 2.5 s.
 | Puck | 34.375 | punch + bass drum + gran cassa + timpani D3 + tubular bells D5/A4 + metal rings; five small ticks of the puck settling | the loudest moment of the film |
 | End | 34.4–39.4 | harp arpeggio D4…D6, bowed vibraphone D5/A4 | fade |
 
-Mix (`demo/demo/film.py`): stems set against the voice's active RMS (music −10.9 dB, pulse −12.2 dB, foley −8.6 dB, hits −2.3 dB, studio-air bed far under), music ducked ~4 dB under speech; bus compression on music, pulse, foley and bed only; a 36 Hz high-pass (44 Hz, 4th order on hits) and a −5 dB shelf below 62 Hz on everything but the voice; master to −14.4 LUFS with a 4× oversampled true-peak limiter at −4.6 dBTP, then `opus.film mux` (−14 LUFS). The film measures −13.8 LUFS integrated, LRA 6.6 LU.
+Mix (`demo/film.py`): stems set against the voice's active RMS (music −10.9 dB, pulse −12.2 dB, foley −8.6 dB, hits −2.3 dB, studio-air bed far under), music ducked ~4 dB under speech; bus compression on music, pulse, foley and bed only; a 36 Hz high-pass (44 Hz, 4th order on hits) and a −5 dB shelf below 62 Hz on everything but the voice; master to −14.4 LUFS with a 4× oversampled true-peak limiter at −4.6 dBTP, then `movipy.film` (−14 LUFS). The film measures −13.8 LUFS integrated, LRA 6.6 LU.
 
 ## Palette & props
 
@@ -58,25 +58,11 @@ Mix (`demo/demo/film.py`): stems set against the voice's active RMS (music −10
 
 ## End card
 
-Left third over the turning dial: उदाहरण (Noto Sans Devanagari), *Two Spirals*, a rule, `DATA PHYSICALIZATION · उदाहरण`, `LemoLab × Claude Opus 5.5`; above it the accent line with its leader to the puck; the data source stays in the top-right corner from the crane on. 4.6 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Left third over the turning dial: उदाहरण (Noto Sans Devanagari), *Two Spirals*, a rule, `DATA PHYSICALIZATION · उदाहरण`, ``; above it the accent line with its leader to the puck; the data source stays in the top-right corner from the crane on. 4.6 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py          one command: fonts (first run) → voice → speech check → cues → events → picture → mix → master → .srt → checks → poster
-  demo/film.py        Numba SIMD shaders / ModernGL canvas + 2D overlay canvas, fonts.css
-  demo/film.py       single source: BPM grid, build times, holds, verdicts, suck-outs, narration + subtitles, every on-screen string (LABELS)
-  data.js           the twelve years of both series (IRENA 2026 via OWID) and the unit rule
-  set.js            the physical set (lights, walnut dial + inlay, instanced plates per material, the puck), the landing schedule, EVENTS
-  film.js           camera keys, reading kit (pairLabels, verdict, counter), subtitles, end card, TEXTS (readcheck), SUBCHECK, EV
-  demo/film.py            score, material foley, voice, suck-outs, mix and master → out/mix.wav, out/stems/
-  tools/            export.mjs (voice lines, demo/film.pyon, cues), fonts.mjs (OFL subsets), srt.mjs, subcheck.mjs, holdcheck.py
-  data/             the downloaded CSVs and metadata
-  FACTS.md, CREDITS, stills/styleframe.jpg
-```
-
-- Needs `setup.sh deps voice` (Kokoro and faster-whisper; the Whisper `small.en` model downloads on the first check). `demo/film.py` fetches what git doesn't hold, only when missing: the studio HDRI (`sh tools/fetch.sh hdri`, 12 MB), the Kokoro model (`fetch.sh voice`), the sample libraries `vsco2ce`, `vcsl`, `freepats` (`fetch.sh instruments <lib>`, ~1 GB together), and the font subsets (`tools/fonts.mjs` from the Google Fonts CSS2 API, OFL: Noto Sans Devanagari, Noto Sans Devanagari, Inter, JetBrains Mono) whenever a `.woff2` named in `fonts.css` is missing. The walnut veneer textures are in git (`core/assets/polyhaven/`), the data CSVs in `demo/data/`.
-- `sh demo/demo/film.py` takes about 7 minutes on Apple silicon; the picture (945 frames, 2× supersampled, acrylic transmission) is ~55 s with 3 workers, the speech check most of the rest.
-- Checks it runs: `asr_check.py` (small.en, 7/7), subtitle single-line widths with the real fonts (widest 836 px against 1100 px), `python demo/film.py --check` (all pass), `holdcheck.py` (2014 pair held 2.77 s, 2020/2021 held 2.67 s before their verdicts).
-- Demo-specific pitfalls: aluminium and clear acrylic read as the same white plates unless the acrylic gets a teal tint and attenuation and the aluminium full metalness; long warm shadows turn the far aluminium brown without the two cool rims; keep the 2014 and 2020/2021 reading columns below y = 430, or they collide with the verdict plate; drop the crane's target below the top of the 2025 stack, or the stack sits behind the subtitle strip; the top-view puck engraving reads upright only with yaw π/2 + 0.30 for this camera.
+- Declarative pure-Python script: `styles/data-physical/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/data-physical/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview data-physical --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/data-physical/demo/film.py --hd --out out/data-physical.mp4`

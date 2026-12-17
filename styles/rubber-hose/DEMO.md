@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *Coffee Cup Chase* (50 s) · `rubber-hose.mp4` · source in [`demo/`](demo/)
 
-
 ## Story & structure
 
 A just-woken diner mug tastes itself: bitter! It chases a runaway sugar cube around the kitchen (counter, china cabinet, sink). When the cube is about to be sucked down the drain, the mug stretches its rubber-hose arm around the whirlpool and fishes it out, then sadly lets it go; the cube jumps into the mug by itself. The coffee turns sweet and the whole kitchen dances with the band. A 1930s radio sports announcer calls the chase like a horse race ("And they're off!").
@@ -37,7 +36,7 @@ The hesitation beat before the leap, as held-frame acting: crouch (hold) → eye
 
 ## Score structure
 
-Original big-band score (`demo/music/score.py`, VSCO 2 CE / VCSL samples via `opus.audio.sampler.py`, banjo via `pluck.py`). **144 BPM, 4/4 → 1 beat = 10 frames**, 1 bar = 1.667 s, 28 bars. One original 4-bar syncopated theme, stated for the title, the chase, a slow solo-clarinet version for the tender beat, and a key-change full-band out-chorus for the climax.
+Original big-band score (`demo/music/score.py`, VSCO 2 CE / VCSL samples via `movipy.audio.sampler.py`, banjo via `pluck.py`). **144 BPM, 4/4 → 1 beat = 10 frames**, 1 bar = 1.667 s, 28 bars. One original 4-bar syncopated theme, stated for the title, the chase, a slow solo-clarinet version for the tender beat, and a key-change full-band out-chorus for the climax.
 
 Stops (hard silence including reverb tails) on the lock-eyes beat, on the suspense before a gag, and a full 2 beats of silence right after the stretch; stingers on every gag; slide whistle for every stretch / slide / fall; the xylophone *is* the plates. The projector clatter is the only sound inside the silence.
 
@@ -57,44 +56,16 @@ Voice: an old radio announcer calling the action like a horse race (Kokoro `bm_l
 
 ## Titles & subtitles
 
-- Subtitles: "the announcer's title card": plate `rgba(12,11,10,.92)`, white double-rule border, dot-and-ring corner ornaments and a tiny 1930s ribbon-microphone icon; IM Fell English SC 36 px, paper white; bottom at y ≈ 986 by default, top when the action is low. Each card ≥ speech + 0.6 s.
+- Subtitles: "the announcer's title card": plate `rgba(12,11,10.92)`, white double-rule border, dot-and-ring corner ornaments and a tiny 1930s ribbon-microphone icon; IM Fell English SC 36 px, paper white; bottom at y ≈ 986 by default, top when the action is low. Each card ≥ speech + 0.6 s.
 - Title: Shrikhand, white face, 14 % ink outline, ink drop shadow down-right, letters hopping in a travelling wave on the beat over a rotating sunburst; sub-line in Limelight caps.
 
 ## End card
 
-Same sunburst, a wavy-edged sign with "The End", the style name, `LemoLab × Claude Opus 5.5`, small credit lines at the bottom; it opens with an iris from black. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Same sunburst, a wavy-edged sign with "The End", the style name, ``, small credit lines at the bottom; it opens with an iris from black. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-styles/rubber-hose/demo/
-  toon.js    constant-width ink + line boil + affine stack      film.js   4:3 gate, weave, flicker, scratches, vignette
-  chars.js   mug & cube rigs, pie eyes, gloves, shoes, steam     cast.js   living kitchen props (all take a breath phase)
-  bg.js      cached watercolor backgrounds (kitchen, cupboard+sink)
-  story.js   144 BPM bar grid, VO times, subtitle cards, shots, key moments, music cues  (single source of truth)
-  scenes.js  every shot: camera, props, acting            events.js  foley event list → events.json
-  ui.js      title lettering, announcer title card        sheet.js   model sheets (?mode=sheet / ?mode=kitchen)
-  music/score.py  original big-band score (VSCO 2 CE / VCSL samples via opus.audio.sampler.py, banjo via pluck.py)
-  demo/film.py     foley synthesis + radio-voice chain + ducking + optical-track aging
-  demo/film.py   one-command rebuild (≈9 min, mostly TTS/whisper/sample loading; frames render in ~50 s)
-```
-
-1. Write the bar grid first (`story.js`), then the cue map; score to it (a forked sub-agent can write `music/score.py` in parallel from `story.js` + the cue list).
-2. Model sheets: `python demo/film.py demo 0 --q 'mode=sheet&w=2880&h=1620' --w 2880 --h 1620`.
-3. `opus.tts.engine (--tts kokoro) lines.json voices` → `opus.tts.asr_check`.
-4. Review: `python demo/film.py --draft|--hd|--still demo --range a:b:1` + `opus.checks.sheet` (two full passes), and frame strips at 1/12 s on key acting beats.
-5. `python demo/film.py demo/film.py --draft|--hd|--still demo` → `python music/score.py` → `python demo/film.py`.
-6. `python demo/film.py demo/film.py --draft|--hd|--still demo --fps 24 --workers 3` → `sh opus.film mux out/video24.mp4 mix.wav rubber-hose.mp4 24 3` → `python demo/tools/final_asr.py rubber-hose.mp4`.
-
-Or simply `sh styles/rubber-hose/demo/demo/film.py`.
-
-Pitfalls tied to this demo:
-- **Kokoro's "bitter" is heard as "better"** after an ellipsis (`is... bitter!`). "And boy, is this coffee bitter!" passes. Check every line with whisper; also check the final mp4 (whisper writes "7am" / "they're": normalise before comparing).
-- The cube reads as a tall box in pure front view: use elevation ~0.26 and a slight 3/4 turn for expressions.
-- A far shot of the plate-xylophone and of the dance climax kills both gags: shoot them medium / medium-full.
-- A kicking leg drawn behind the mug body is hidden by the handle: kick outward past the silhouette.
-- A prop can "grow" out of a character's head at one camera position (a pot out of the mug's head): check every shot's final frame.
-- A leap arc that is too high leaves the frame; keep arcs inside the gate at the camera's zoom.
-- `sfx`-style clips of different lengths → numpy broadcast errors. Place clips into a fixed-length buffer (`seq()` in `demo/film.py`).
-- zsh: `echo =====` fails (`=word` expansion) and `timeout` doesn't exist on macOS.
-- JS: `-x ** 6` is a syntax error; write `-(x ** 6)`.
+- Declarative pure-Python script: `styles/rubber-hose/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/rubber-hose/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview rubber-hose --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/rubber-hose/demo/film.py --hd --out out/rubber-hose.mp4`

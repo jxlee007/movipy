@@ -36,7 +36,7 @@ Every camera segment joins the next with continuous velocity; no shot starts at 
 
 126 BPM, D minor resolving to D major. The facsimile signal is the clock: its line sync (every 0.952 s, two beats) cuts the montage; in shot 4 each printed line is a closed hi-hat sixteenth and the sync is the snare; pizzicato bass walks D–B♭–F–A; clarinet states the four-bar theme from bar 2; glockenspiel and a detuned upright enter on bars 3–4. At 22.3 the music cuts on the fall through the dots: on the Moon only the signal, far and filtered, a bowed vibraphone, one glockenspiel note on the rim. Dawn: bowed D minor chord under an accelerating woodblock clock and the first birds. The verdict hold has only room tone and a faint signal; two stamps (cork thump + clack); after the second, upright and low strings return. Shot 8 plays the theme once through with brushed drums, then a D major chord at 45.5 rings into the end card.
 
-Foley is procedural (`audio.py` and `opus.audio.sfx.py`): wind, a distant dog, the telescope's motor and wheel squeal, the fax carrier tone and sync tacks, paper, stamps. Mix (`audio.py`): −16 LUFS, true peak −3.9 dBTP, 4th-order high-pass at 45 Hz, the music and silences as written; `demo/film.py` masters it to −14 LUFS / true peak ≤ −1 dBTP. All cue times come from `events.json`.
+Foley is procedural (`audio.py` and `movipy.audio.sfx.py`): wind, a distant dog, the telescope's motor and wheel squeal, the fax carrier tone and sync tacks, paper, stamps. Mix (`audio.py`): −16 LUFS, true peak −3.9 dBTP, 4th-order high-pass at 45 Hz, the music and silences as written; `demo/film.py` masters it to −14 LUFS / true peak ≤ −1 dBTP. All cue times come from `events.json`.
 
 ## Palette & props
 
@@ -44,17 +44,11 @@ Ink #16161A, paper #E9E6D6. Props built in code: Mark I telescope (A-frame tower
 
 ## End card
 
-Two inks: a dusk gradient, a hedgerow and the small telescope on the horizon, the full Moon sinking behind it; the title उदाहरण The Moon's Fax, the style name 1-bit उदाहरण 1-bit Dither, and "LemoLab × Claude Opus 5.5". The sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Two inks: a dusk gradient, a hedgerow and the small telescope on the horizon, the full Moon sinking behind it; the title उदाहरण The Moon's Fax, the style name 1-bit उदाहरण 1-bit Dither, and. The sign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
-## Build
+## Build notes
 
-- `sh demo/demo/film.py` from anywhere (set `LIB` to the library folder if the style sits outside it). On a new clone, first `sh tools/fetch.sh instruments vsco2ce` and `sh tools/fetch.sh instruments vcsl`; `demo/film.py` downloads the source fonts itself into `demo/fonts/src/` and subsets them. About 2–3 minutes with two workers, plus about 1 GB of intermediates in `demo/out/`.
-- The picture is rendered losslessly: `demo/tools/render.mjs` captures PNG frames into FFV1 segments and one lossless master (`demo/out/master.mkv`, local only), and `demo/film.py` makes the only lossy encode (H.264 High, crf 14, `-tune animation`, BT.709). The library's `python demo/film.py --draft|--hd|--still` + `opus.film mux` path is not used here: its JPEG frame grab and two H.264 generations turn dot edges grey on fast moves. The audio is normalised the way `opus.film mux` does it (two-pass loudnorm) and muxed with the video stream copied.
-- Entry: `demo/film.py` → `main.js` (shot table, transitions with their mode, inversion frames, `Film.render_frame / Film.cue`, `Film.render_frame / Film.cue`, `window.CAM(t)` for checking camera speed). Sets: `dusk.js`, `room.js` (shots 2 and 6), `cuts.js`, `drum.js`, `moon.js`, `board.js`, `town.js`, `endcard.js`. Engine: `pipe.js`, `kit.js`, `prints.js`, `noise.js`. Times: `demo/film.py`. Words: `texts.js`.
-- Debug: `?only=<set>` renders one set on its own.
-- Fonts: `.venv/bin/python styles/one-bit-dither/demo/tools/subset.py` (from the library root) rebuilds the subsets from the characters used in the `.js` files.
-- Sound: `python demo/film.py demo/film.py --draft|--hd|--still <demo>` then `.venv/bin/python <demo>/audio.py` → `demo/out/mix.wav`.
-- Body copy on the front page is a typeset texture (a bar per word, word lengths from real sentences); only headlines are letters.
-- 1080p frame time 35–65 ms on moving shots, up to about 0.4 s on the first frame of a set (shader compile). Needs Numba SIMD shaders / ModernGL, half-float render targets and 4× MSAA. The prints are read back from the GPU at load, so shadow detail on them can differ slightly between GPUs.
-- Reading time: `python demo/film.py --check` passes on every text.
-- Pitfalls of these props: the Moon terrain needs shadow bias 0.0012 and normal bias 0.035 at a 7° sun; the paperclip and petals are tiny — keep them out of focus or large; the official print's tag must stay free of emission or its letters go grey; large grazing planes (fields, street, roofs, the crate floor and walls) sit on the screen-locked `L_SCREEN` layer.
+- Declarative pure-Python script: `styles/one-bit-dither/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/one-bit-dither/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview one-bit-dither --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/one-bit-dither/demo/film.py --hd --out out/one-bit-dither.mp4`

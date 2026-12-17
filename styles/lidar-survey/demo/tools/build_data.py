@@ -41,7 +41,7 @@ EXAG = 2.0
 lrm = z - ndimage.gaussian_filter(z, 5 / RES)
 zd = ndimage.gaussian_filter(z, 0.5) + (EXAG - 1) * ndimage.gaussian_filter(lrm, 0.8)                                   # display surface: local relief x3, landform x1
 gy, gx = np.gradient(ndimage.gaussian_filter(zd, 0.6), RES)
-nx, ny, nz = -gx, np.ones_like(zd), gy                       # three.js axes: x east, y up, z south
+nx, ny, nz = -gx, np.ones_like(zd), gy                       # 3D axes: x east, y up, z south
 nl = np.sqrt(nx ** 2 + ny ** 2 + nz ** 2)
 nq = np.clip(np.round(np.stack([nx, ny, nz], -1) / nl[..., None] * 127), -127, 127).astype(np.int8)
 # ambient occlusion on the display surface, short radius (micro relief)

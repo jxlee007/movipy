@@ -50,7 +50,7 @@ The voice reads one line per cue; Hindi and English start at the same moments, a
 
 - English (the library demo): edge-tts `en-US-AvaNeural`, `+10%`; lines 1, 4, 5, 6 and 9 at `+25%`. In the spoken version only (`say` in `demo/lines_en.json`), line 1 drops "still", line 6 drops "Think back to", line 9 drops "had" and reads the number as "one thousand nine hundred twenty-seven", line 5 gets a pause after "daybreak".
 - Hindi: edge-tts `hi-IN-SwaraNeural`, `+25%`.
-- Line starts (s): 1.0, 5.4, 11.11, 19.6, 24.6, 29.2, 34.2, 38.5, 41.9, 46.3, 52.0 (`VO` in `demo/demo/film.py`, before the bridge slow-down; `Film.render_frame / Film.cue` and the subtitles carry them through it).
+- Line starts (s): 1.0, 5.4, 11.11, 19.6, 24.6, 29.2, 34.2, 38.5, 41.9, 46.3, 52.0 (`VO` in `demo/film.py`, before the bridge slow-down; `Film.render_frame / Film.cue` and the subtitles carry them through it).
 
 ## Score structure
 
@@ -62,14 +62,11 @@ Ink `#16171b`, paper `#ede5cd`, red `#c4332b` only on crowns (each with a thin p
 
 ## End card
 
-Cut into the day sky as an ink plate over the still wide shot, upper right and at least 5% inside the frame: उदाहरण / Thirty-Three Cranes / LemoLab × Claude Opus 5.5, from 56.8 to 60.0 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Cut into the day sky as an ink plate over the still wide shot, upper right and at least 5% inside the frame: उदाहरण / Thirty-Three Cranes /, from 56.8 to 60.0 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-- `sh styles/printed-long-take/demo/demo/film.py` makes `printed-long-take.mp4` with the English narration; `sh styles/printed-long-take/demo/demo/film.py zh` makes `printed-long-take-zh.mp4` with the Hindi one. Steps: font subset (`tools/subset.py`, Noto Sans Devanagari 700 from github.com/google/fonts), narration with edge-tts into `voice/<lang>/` and `asr_check.py`, `events.mjs`, `audio.py [zh]` → `mix.wav`, `video.mjs`, `opus.film mux`, `tools/srt.py` → `printed-long-take.srt`, `python demo/film.py --check`, poster and style frame at 15.4 s.
-- Files: `demo/film.py` → `scene.js` (renderer, print pass with the subtitle bar, flocks, cameras, sky state, the bridge slow-down `WARP`, `Film.render_frame / Film.cue`, `Film.render_frame / Film.cue`), `demo/film.py` (every time and `VO`), `world.js` (terrain, river, volcanoes, trees, bridge and pier, field, `Flock`), `look.js` (materials), `textures.js` (atlases), `props.js` (plate, dial, board, sky type), `audio.py` (narration, score, foley, ducking), `lines_zh.json`, `lines_en.json`, `voice/*/dur.json`, `FACTS.md`, `CREDITS`.
-- The subtitle bar is timed on the Hindi reading (`voice/zh/dur.json`) in both versions; English lines finish inside the same cues. Its band is 62% ink here, over a mostly dark picture; STYLE.md asks about 80% for pictures with more paper.
-- Rendered at 30 fps (`FPS=30` in `demo/film.py`), the style's output rate; the print pass's 12 Hz flicker is in `printMat` (`tf`), not tied to it.
-- `python demo/film.py --check` passes on every word in the world (17 pieces). The subtitle bar follows the speech and is left out by its contract; `?subs=1` reports it too.
-- `?atlas=crane|tree|mist|sun` shows an atlas; `?cam=x,y,z,tx,ty,tz` overrides the camera to check a frame.
-- Demo-specific pitfalls: the plate and the board must stay fully in frame through their holds; trees are cleared along the camera path (`clearPath`) so the low glide never passes through a crown; the print shot renders two passes during each peel; any time after 10 s written in `demo/film.py` is on the timeline before the bridge slow-down.
+- Declarative pure-Python script: `styles/printed-long-take/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/printed-long-take/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview printed-long-take --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/printed-long-take/demo/film.py --hd --out out/printed-long-take.mp4`

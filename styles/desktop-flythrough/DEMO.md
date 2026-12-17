@@ -50,11 +50,11 @@ Fourteen lines, Hindi, voiced with edge-tts `hi-IN-SwaraNeural` at `+15 %` (line
 | 13 | 48.1 | उदाहरण，उदाहरण，उदाहरण。 | Unless you ticked "Original", what your friend gets is just a compressed copy of the cat. |
 | 14 | 52.3 | उदाहरण，उदाहरण。 | The real original has been on your phone all along. |
 
-**English version** (`sh demo/demo/film.py en` → `desktop-flythrough-en.mp4`): the English lines are voiced with `en-US-AvaNeural` at `+10 %` and start on the same seconds as the Hindi ones; lines 3, 4 and 7 at `+15 %`, line 5 at `+13 %`, line 13 at `+25 %`; line 7 is spoken as "Step three: the notification." to fit before line 8 (the subtitle keeps the full sentence); lines 1, 8, 9 and 11 carry spoken punctuation only. Picture, subtitles and length do not change.
+**English version** (`sh demo/film.py en` → `desktop-flythrough-en.mp4`): the English lines are voiced with `en-US-AvaNeural` at `+10 %` and start on the same seconds as the Hindi ones; lines 3, 4 and 7 at `+15 %`, line 5 at `+13 %`, line 13 at `+25 %`; line 7 is spoken as "Step three: the notification." to fit before line 8 (the subtitle keeps the full sentence); lines 1, 8, 9 and 11 carry spoken punctuation only. Picture, subtitles and length do not change.
 
 ## Score structure
 
-120 BPM, D major, a bar = 2 s from 0.0, one chord per bar. Under the voice: string pad, contrabass pizzicato on 1 and 3, a soft synthetic kick, shaker in eighths, a two-note marimba figure from the chord; the music ducks 16 dB while someone speaks and comes back up in the gaps. The marimba head (F♯–A B–D'–C♯') opens the film and returns, with claps, under the pull-back and the closing shot, resolving on a held D chord with horns and vibraphone; four glockenspiel notes on the four curtain-call hops. Accents: glockenspiel on the cat's pop, the badges, the ring and the sharp photo; timpani on the press and the close; a thump and two bell notes as the title lands. Foley comes from the page's events (pitched from `music/harmony.json`); whooshes from the measured camera speed. Mix before the master: −16.0 LUFS, true peak −3.1 dBFS; after `opus.film mux`: −14 LUFS, true peak −1.2 dBTP.
+120 BPM, D major, a bar = 2 s from 0.0, one chord per bar. Under the voice: string pad, contrabass pizzicato on 1 and 3, a soft synthetic kick, shaker in eighths, a two-note marimba figure from the chord; the music ducks 16 dB while someone speaks and comes back up in the gaps. The marimba head (F♯–A B–D'–C♯') opens the film and returns, with claps, under the pull-back and the closing shot, resolving on a held D chord with horns and vibraphone; four glockenspiel notes on the four curtain-call hops. Accents: glockenspiel on the cat's pop, the badges, the ring and the sharp photo; timpani on the press and the close; a thump and two bell notes as the title lands. Foley comes from the page's events (pitched from `music/harmony.json`); whooshes from the measured camera speed. Mix before the master: −16.0 LUFS, true peak −3.1 dBFS; after `movipy.film`: −14 LUFS, true peak −1.2 dBTP.
 
 ## Palette & props
 
@@ -62,11 +62,11 @@ Paper mat #e2e8f5 with dots #c4cde3 on light oak; cards and screens near-white, 
 
 ## End card
 
-Over the closing wide view, under the title card in the middle of the desk, from 57.0 s: LemoLab × Claude Opus 5.5 in a light plate at the subtitle position, to the end, over the held final chord. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Over the closing wide view, under the title card in the middle of the desk, from 57.0 s:in a light plate at the subtitle position, to the end, over the held final chord. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-- `sh styles/desktop-flythrough/demo/demo/film.py` (Hindi voices, the library demo) or `… demo/film.py en` (English voice): fonts (downloaded from Google Fonts and subset) → voice (`opus.tts.engine (--tts edge)`, checked with `opus.tts.asr_check`) → `audio/vo_timeline.py` (writes `src/vo.js` and `vo/demo/film.pyon`) → events and camera speed → `audio/compose.py` → `audio/foley.py` → `audio/demo/film.py` → `python demo/film.py --draft|--hd|--still` → `opus.film mux` → `python demo/film.py --check` → poster and style frame. The voice step needs the internet (edge-tts). `tools/subset.py` runs before the voice here only because `src/vo.js` is committed; a new film subsets after `vo_timeline.py`.
-- Code: `demo/film.py` → `src/main.js` (page contract, speed-capped shutter, `TEXTS`) → `src/film.js` (cards, tower, props, cast, timeline cued to the voice, sound events, reading boxes) and `src/shots.js` (camera keys); `src/captions.js` (subtitles, sign-off, `?nosub=1` for clean stills).
-- Reading time: `TEXTS` reports the title tent, the two sizes on the compress card, the server's name, the banner, उदाहरण, the two size tags, the closing title and the sign-off; subtitle cues follow the voice.
-- Pitfalls of these props: name plates show only in the wide shots; badges stay 3.4 s and leave before the camera moves on; the cat waits beside the photo bubble, not under the subtitle bar; the eraser sits clear of the closing title card.
+- Declarative pure-Python script: `styles/desktop-flythrough/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/desktop-flythrough/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview desktop-flythrough --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/desktop-flythrough/demo/film.py --hd --out out/desktop-flythrough.mp4`

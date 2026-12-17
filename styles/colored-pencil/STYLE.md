@@ -23,7 +23,7 @@ Not Watercolor (no washes, blooms or wet edges: every tone is built from strokes
   4. **L3, accents**: deepest darks in sepia or indigo, a third angle.
 - **Contour**: a graphite line from breaks in object id, depth and normal; the nearer surface owns the line; distant lines fade (aerial perspective).
 - **Labels**: cream paper tags with a pencilled edge; the writing is graphite, written along the glyph skeletons stroke by stroke (never wiped on). Overlay marks share the paper tooth.
-- **Pipeline (reference)**: movipy.gl3d renders G-buffers (albedo + id, light + depth + normal, hatch direction, anchor coordinates + reveal time) at 2× and a post shader redraws them as pencil, then a 2× box downsample. See `demo/main.js`.
+- **Pipeline (reference)**: `movipy.gl3d` / `movipy.Canvas` layers albedo, depth/normal shading, and procedural cross-hatch strokes onto textured paper (`demo/film.py`).
 
 ## 3. Colour logic
 

@@ -52,19 +52,18 @@ Voice: Kokoro `af_bella`, speed 0.72–0.84, nine lines split at commas into fif
 
 ## Palette & props
 
-- Ground `#050708` → `#060907`; girl amber (1.0, .74, .34); deer lime (.78, 1.0, .46); fireflies (.86, 1.0, .40); grass (.32,.62,.20) → (.62,.88,.30); cloud and rain (.40,.54,.50) / (.66,.82,.74); stars (.86,.90,1.0); title (1.0,.90,.58).
+- Ground `#050708` → `#060907`; girl amber (1.0.74.34); deer lime (.78, 1.0.46); fireflies (.86, 1.0.40); grass (.32.62.20) → (.62.88.30); cloud and rain (.40.54.50) / (.66.82.74); stars (.86.90,1.0); title (1.0.90.58).
 - Particle pool: girl 2,400 (1,500 outline + 900 fill), deer 3,600 (2,300 + 1,300), grass 5,000, small fireflies 6,000, bokeh 1,800, one guiding light with a halo, and fixed flash slots.
 - The girl: big head, ponytail with a bow, A-line dress, one bright eye point. The deer: two seven-segment antlers, long legs, short tail; its eye is the guiding light. The giant deer is the same rig at 1.45× with the feet staggered so all four legs read.
 - Type: LXGW WenKai (OFL) for the particle title and the subtitles.
 
 ## End card
 
-In the sky at the top left, diagonal to the walking deer constellation, made of points: 「उदाहरण，उदाहरण」 (138 px), "SHINE BACK" (40 px, wide tracking), then "Firefly Pointillism · उदाहरण" and "LemoLab × Claude Opus 5.5" (30–32 px). The title lands at about 46.5 s, the two small lines at about 47.45 s, all held to 50.6 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+In the sky at the top left, diagonal to the walking deer constellation, made of points: 「उदाहरण，उदाहरण」 (138 px), "SHINE BACK" (40 px, wide tracking), then "Firefly Pointillism · उदाहरण" and. The title lands at about 46.5 s, the two small lines at about 47.45 s, all held to 50.6 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-- `sh styles/firefly-pointillism/demo/demo/film.py` (from anywhere; `WORKERS=2` by default): the font if missing (LXGW WenKai v1.245.1, pinned), the voice if missing (Kokoro) and the speech check, `timeline.py` (phrase starts, subtitle cues, `demo/film.pyon`, the `.srt`), the picture at 60 fps (Python, about 12–20 min with two workers), `demo/film.py`, `opus.film mux`, readcheck, poster and gallery frame (39.8 s, the giant deer's touch: no subtitle, no text).
-- A fresh clone first needs `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice` and `sh tools/fetch.sh voice`, `sh tools/fetch.sh instruments vsco2ce`, `… vcsl`, `… freepats`. Python packages: only the core and voice tiers (numpy, scipy, pillow, soundfile, soxr; kokoro-onnx, faster-whisper).
-- `demo/timeline.py`: every story time, the narration starts and the subtitle text (the single source for picture, sound and subtitles). `demo/film.py`: the state functions per group and scene, `blend()`, the rigs' poses, the camera, the burned-in subtitles, `render(t)`; `python film.py still 39.8` renders test frames to `demo/out/stills/`, `python film.py render a b out.mp4` any slice (frames are independent, so a slice joins a full render frame-exactly). `demo/engine.py`: rig and occlusion, text sampling, the five-level splatting pyramid. `demo/demo/film.py`: score, ambience, foley, voice.
-- `demo/readcheck/demo/film.py` lists the end-card text with the times and boxes `film.py` uses, so `python demo/film.py --check` can time it (the film itself is not a web page). It flags one line: "Firefly Pointillism · उदाहरण" is fully formed for 3.12 s and the rule asks for 3.66 s; the title, "SHINE BACK" and the sign-off pass.
-- Pitfalls of this demo's props: the giant deer's bow is shallow (neck 1.59 rad) and the light rises 95 px from her hand to meet it, so the back line never collapses; the leap moves the whole rig along an arc instead of scattering it.
+- Declarative pure-Python script: `styles/firefly-pointillism/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/firefly-pointillism/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview firefly-pointillism --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/firefly-pointillism/demo/film.py --hd --out out/firefly-pointillism.mp4`

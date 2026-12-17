@@ -50,23 +50,11 @@ Text in the demo: one question, one answer and one closing statement, all in the
 
 ## End card
 
-From 48.1 s an engineering title block is ruled below the closing line, cell by cell: TITLE — WHERE IS YOUR PHONE'S ANTENNA? उदाहरण; STYLE — LINE-ART CUTAWAY उदाहरण; BY — LemoLab × Claude Opus 5.5. Complete at 49.44 s, held to 52 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+From 48.1 s an engineering title block is ruled below the closing line, cell by cell: TITLE — WHERE IS YOUR PHONE'S ANTENNA? उदाहरण; STYLE — LINE-ART CUTAWAY उदाहरण; BY —. Complete at 49.44 s, held to 52 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```sh
-sh styles/hardcore-info/demo/demo/film.py          # from the library root; WORKERS=2 by default
-```
-
-A clean clone first fetches what it is missing: the Kokoro voice model (`sh tools/fetch.sh voice`) and the VCSL, VSCO 2 CE and Karoryfer sample libraries (`sh tools/fetch.sh instruments vcsl`, `… vsco2ce`, `… karoryfer`). Order: fonts (downloaded if missing) → `tools/timeline.py` (narration starts and bilingual subtitles → `demo/film.pyon`) → Noto Sans Devanagari subset if missing → `tools/voice.sh` if the WAVs are missing (Kokoro, a 40 ms tail trim on line 10 where Kokoro adds a breath that Whisper hears as "antennas", then `asr_check.py`) → `events.mjs` → `video.mjs` (1248 frames) → `demo/film.py` → `opus.film mux` → `tools/srt.py` → `tools/poster.mjs` (17.4 s).
-
-| File | What it holds |
-|---|---|
-| `demo/main.js` | model, hand, line shader, cameras (two tracks: a 23.8 s long take, then the top-down and the close), all labels, subtitles, the title block; `Film.render_frame / Film.cue` for `python demo/film.py --check` |
-| `demo/demo/film.pyon` | narration starts and subtitles, read by the page, `demo/film.py` and `srt.py` |
-| `demo/demo/film.py` | narration, score, foley; `demo/film.py <from> <to> <out.wav>` cuts any segment |
-| `demo/voice/` | `lines.json`, `dur.json`, `words.json` (word times used to place hits) |
-| `demo/tools/` | `timeline.py`, `srt.py`, `poster.mjs`, `voice.sh`, `zh_subset.sh` |
-| `demo/FACTS.md`, `demo/CREDITS` | sources of every fact; fonts, samples, voice |
-
-Render: about 1 minute for 1248 frames with 2 workers on Apple silicon (8 jitters at 2× per frame). A single frame: `python demo/film.py demo/film.py --draft|--hd|--still styles/hardcore-info/demo 30.5 --q 'from=0&to=52'`.
+- Declarative pure-Python script: `styles/hardcore-info/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/hardcore-info/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview hardcore-info --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/hardcore-info/demo/film.py --hd --out out/hardcore-info.mp4`

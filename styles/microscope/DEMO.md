@@ -62,26 +62,11 @@ Mix (in `demo/film.py`): stems set against the voice by active RMS (music −11 
 
 ## End card
 
-The camera climbs back until the glass fills the frame; on its empty cover glass, in ink: उदाहरण (Noto Sans Devanagari 600), *Measured Blue*, a rule drawn left to right, `MICROSCOPE STORY · उदाहरण`, `LemoLab × Claude Opus 5.5`, `उदाहरण：Ventana-1 · PathAI · CC0`; the tissue fleck sits to the right. 4.2 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+The camera climbs back until the glass fills the frame; on its empty cover glass, in ink: उदाहरण (Noto Sans Devanagari 600), *Measured Blue*, a rule drawn left to right, `MICROSCOPE STORY · उदाहरण`, ``, `उदाहरण：Ventana-1 · PathAI · CC0`; the tissue fleck sits to the right. 4.2 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py          one command: (plates if missing) -> voice -> speech check -> cues -> events -> video -> mix -> master -> .srt -> checks -> poster
-  demo/film.py        one canvas, fonts
-  film.js           render(t): similarity camera keys + log-spiral interpolation, plate selection, objective events,
-                    focus, frosted panels, every mark and reading, subtitles, end card, TEXTS, SUBCHECK, EV
-  demo/film.py       90 BPM grid, key moments, narration with zh/en lines and the numbers it states (checked)
-  demo/film.py            score, foley, room, voice, mix -> out/mix.wav + out/stems/
-  config.json       circle centres, nucleus guess, the roll the scan direction is computed for
-  tools/            plates.py (registration, cleaning, plates, collagen masks and counts, tissue axis), nucleus.py,
-                    fonts.py (all fonts), export.mjs (voice lines, cues, number check), subcheck.mjs, cuecheck.py, finalasr.py
-  assets/           raw/Ventana-1.bif (227 MB, gitignored), plates/ (plates, ROI overlays, plates.json, nucleus.json)
-  FACTS.md, CREDITS, stills/styleframe.jpg
-```
-
-- `sh demo/demo/film.py` takes about 5 minutes on Apple silicon (the picture renders in ~20–90 s with 4 workers; the final speech check is the slowest step). In a fresh clone it first downloads the slide (227 MB), rebuilds the plates and measurements (about a minute) and fetches the fonts (Barlow Condensed and IBM Plex Mono from github.com/google/fonts, Noto Sans Devanagari / Noto Sans Devanagari subsets from the Google Fonts API); `FETCH=1` forces all of that again. The slide reader runs in its own `demo/.venv` (tifffile, imagecodecs).
-- Checks it runs: `asr_check.py` with `small.en` (decimals are written as Whisper writes them in each line's `asr`), the script's numbers against the measurements (`export.mjs` fails on a mismatch), the cue grid, single-line subtitle widths with the real fonts (widest 642 px against 960), `python demo/film.py --check`, speech-to-text on the final mix, black frames.
-- Plates: slide photo 1251 × 3685 (21.2 µm/px), scan levels 5/4/3 whole with a 0.3 mm feather, level 2 whole (6144 × 5376, 1 µm/px), levels 1 and 0 as 5120 × 3584 crops around the nucleus. About 400 MB of decoded images per render worker.
-- Demo-specific pitfalls: keep the slide's far end out of frame in every shot, because the scanner tray's clips there can only be filled roughly; trust the slide photo's resolution tag only after the tissue's centroid matches the scan through AOI0 (19 µm); with fields between 2.6 and 2.8 mm the level-2 plate flips in and out, so hold the circles at 2.6–2.7 mm to keep the turret quiet during a reading; the scan direction of the counting mask is computed for the roll in `config.json` and must follow the camera if the roll changes.
+- Declarative pure-Python script: `styles/microscope/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/microscope/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview microscope --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/microscope/demo/film.py --hd --out out/microscope.mp4`

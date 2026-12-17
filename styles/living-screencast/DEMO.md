@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *Clawd Moves In* (59.4 s) · `living-screencast.mp4` · source in [`demo/`](demo/) · Claude Code in the Claude app, with Clawd (the Claude Code pixel mascot) as the protagonist. Unofficial fan film; Anthropic did not make or endorse it.
 
-
 ## Story & structure
 
 Clawd, the Claude Code pixel mascot, climbs out of the terminal logo and moves into the Claude app, then acts out four features in four chapters: **01 Just say it** (plain-language prompt with an @-mention, reading files), **02 Plan first** (Plan mode; nothing changes until you say go), **03 Review** (the diff, a line comment, the revision), **04 Checks its own work** (the preview, the dark-mode toggle, parallel sessions). The slogan closes it: "Say it. Plan it. Review it. Ship it." Every interaction matches the official desktop documentation.
@@ -56,12 +55,12 @@ The demo's sprite is an **18×10** grid unfolded 1:1 from the terminal logo's qu
 
 - **Score in two resolutions.** The hi-fi layer (piano, upright bass, drum kit, glockenspiel, real samples) is the world. The chiptune square wave is the mascot's voice.
 - **Score structure:**
-    - The band enters when the mascot lands on the title.
-    - Each chapter transition gets a tom fill and a crash.
-    - The last chapter drops the drums to build tension.
-    - The dark-mode stomp crossfades the whole band into a low-passed "night" version.
-    - The split screen becomes a left/right duet (piano left, chiptune right).
-    - The end-card words are chiptune notes; the final stomp opens the filter on a big major-9 chord.
+ - The band enters when the mascot lands on the title.
+ - Each chapter transition gets a tom fill and a crash.
+ - The last chapter drops the drums to build tension.
+ - The dark-mode stomp crossfades the whole band into a low-passed "night" version.
+ - The split screen becomes a left/right duet (piano left, chiptune right).
+ - The end-card words are chiptune notes; the final stomp opens the filter on a big major-9 chord.
 - **Foley:** keyboard (a thock plus a click, with human timing jitter), trackpad clicks, pane swishes, popup pops, CI ticks, a shutter for screenshots. Mascot steps, jumps and landings are 8-bit.
 - **VO:** calm, one feature per line, product names verified with whisper. Keep effects off word onsets: a keypress landing on "Start" masks the word.
 
@@ -79,28 +78,17 @@ Voice: Kokoro `am_michael`, speed 1.0 (other voices read "Claude" as "Clod"). Ke
 
 ## Palette & props
 
-The Claude app's light theme (ink `#1F1E1C`, clay `#D97757`, `--clay2` `#BD5D3A` for the stressed slogan word) and its real dark theme after the toggle (ink `#EEEAE2`, clay `#E08565`), all as CSS variables in `demo/demo/film.py`. Clawd in brand clay `#D97757` with `#B85F40` shading and `#2A2622` eyes; pencil yellow `#F2C14E`, heart `#E0543A`, check `#2F9E4F` (`demo/clawd.js`). Fonts: Inter, Newsreader, JetBrains Mono (OFL). The "app under test" is a small tomato-timer project (`~/tomato-timer`); the UI shows the model name as it appeared in the app.
+The Claude app's light theme (ink `#1F1E1C`, clay `#D97757`, `--clay2` `#BD5D3A` for the stressed slogan word) and its real dark theme after the toggle (ink `#EEEAE2`, clay `#E08565`), all as CSS variables in `demo/film.py`. Clawd in brand clay `#D97757` with `#B85F40` shading and `#2A2622` eyes; pencil yellow `#F2C14E`, heart `#E0543A`, check `#2F9E4F` (`demo/film.py`). Fonts: Inter, Newsreader, JetBrains Mono (OFL). The "app under test" is a small tomato-timer project (`~/tomato-timer`); the UI shows the model name as it appeared in the app.
 
 **Rights.** Unofficial fan film: it uses the official Claude Code mascot and redraws the Claude app's interface closely. The end card says "Unofficial fan film". A user's film should show their own product and mascot, or an original pixel character.
 
 ## End card
 
-Clawd hops across "Say it. Plan it. Review it. Ship it." word by word as it is spoken (Newsreader 64 px, the last word in clay italic), then "Claude Code · in the Claude app" and a small credit line (`film.js`, end-card function): "LemoLab × Claude Opus 5.5 · Unofficial fan film · Voice · Fonts", plus the sample credits (Salamander Grand Piano V3, MuldjordKit, Versilian Studios, Karoryfer). The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card (remove that line when adapting `film.js`).
+Clawd hops across "Say it. Plan it. Review it. Ship it." word by word as it is spoken (Newsreader 64 px, the last word in clay italic), then "Claude Code · in the Claude app" and a small credit line (`demo/film.py`, end-card function):· Unofficial fan film · Voice · Fonts", plus the sample credits (Salamander Grand Piano V3, MuldjordKit, Versilian Studios, Karoryfer). Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card (remove that line when adapting `demo/film.py`).
 
 ## Build notes
 
-- `demo/film.js` is the timeline. VO lines are placed at fixed times, and every visual beat hangs off a spoken word (`W(id, word)`). It holds the camera moves, the `Actor` (mascot) segments, the `Cursor`, and the sound events.
-- `demo/ui.js` turns state into HTML for the terminal and the Claude app.
-- `demo/clawd.js` holds the sprite grid, poses and pixel props.
-- `demo/main.js` handles the light and dark layers, DOM anchor measurement, motion blur, and the HUD (captions, keys, pixel wipes, spotlight).
-- `demo/sound.py` builds the score, foley and VO from `events.json`, with ducking.
-- Run everything with `sh styles/living-screencast/demo/demo/film.py`. The full render takes about 30 s.
-
-Other files: `demo/lines.json` (VO lines), `demo/tools/asr_check.py` (whisper check + word timestamps, `sh demo/demo/film.py --vo`), `demo/tools/mixcheck.py`, `demo/tools/subs.mjs` (captions → `.srt`). `demo/film.py` also renders the style frame (40.9 s) and the poster (8.9 s).
-
-Don'ts (also in STYLE.md §9):
-
-- Don't invent features or rename modes. If a button isn't in the docs, it isn't in the film.
-- Don't let the mascot float in empty space, cover text the viewer should read, or sit under a caption.
-- Don't use screenshots, blur-filter "fake depth" on text you want read, or zoom out past the screen.
-- Don't put a hand, arm or finger on screen. The cursor is the user.
+- Declarative pure-Python script: `styles/living-screencast/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/living-screencast/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview living-screencast --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/living-screencast/demo/film.py --hd --out out/living-screencast.mp4`

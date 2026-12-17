@@ -2,8 +2,7 @@
 
 One example among many. Don't reuse its story, arc, shots, props or timings.
 
-Demo: *उदाहरण Case File: Chubby* (30.0 s) · `halftone-dossier.mp4` · source in [`demo/`](demo/) · engine: one self-contained `demo/demo/film.py` (SVG scene graph + two opus.Canvas overlays), rendered frame by frame by Playwright headless Chromium at 1920×1080 / 30 fps; score and SFX synthesized in `demo/music.py`.
-
+Demo: *उदाहरण Case File: Chubby* (30.0 s) · `halftone-dossier.mp4` · source in [`demo/`](demo/) · engine: one self-contained `demo/film.py` (SVG scene graph + two movipy.Canvas overlays), rendered frame by frame by Playwright headless Chromium at 1920×1080 / 30 fps; score and SFX synthesized in `demo/music.py`.
 
 **The demo's on-screen text is Hindi** (title cards, captions, stamps). There is no narration. See "Making an English version" below.
 
@@ -83,7 +82,7 @@ Demo motion numbers: CHUBBY letters fall 700 px in 0.2 s each, 0.25 s apart (one
 
 **Halftone-filled numerals**: giant Bagel Fat One numerals (700–760 px) bleeding off the right edge, filled flat (`yellow` / `#FFD3DF`) and then overprinted with a darker halftone clipped to the glyph (`<clipPath>` with the same `<text>`). Lines 513–518 and 709–714.
 
-**Paper** (`buildPaper()`, `#paper` canvas, multiply over everything, built once): 96×54 random tile upscaled (242–255 grey) for mottling + per-pixel noise ±13 with a −4 blue bias (warmth) + radial vignette `rgba(120,100,80,.35)` + a faint fold line at x = 960. Dark scenes are multiplied too, which keeps them "printed", not glowing.
+**Paper** (`buildPaper()`, `#paper` canvas, multiply over everything, built once): 96×54 random tile upscaled (242–255 grey) for mottling + per-pixel noise ±13 with a −4 blue bias (warmth) + radial vignette `rgba(120,100,80.35)` + a faint fold line at x = 960. Dark scenes are multiplied too, which keeps them "printed", not glowing.
 
 **Grain** (`drawFx(frame)`, `#fx` canvas, per frame): 520 cream specks (r 0.6–2.4, α .75) + 90 navy specks, reseeded every 2 frames — dust on the print, not film grain.
 
@@ -111,85 +110,15 @@ Demo motion numbers: CHUBBY letters fall 700 px in 0.2 s each, 0.25 s apart (one
 
 ## End card
 
-**End card**: the case folder with the file label, the sleeping mascot, the उदाहरण stamp, and a speech bubble with the closing joke (「उदाहरण Claude उदाहरण。उदाहरण：उदाहरण。」). Our demo ends with "LemoLab × Claude Opus 5.5" (× = U+00D7). This sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card or its closing joke. In the demo it is a single centred line at the bottom of the end card (`demo/film.py` S10): `txt(g, 'LemoLab × Claude Opus 5.5', {x: 960, y: 1040, 'font-size': 30, 'font-family': F.mono, 'font-weight': 800, fill: C.navy, 'text-anchor': 'middle', 'letter-spacing': 3})`, faded in with a 12 px rise over 27.6–27.9 s (0.3 s after the bubble pops) and held until the navy fade. Keep it in the empty band under the folder; never cover the mascot or the stamp. Write the string literally in the source so `init()` preloads its glyphs.
+**End card**: the case folder with the file label, the sleeping mascot, the उदाहरण stamp, and a speech bubble with the closing joke (「उदाहरण Claude उदाहरण。उदाहरण：उदाहरण。」). Our demo ends with. This sign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card or its closing joke. In the demo it is a single centred line at the bottom of the end card (`demo/film.py` S10): `txt(g, '', {x: 960, y: 1040, 'font-size': 30, 'font-family': F.mono, 'font-weight': 800, fill: C.navy, 'text-anchor': 'middle', 'letter-spacing': 3})`, faded in with a 12 px rise over 27.6–27.9 s (0.3 s after the bubble pops) and held until the navy fade. Keep it in the empty band under the folder; never cover the mascot or the stamp. Write the string literally in the source so `init()` preloads its glyphs.
 
 ## Making an English version
 
-**Making an English version** (all in `demo/film.py`): replace the string literals in each `scene()` (headlines in `chars()`, `caption()` parts, `stampEl()` words, plate/profile/folder texts, end bubble at lines 905–907), the HUD `chips` array (lines 948–951) and `txt(... 'CASE FILE · 2026')`; swap `F.serif`/`F.cute`/`F.sans` to Latin display faces (e.g. a black slab or Bagel Fat One for headlines, a rounded display face for interjections), add them to `fams` in `fetch_fonts.mjs` and to the preload list in `init()` (line 1069); set `lang="en"`. Widths are measured at build time (`measure()`), so bars and stamps resize themselves, but English runs 2–3× longer: drop headline sizes (230 px → ~130 px), shorten stamps to 1–2 words (GUILTY, ACQUITTED, CLOSED), and use a smaller `charsPop` stagger (0.02–0.03 s).
+**Making an English version** (all in `demo/film.py`): replace the string literals in each `scene()` (headlines in `chars()`, `caption()` parts, `stampEl()` words, plate/profile/folder texts, end bubble at lines 905–907), the HUD `chips` array (lines 948–951) and `txt(... 'CASE FILE · 2026')`; swap `F.serif`/`F.cute`/`F.sans` to Latin display faces (e.g. a black slab or Bagel Fat One for headlines, a rounded display face for interjections), add them to `fams` in `demo/film.py` and to the preload list in `init()` (line 1069); set `lang="en"`. Widths are measured at build time (`measure()`), so bars and stamps resize themselves, but English runs 2–3× longer: drop headline sizes (230 px → ~130 px), shorten stamps to 1–2 words (GUILTY, ACQUITTED, CLOSED), and use a smaller `charsPop` stagger (0.02–0.03 s).
 
 ## Build notes
 
-```
-styles/halftone-dossier/demo/
-  demo/film.py        the whole film: helpers, halftone, paper, cat rig, 10 scenes, HUD, wipes, render(t)
-  render.mjs        Playwright renderer: stills | video [workers] | mux [out.mp4]
-  music.py          score + SFX + master → music.wav (seeded, deterministic)
-  fetch_fonts.mjs   downloads the 5 Google Fonts families → fonts/*.woff2 + fonts.css
-  fonts/ fonts.css  local font slices (OFL)       CREDITS   licences
-  stills/           styleframe.jpg                   out/     intermediates (gitignored)
-```
-Run from the repo root (`lemo-opuscar/`); all paths inside the scripts are relative to `demo/`.
-
-1. (Only when changing fonts) `cd styles/halftone-dossier/demo && python demo/film.py` — needs network; rewrites `fonts/`, and `fonts.css` when the families or their slicing change.
-2. Voice/TTS: none in this style (skip). If you add narration, time scenes to it first.
-3. Music: `.venv/bin/python styles/halftone-dossier/demo/music.py` → `demo/music.wav` (≈1 s). Pass a path to write elsewhere.
-4. Review: open `demo/demo/film.py?t=11.2` in Chrome, or `python demo/film.py stills 3.3 7.2 11.25 23.3 27.8 --dir out/review` (≈0.25 s per frame) → `demo/out/review/t_*.png`.
-5. Render: `python demo/film.py video 2` → `demo/out/seg_*.mp4` + `demo/out/video_noaudio.mp4` (CRF 12 master). 900 frames ≈ 0.24 s/frame/worker → about 2 min with 2 workers on an idle machine (5.6 min measured while six other renders shared the CPU).
-6. Mux: `python demo/film.py mux` → `styles/halftone-dossier/halftone-dossier.mp4` (x264 CRF 16 + music at −1.6 dB, AAC 256 k/48 kHz; ≈15 s; reproduces the published video stream bit-for-bit from the same master). Pass another path to avoid overwriting the published film.
-
-### Pitfalls
-
-- **Fonts must be loaded before `buildAll()`**: layout uses canvas `measureText`; if a Google-Fonts unicode-range slice is not loaded yet, per-character positions are computed with the fallback font and glyphs overlap. `init()` preloads every family against the **whole page source** (`documentElement.innerHTML` includes the script, so every string literal in the code is covered) and then again against the built SVG text. Any string you generate at runtime must contain only characters that also appear literally somewhere in the file (or ASCII).
-- Use `font-display: block` (already in `fonts.css`) — `swap` shows fallback glyphs in the first rendered frames.
-- `<clipPath>` ids are global: every clipped numeral/table needs a unique id (`num01`, `num03`, `tclip`).
-- Keep the boil filter off text and halftone: displacement on 20 px dots turns them into mush and makes text wobble illegibly.
-- Scenes are shown/hidden by time window; a scene's update only runs while it is on, so any element that must be invisible before its cue needs an explicit `op(…, 0)` for `t < t0` (see `charsPop`, `stampAnim`).
-- The dot wipe must reach full coverage (r 62 on an 80 px grid) at the cut time, otherwise the hard scene switch shows through.
-- A 100 % white flash reads as a dropped frame; the verdict flash is capped at 0.5.
-- Unused leftovers in `demo/film.py`: `#ink` filter, `charsIdle()`, `E.elastic` — defined, never called.
-
-## Engine reference
-
-Everything lives in `demo/demo/film.py`. It is one file by design; to start a new film, **copy `demo/` to a new folder and rewrite `buildAll()`**. The reusable parts, by line range:
-
-| Lines | Block | What to reuse |
-|---|---|---|
-| 8–13, 16–49 | Page + SVG skeleton | 1920×1080 body; `<svg id="stage">` with filters `boil`, `stampInk`; layer order `#cam > #world` (scenes), `#hud`, `#wipe`, `#flash`, `#fade`; then `<canvas id="paper">` (multiply) and `<canvas id="fx">`. Copy verbatim. |
-| 55–94 | Core helpers | `C` palette, `F` fonts, `el(tag, attrs, parent)`, `txt`, `tf(e, x, y, s, rot, sy)`, `op`, `show`, `clamp`, `seg(t,a,b)` (0..1 progress), `lerp`, easings `E.out/in/io/back`, `pop(t, t0, d)`, seeded `rng(seed)`, `measure(str, size, family, weight)`. |
-| 97–132 | Per-char text | `chars(parent, str, {x, y, size, family, weight, fill, anchor, ls, shadow:{fill,dx,dy}, stroke, sw})` → `{g, items}`; animate with `charsPop(c, t, t0, stagger, d, from)`. |
-| 135–150 | **Halftone** | `halftone(parent, {x0, y0, w, h, step, angle, color, f, maxK})` returns one `<path>`; density fields `radial(cx, cy, R, pw)`, `edge(R, pw)`; add `.setAttribute('class','mul')` to overprint. |
-| 152–171 | Background + caption bar | `bg(parent, color)`; `caption(parent, [[text, colour?], …], {x, y, size})` + `captionAnim(c, t, t0)`. |
-| 174–190 | **Stamp** | `stampEl(parent, str, {size, color, family, padX, padY, border})` + `stampAnim(s, t, t0, x, y, rot)`. Pair with a `SHAKES` entry and a `stamp()` SFX at `t0`. |
-| 192–194 | Heart | `heartPath(scale)` → path d string. |
-| 199–337 | **Mascot rig** | `catHead` (ears, stripes, eyes, mouth, whiskers) + `setFace(cat, {open, lookX, lookY, mouthOpen, earL, earR, happy})` + `blinkAt(t, [times])`; bodies `catSit` (front), `catRun` (side, + `runCycle(c, t, speed, amp)`), `catLoaf` (lying), `catCurl` (sleeping); `tailEl(parent, d, width)` = outlined stroke tail with stripe dash. To make a different mascot, keep the recipe (7 px navy outline, flat fill, cream belly, `boil` filter) and redraw the paths; keep the `setFace` interface. |
-| 349–355 | Timeline | `scene(t0, t1, build)`: `build(g, s)` creates the scene's elements once and returns `update(t)`; `render()` shows the scene only for `t0 ≤ t < t1` and calls `update` with **absolute** time. |
-| 358–935 | The 10 scenes | Worked examples: title with falling letters (359–403), headline + stamp + paw prints (406–435), mugshot with height chart, plate, flash, heart and bubble (438–508), halftone numeral + cup physics + starburst (511–625), night run with moon, stars, bed, speed lines (628–704), laptop typing gag + loaf (707–782), exhibit cards + shake (785–819), verdict rays + confetti (822–849), reason close-up + hearts burst (852–882), folder + curl + end bubble + credit line (885–935). |
-| 937–967 | HUD | case number + chapter chip from the `chips` table `[t0, t1, section, title]`; auto-width; inverts on dark scenes (edit the `dark` test). |
-| 969–988 | Dot wipe | `WIPES = [[cutTime, colour], …]`, 80 px grid, 0.44 s window. |
-| 995–1032 | Paper + grain | `buildPaper()` once; `drawFx(frame)` every frame. |
-| 1037–1064 | `render(t)` | boil reseed, scene switching, `SHAKES` + beat pulse (`inGroove` windows), flash times, final fade window, HUD, wipe, grain. |
-| 1066–1084 | `init()` | font preload (two passes) → `buildPaper()` → `buildAll()` → `window.READY = true`; `?t=` query renders a given time in a normal browser. |
-
-The contract with `render.mjs` is only `window.READY` and `Film.render_frame / Film.cue(t)`; change `FPS`/`DUR` in both files for a different length.
-
-**Minimal new scene** (paste inside `buildAll()`, then add its cut to `WIPES`, a `chips` row, `SHAKES` for the stamp, and the SFX times in `music.py`):
-
-```js
-scene(8, 12, (g) => {
-  bg(g, C.paper);
-  halftone(g, { color: C.yellow, step: 22, angle: 15, f: radial(1500, 520, 700, 1.0), maxK: 0.68 });
-  halftone(g, { color: C.pink, step: 22, angle: 70, f: radial(0, 1080, 520, 1.2), maxK: 0.6 }).setAttribute('class', 'mul');
-  const h1 = chars(g, 'उदाहरण 01', { x: 120, y: 330, size: 150, family: F.serif, fill: C.navy, shadow: { fill: C.yellow, dx: 8, dy: 8 } });
-  const catG = el('g', {}, g); const cat = catSit(catG);
-  const st = stampEl(g, 'उदाहरण', { size: 160, color: C.red });
-  const cap = caption(g, [['उदाहरण，'], ['उदाहरण', C.yellow], ['。']]);
-  return (t) => {
-    charsPop(h1, t, 8.05, 0.06);
-    tf(catG, 960, lerp(1200, 470, E.back(seg(t, 8.2, 8.6))), 1.1);
-    setFace(cat.head, { open: blinkAt(t, [9.4, 11.2]), lookX: Math.sin(t) * 4 });
-    cat.tail.setAttribute('transform', `translate(90 285) rotate(${Math.sin(t * 2.4) * 10})`);
-    stampAnim(st, t, 10.0, 1450, 640, -8);
-    captionAnim(cap, t, 9.0);
-  };
-});
-```
+- Declarative pure-Python script: `styles/halftone-dossier/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/halftone-dossier/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview halftone-dossier --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/halftone-dossier/demo/film.py --hd --out out/halftone-dossier.mp4`

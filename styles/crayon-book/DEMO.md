@@ -4,7 +4,6 @@ One example among many. Don't reuse its story, arc, shots, props or timings.
 
 Demo: *The Moon Can't Sleep* (52 s) · `crayon-book.mp4` · source in [`demo/`](demo/)
 
-
 ## Story & structure
 
 A bedtime story on one page: the moon can't sleep; she tries counting sheep and fails; a girl at a lit window sees her, climbs a ladder that draws itself rung by rung, and a sweep of watercolour reveals the stars that were drawn in white crayon all along. The moon is tucked in under a quilt; the camera pulls back to the book on a table and turns the page to "The End".
@@ -60,47 +59,22 @@ Voice: Kokoro `af_heart`, speed 0.86–0.90 (not `bf_emma`, which reads too brig
 
 ## Palette & props
 
-- Paper `#f4efe3`; tooth octaves 1.35 / 2.9 / 6.3 px plus fibre term (x/10, y/1.9), contrast `smoothstep(.16,.86)`; emboss strength ~0.55.
+- Paper `#f4efe3`; tooth octaves 1.35 / 2.9 / 6.3 px plus fibre term (x/10, y/1.9), contrast `smoothstep(.16.86)`; emboss strength ~0.55.
 - Wax threshold `tooth > 1 − 1.22·pressure` (soft edge ±0.07); darkening ×(1−0.1·p²).
 - Outline wobble ~1.7 px; outline width ~7 px on characters, 8 px on buildings, 4–5 px for refined objects. Hatching gap ~10.5 px, width ~11 px, pressure 0.72–1.14×, overshoot 0–7 px; cross-hatch at 40–50 %.
 - Boil: offset ±0.8 px, wobble ±0.9 px; background lines ×0.6; after the characters fall asleep ×0.5.
-- **12 crayons**: ink/indigo `#2d3263` (all outlines), yellow `#f5c63c`, orange `#ec8a3c`, red `#d4483c`, pink `#ee8ea4`, peach `#f4c7a4`, brown `#7a4b31`, ochre `#e7b867`, green `#62a24c`, sky `#79acd9`, violet `#6a5aa6`, white `#fbfaf4` (wax resist). One watercolour: ultramarine, transmission `(0.15, 0.19, 0.44)`. Wash resist `density × (1 − 0.93·smoothstep(.12,.55, waxCoverage))`.
+- **12 crayons**: ink/indigo `#2d3263` (all outlines), yellow `#f5c63c`, orange `#ec8a3c`, red `#d4483c`, pink `#ee8ea4`, peach `#f4c7a4`, brown `#7a4b31`, ochre `#e7b867`, green `#62a24c`, sky `#79acd9`, violet `#6a5aa6`, white `#fbfaf4` (wax resist). One watercolour: ultramarine, transmission `(0.15, 0.19, 0.44)`. Wash resist `density × (1 − 0.93·smoothstep(.12.55, waxCoverage))`.
 - The girl: ≈2.6 heads tall, scalloped fringe, a yellow star hair-clip that echoes the stars. The moon: big eyes, eyelids, eye-bags, nightcap, patchwork quilt. The sheep. The house (gable + slanted side wall + big roof), a round tree with red dots, the ladder, 250 white-wax stars, 3 wash bands.
 
 ## End card
 
 Title: hand-lettered on the page in two lines in a corner (Gaegu Bold), written on letter by letter while the colours are scribbled in. Subtitles: Patrick Hand 54 px, indigo crayon.
 
-End card: the next page of the book — "The End" (Gaegu Bold), a small crescent doodle, the style name and credit in Patrick Hand. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+End card: the next page of the book — "The End" (Gaegu Bold), a small crescent doodle, the style name and credit in Patrick Hand. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-styles/crayon-book/demo/
-  gl.js      Numba SIMD shaders / ModernGL compositor: paper, wax adhesion, knock-out, watercolour + resist, image pass, final emboss/vignette/lamp
-  crayon.js  stroke engine: line (ribbons, taper, streaks, boil), fill (zig-zag hatching, overshoot), text, shapes
-  rig.js     parts with occlusion + knock-out, limb tubes, curves
-  chars.js   the girl (views × expressions × poses), the sheep, the moon (expressions, nightcap, quilt, crescent face)
-  world.js   the page: house, tree, grass, ladder, 250 white-wax stars, 3 wash bands
-  film.js    timeline, one-take camera, events, subtitles     end.js  book on a crayon desk, page turn, The End
-  sheet.js   model sheets (?test=model&page=girl|moon)        lines.json, demo/film.py, music/score.py, demo/film.py
-```
-
-1. `python demo/film.py demo/film.py --draft|--hd|--still styles/crayon-book/demo 0.5 --q 'test=model&page=girl'` — model sheet first; iterate the character before any shot.
-2. `opus.tts.engine (--tts kokoro) lines.json voices` → `asr_check.py` until all OK.
-3. Build the timeline in `film.js`; review with `still.mjs --range 0.5:51.5:1` + `sheet.py` (two rounds minimum).
-4. `python demo/film.py demo/film.py --draft|--hd|--still` → `music/score.py` (cues on the 72 BPM grid, glockenspiel from `glint` events) → `demo/film.py`.
-5. `python demo/film.py demo/film.py --draft|--hd|--still styles/crayon-book/demo --fps 24 --workers 3` (1248 frames ≈ 80 s on an M-series Mac).
-6. `CRF=26 sh demo/tools/opus.film mux out/video24.mp4 mix.wav crayon-book.mp4 24 0` — no added grain (the paper is the grain); the local mux copy exposes CRF. `demo/demo/film.py` runs the whole chain from TTS to the finished film.
-
-File size: anchor the tooth, don't boil background fills, add no extra grain and use CRF 26: the film is 74 MB with no visible loss (screen-fixed tooth makes it 190 MB).
-
-Pitfalls tied to this demo's props:
-
-- **White gaps between wash bands** and a sky that stops above the ground: the last band must reach down to the grass line; sky exists wherever there is paper.
-- **Walls coloured at light pressure turn muddy blue under the wash.**
-- **Titles and numbers written in the sky survive the wash** (the counted sheep numbers): put the title in a corner the wide shot won't show.
-- **Outlines drawn over the girl's hair read as a headband.** Leave them off.
-- **A blanket drawn as a flat violet half reads as the moon's dark side.** It needs quilt features: patchwork squares, stitch lines, star appliqués, a light turned-down edge, a draped hem that spills past the disc, and a hand that pulls it up.
-- **Double vignette/emboss at the book transition**: the desk's vignette, emboss and lamp light ramp in from 0.
-- **The heroine disappears into the night** when the wash sinks into her colouring gaps: composite her after the wash.
+- Declarative pure-Python script: `styles/crayon-book/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/crayon-book/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview crayon-book --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/crayon-book/demo/film.py --hd --out out/crayon-book.mp4`

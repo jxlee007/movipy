@@ -6,7 +6,7 @@
 version = 1
 SPDX-PackageName = "Movipy"
 SPDX-PackageSupplier = "jxlee"
-SPDX-PackageDownloadLocation = "https://github.com/lemomo-ai/lemo-opuscar"
+SPDX-PackageDownloadLocation = "NOASSERTION"
 
 # 1. Code: Movipy package, CLI, tests, and Python demo scripts (MIT)
 [[annotations]]
@@ -156,12 +156,9 @@ precedence = "override"
 SPDX-FileCopyrightText = "2026 Lemomo (LemoLab)"
 SPDX-License-Identifier = "CC-BY-4.0 AND CC0-1.0"
 
-# 3c. Pictures in which Clawd appears (Anthropic's character; LICENSE, and LICENSES/LicenseRef-Clawd.txt): OPUSCAR 98,
-# the thank-you films for 300, 800, 3,000 and 6,000 stars (not the 2,000-star film, which has no Clawd), Mascot Screencast
+# 3c. Pictures in which Clawd appears (Anthropic's character; LICENSES/LicenseRef-Clawd.txt)
 [[annotations]]
-path = ["docs/readme/opuscar98-*", "styleboard/img/feature_opuscar98.jpg", "styleboard/img/opuscar98/**",
-        "docs/thanks/thanks-300.jpg", "docs/thanks/thanks-800.jpg", "docs/thanks/thanks-3000.jpg", "docs/thanks/thanks-6000.jpg",
-        "styleboard/img/thanks/stars300.jpg", "styleboard/img/thanks/stars800.jpg", "styleboard/img/thanks/stars3000.jpg", "styleboard/img/thanks/stars6000.jpg",
+path = ["docs/thanks/thanks-300.jpg", "docs/thanks/thanks-800.jpg", "docs/thanks/thanks-3000.jpg", "docs/thanks/thanks-6000.jpg",
         "docs/readme/thanks/stars300-*", "docs/readme/thanks/stars800-*", "docs/readme/thanks/stars3000-*", "docs/readme/thanks/stars6000-*"]
 precedence = "override"
 SPDX-FileCopyrightText = ["2026 Lemomo (LemoLab)", "Anthropic (Clawd)"]
@@ -170,30 +167,10 @@ SPDX-License-Identifier = "CC-BY-4.0 AND LicenseRef-Clawd"
 # Mascot Screencast: Clawd, and Anthropic's Claude app interface and the names Claude and Claude Code, redrawn
 # (LicenseRef-ThirdPartyMarks)
 [[annotations]]
-path = ["styles/living-screencast/poster.jpg", "styles/living-screencast/demo/stills/**", "docs/readme/cards/living-screencast-*", "styleboard/img/living-screencast_*"]
+path = ["styles/living-screencast/poster.jpg", "styles/living-screencast/demo/stills/**", "docs/readme/cards/living-screencast-*"]
 precedence = "override"
 SPDX-FileCopyrightText = ["2026 Lemomo (LemoLab)", "Anthropic (Clawd; the Claude app interface, Claude and Claude Code)"]
 SPDX-License-Identifier = "CC-BY-4.0 AND LicenseRef-Clawd AND LicenseRef-ThirdPartyMarks"
-
-# Mascot Screencast's drawing code: clawd.js draws Clawd; ui.js redraws the Claude app and the terminal's logo (on
-# Clawd's pixel grid); index.html styles the redrawn app. film.js and main.js only move what these draw, and stay MIT.
-[[annotations]]
-path = "styles/living-screencast/demo/clawd.js"
-precedence = "override"
-SPDX-FileCopyrightText = ["2026 Lemomo (LemoLab)", "Anthropic (Clawd)"]
-SPDX-License-Identifier = "MIT AND LicenseRef-Clawd"
-
-[[annotations]]
-path = "styles/living-screencast/demo/ui.js"
-precedence = "override"
-SPDX-FileCopyrightText = ["2026 Lemomo (LemoLab)", "Anthropic (Clawd; the Claude app interface, Claude and Claude Code)"]
-SPDX-License-Identifier = "MIT AND LicenseRef-Clawd AND LicenseRef-ThirdPartyMarks"
-
-[[annotations]]
-path = "styles/living-screencast/demo/index.html"
-precedence = "override"
-SPDX-FileCopyrightText = ["2026 Lemomo (LemoLab)", "Anthropic (the Claude app interface, Claude and Claude Code)"]
-SPDX-License-Identifier = "MIT AND LicenseRef-ThirdPartyMarks"
 
 # 4. The two styles contributed from outside, under the same terms with their authors' permission
 [[annotations]]
@@ -243,9 +220,9 @@ precedence = "override"
 SPDX-FileCopyrightText = "The authors of the fonts named in each file"
 SPDX-License-Identifier = "OFL-1.1"
 
-# Fonts: the subsets in core/fonts (copyright lines from the fonts' name tables, see core/fonts/OFL.md)
+# Fonts: OFL attribution file in movipy/fonts
 [[annotations]]
-path = ["core/fonts/*.woff2", "core/fonts/OFL.md"]
+path = ["movipy/fonts/OFL.md"]
 precedence = "override"
 SPDX-FileCopyrightText = ["2018 The ZCOOL KuaiLe Project Authors", "2016 The Fredoka Project Authors",
                           "2011 Juan Montoreano", "2007 Igino Marini"]
@@ -289,15 +266,15 @@ precedence = "override"
 SPDX-FileCopyrightText = ["Adobe and Google (Noto Sans SC)", "2026 Lemomo (LemoLab)"]
 SPDX-License-Identifier = "OFL-1.1"
 
-# Code libraries bundled with two demos (their licence files sit next to them)
+# Third-party bundled vendor license texts
 [[annotations]]
-path = ["styles/spy-titles/demo/vendor/opentype.min.js", "styles/spy-titles/demo/vendor/opentype-LICENSE.txt"]
+path = "styles/spy-titles/demo/vendor/opentype-LICENSE.txt"
 precedence = "override"
 SPDX-FileCopyrightText = "2020 Frederik De Bleser"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
-path = ["styles/watercolor/demo/vendor/topojson-client.min.cjs", "styles/watercolor/demo/vendor/LICENSE-topojson-client"]
+path = "styles/watercolor/demo/vendor/LICENSE-topojson-client"
 precedence = "override"
 SPDX-FileCopyrightText = "2012-2019 Michael Bostock"
 SPDX-License-Identifier = "ISC"
@@ -308,9 +285,9 @@ precedence = "override"
 SPDX-FileCopyrightText = "2013-2019 Michael Bostock"
 SPDX-License-Identifier = "ISC"
 
-# Poly Haven models and textures (CC0, see core/assets/polyhaven/SOURCES.md)
+# Poly Haven models and textures (CC0, see movipy/assets/polyhaven/SOURCES.md)
 [[annotations]]
-path = ["core/assets/polyhaven/**.gltf", "core/assets/polyhaven/**.bin", "core/assets/polyhaven/**.jpg"]
+path = ["movipy/assets/polyhaven/**.gltf", "movipy/assets/polyhaven/**.bin", "movipy/assets/polyhaven/**.jpg"]
 precedence = "override"
 SPDX-FileCopyrightText = "Poly Haven (https://polyhaven.com)"
 SPDX-License-Identifier = "CC0-1.0"
@@ -336,7 +313,7 @@ SPDX-License-Identifier = "LicenseRef-PublicDomain"
 
 # Natural Earth outlines, cut from the world-atlas 2.0.2 TopoJSON (ISC; its licence text: styles/watercolor/demo/vendor/LICENSE-world-atlas)
 [[annotations]]
-path = ["styles/comic-history/demo/europe.json", "styles/news-package/demo/assets/europe.json", "styles/watercolor/demo/aus.js"]
+path = ["styles/comic-history/demo/europe.json", "styles/news-package/demo/assets/europe.json"]
 precedence = "override"
 SPDX-FileCopyrightText = ["Natural Earth (https://www.naturalearthdata.com)", "2013-2019 Michael Bostock (world-atlas)"]
 SPDX-License-Identifier = "LicenseRef-PublicDomain AND ISC"
@@ -348,19 +325,12 @@ precedence = "override"
 SPDX-FileCopyrightText = ["2026 Lemomo (LemoLab)", "Natural Earth (https://www.naturalearthdata.com)"]
 SPDX-License-Identifier = "MIT AND LicenseRef-PublicDomain"
 
-# A typhoon track from the China Meteorological Administration, as NOAA distributes it in IBTrACS (not public domain);
-# track.js adds our code around the same records
+# A typhoon track from the China Meteorological Administration, as NOAA distributes it in IBTrACS (not public domain)
 [[annotations]]
 path = "styles/flow-field/demo/data/yagi_cma_track.csv"
 precedence = "override"
 SPDX-FileCopyrightText = "China Meteorological Administration (best track), distributed by NOAA NCEI in IBTrACS v04r01"
 SPDX-License-Identifier = "LicenseRef-IBTrACS"
-
-[[annotations]]
-path = "styles/flow-field/demo/track.js"
-precedence = "override"
-SPDX-FileCopyrightText = ["2026 Lemomo (LemoLab)", "China Meteorological Administration (best track), distributed by NOAA NCEI in IBTrACS v04r01"]
-SPDX-License-Identifier = "MIT AND LicenseRef-IBTrACS"
 
 # Data under CC BY 4.0
 [[annotations]]
@@ -376,14 +346,7 @@ SPDX-FileCopyrightText = ["foostan (Corne keyboard, github.com/foostan/crkbd)", 
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
-path = "styles/white-model/demo/data/model.json"
+path = ["styles/white-model/demo/data/model.json"]
 precedence = "override"
 SPDX-FileCopyrightText = ["3DGI and the 3D geoinformation research group, TU Delft (3DBAG)", "Kadaster (BAG, BGT)", "2026 Lemomo (LemoLab)"]
 SPDX-License-Identifier = "CC-BY-4.0"
-
-# Data under the Open Database License: the shipping-lane coordinates in the page's IN array, from OpenStreetMap
-[[annotations]]
-path = "styles/map-explainer/demo/index.html"
-precedence = "override"
-SPDX-FileCopyrightText = ["2026 Lemomo (LemoLab)", "OpenStreetMap contributors (the IN array)"]
-SPDX-License-Identifier = "MIT AND ODbL-1.0"

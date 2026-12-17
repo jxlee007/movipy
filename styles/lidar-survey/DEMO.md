@@ -50,7 +50,7 @@ One continuous camera (C1 spline over time in target, distance, heading, pitch).
 | History | 28.75–35.6 | rising sine glide for each bar, marimba on its landing | |
 | End | 33.75–40 | grains for the regrowth; forest bed J-cut from 34.4; F-major chord (marimba, pad, bowed vibraphone, soft timpani) | |
 
-Mix (in `demo/film.py`): music −10 dB under the voice and ducked ~5 dB while it speaks, pulse, foley and beds below; bus compression on music, pulse, foley and beds only; sub-bass high-passed at 38 Hz (46 Hz on hits) with a −5 dB shelf below 62 Hz; master stage to −14.4 LUFS with a true-peak limiter at −4.6 dBTP so `opus.film mux` stays linear. The film measures −14.0 LUFS, peak −3.9 dBFS, LRA 2.4 LU (`demo/tools/audiocheck.py` for the impacts and the silence).
+Mix (in `demo/film.py`): music −10 dB under the voice and ducked ~5 dB while it speaks, pulse, foley and beds below; bus compression on music, pulse, foley and beds only; sub-bass high-passed at 38 Hz (46 Hz on hits) with a −5 dB shelf below 62 Hz; master stage to −14.4 LUFS with a true-peak limiter at −4.6 dBTP so `movipy.film` stays linear. The film measures −14.0 LUFS, peak −3.9 dBFS, LRA 2.4 LU (`demo/tools/audiocheck.py` for the impacts and the silence).
 
 ## Palette & props
 
@@ -61,26 +61,11 @@ Mix (in `demo/film.py`): music −10 dB under the voice and ducked ~5 dB while i
 
 ## End card
 
-Left third over the dimmed field system while the canopy regrows: उदाहरण (Noto Sans Devanagari 500), *The Fields Under the Forest*, a short amber rule, `LIDAR SURVEY · उदाहरण`, `LemoLab × Claude Opus 5.5`. 4.1 s. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+Left third over the dimmed field system while the canopy regrows: उदाहरण (Noto Sans Devanagari 500), *The Fields Under the Forest*, a short amber rule, `LIDAR SURVEY · उदाहरण`, ``. 4.1 s. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-demo/
-  demo/film.py          one command: (data) → voice → speech check → cues → events → video → mix → master → .srt → checks → poster
-  demo/film.py        two canvases (Numba SIMD shaders / ModernGL scene, 2D overlay), fonts
-  film.js           render(t): points / surface / photo shaders, camera spline, fronts, cutting plane, overlay, subtitles, EV
-  demo/film.py       beats, cues, peel steps, narration, camera keys (single source; tools/export.mjs → demo/film.pyon, cues.json, voice/lines.json)
-  demo/film.py            score, foley, beds, voice, mix → out/mix.wav + out/stems/
-  data/             walls_traced.json (hand tracing), walls.json, profile_C.json, facts.json (all on-screen numbers)
-  tools/            fetch_ept.py, terrain.py, load.py, walls.py, trace.py, profile.py, build_data.py, fetch_naip.py, fonts.py,
-                    scout_dem.py (finding the site); export.mjs (voice/cues); cuecheck.py, subcheck.mjs, audiocheck.py, motioncheck.py (checks)
-  assets/raw/       ept/ (EPT nodes), work/ (DTM, relief), build/ (points.bin, ground.bin, canopy.bin, naip.jpg), fonts/, .venv (laspy, lazrs, scikit-image)
-  FACTS.md, CREDITS, stills/styleframe.jpg
-```
-
-- `sh demo/demo/film.py` takes about 5 minutes on Apple silicon (the picture renders in ~30 s with 3 workers; Kokoro and the Whisper check take most of the rest). With no data yet, or `FETCH=1`, it first fetches and builds the data (~3 minutes, ~350 MB in `assets/raw/`).
-- Fonts (Barlow Condensed, IBM Plex Mono, Noto Sans Devanagari) are not in git: `tools/fonts.py` fetches them from github.com/google/fonts when missing and subsets the CJK font. The data tools run in a private venv (`assets/raw/.venv`: laspy, lazrs, scikit-image, fonttools) that demo/film.py creates.
-- Checks it runs: `asr_check.py` with `small.en` (0 mismatches), cue overlap from real voice durations, cue grid, subtitle single-line widths with the real fonts (widest 595 px against 1100 px), `python demo/film.py --check`, motion per second (no flat stretch > 1 s, no cut-like jump).
-- Data notes: the EPT copy is Web Mercator; everything is converted to a local metric frame around 41.8875° N, 72.1960° W. The provider's class 1 mixes vegetation and buildings; low vegetation just above the ground survives a cut at 0 m, so the plane finishes at −6 m. The ground model is triangulated from class-2 returns (1.3 M) at 0.5 m.
-- Demo-specific pitfalls: the leaf-off canopy reads as a flat carpet from more than ~150 m, so the peel is shot low and close; a pond in the north-east has no returns (a black hole outside the window); the regular scan-line striping of the ground returns is strongest at grazing angles; the second scan must start just outside the frame or the first frames jump.
+- Declarative pure-Python script: `styles/lidar-survey/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/lidar-survey/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview lidar-survey --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/lidar-survey/demo/film.py --hd --out out/lidar-survey.mp4`

@@ -49,11 +49,11 @@ Adapting any topic: find the **game system** hidden in it. A product launch is a
 ## Score structure
 
 - **Music**: original chiptune (square 12.5/25/50%, 4-bit triangle, LFSR noise, wavetable). One motif runs through every section as **regional variations**. The music's fidelity follows the color depth:
-  - 4-color: mono, 4-bit volume steps, 11 kHz sample-and-hold;
-  - 8-bit: NES-like, mono;
-  - 16-bit: stereo with SNES-style echo (3 taps ~180/270/370 ms, feedback 0.35–0.45, low-pass ~3 kHz in the loop);
-  - present: the same music muffled (LP 2.2 kHz).
-  During the palette collapse, the music loses one layer per step: harmony, then echo and stereo, then bass, then only a single square tone, then **one beat of silence** exactly when the image reaches the present's grey. The boss prelude is the motif in minor; the full band enters on the bar where color floods back. The end card resolves the phrase the opening left on the dominant.
+ - 4-color: mono, 4-bit volume steps, 11 kHz sample-and-hold;
+ - 8-bit: NES-like, mono;
+ - 16-bit: stereo with SNES-style echo (3 taps ~180/270/370 ms, feedback 0.35–0.45, low-pass ~3 kHz in the loop);
+ - present: the same music muffled (LP 2.2 kHz).
+ During the palette collapse, the music loses one layer per step: harmony, then echo and stereo, then bass, then only a single square tone, then **one beat of silence** exactly when the image reaches the present's grey. The boss prelude is the motif in minor; the full band enters on the bar where color floods back. The end card resolves the phrase the opening left on the dominant.
 - **Foley**, all synthesized and bit-crushed to the scene's era: cursor/select blips, text blips (the companion's are higher and 5-bit), stone footsteps with echo, fire crackle, ward shimmer (triangle arpeggio), charge (rising square + noise), blast (swept low-pass noise + 48 Hz thump, crushed to 6-bit), HP tick-down, KO blink, **bit-drop** per palette step (lower and coarser each time), save ticks, door grind (brown noise + AM creak), torch ignite, reverse swell.
 - **One organic sound**: the hero's breath before the door, band-passed noise and not crushed. It makes him human at the last moment.
 - **Silence**: after the blast (true zero, echo tails cut too) and the beat before the present.
@@ -64,11 +64,11 @@ Adapting any topic: find the **game system** hidden in it. A product launch is a
 - **Resolution & scaling**: native 320×180 indexed framebuffer (`Uint8Array` of palette indices). Present through a **lookup table** (index → RGB) and scale ×6 nearest-neighbour. Everything, including text, is drawn in the framebuffer. Camera moves are **integer pixels**; each parallax layer rounds its own offset.
 - **Master palette**: ENDESGA-32 (`#be4a2f #d77643 #ead4aa #e4a672 #b86f50 #733e39 #3e2731 #a22633 #e43b44 #f77622 #feae34 #fee761 #63c74d #3e8948 #265c42 #193c3e #124e89 #0099db #2ce8f5 #ffffff #c0cbdc #8b9bb4 #5a6988 #3a4466 #262b44 #181425 #ff0044 #68386c #b55088 #f6757a #e8b796 #c28569`), plus **protected duplicates** (scarf red `#e43b44/#a22633/#f6757a`, crystal cyan `#2ce8f5/#0099db/#ffffff/#124e89`) that no palette effect touches.
 - **Color-depth tables** (all computed from the master palette):
-  - *16-bit*: identity.
-  - *8-bit*: nearest of 15 colors `#000000 #fcfcfc #a4a4b8 #58587c #1c2c8c #3c7cfc #94e0fc #b8141c #fc7454 #fcb81c #8c4c1c #2c9c2c #fcd8a8 #0c4c18 #4c2410`. It needs a dark green and a dark brown, or night grass turns blue.
-  - *4-color*: fixed luminance thresholds (<60, <115, <175) → `#1f2a1c #4b5e3a #93a263 #d6dba6`. Draw 4-color scenes with the four representative indices (ink / slate / steel / white) so every pixel lands on the intended shade. Render them at **160×90** and double.
-  - *Faded*: `lum^0.8 × 7` → 7 blue-greys `#0e0d17 … #c3c9d6`. **Do not** map by rank: rank mapping crushes the scene to black.
-  - *Collapse steps*: 16-color and 8-color subsets that **keep warm hues** (orange, pink, plum), or the first step turns the frame red. Then 4 grey-blues, 2 tones, faded.
+ - *16-bit*: identity.
+ - *8-bit*: nearest of 15 colors `#000000 #fcfcfc #a4a4b8 #58587c #1c2c8c #3c7cfc #94e0fc #b8141c #fc7454 #fcb81c #8c4c1c #2c9c2c #fcd8a8 #0c4c18 #4c2410`. It needs a dark green and a dark brown, or night grass turns blue.
+ - *4-color*: fixed luminance thresholds (<60, <115, <175) → `#1f2a1c #4b5e3a #93a263 #d6dba6`. Draw 4-color scenes with the four representative indices (ink / slate / steel / white) so every pixel lands on the intended shade. Render them at **160×90** and double.
+ - *Faded*: `lum^0.8 × 7` → 7 blue-greys `#0e0d17 … #c3c9d6`. **Do not** map by rank: rank mapping crushes the scene to black.
+ - *Collapse steps*: 16-color and 8-color subsets that **keep warm hues** (orange, pink, plum), or the first step turns the frame red. Then 4 grey-blues, 2 tones, faded.
 - **Light is index stepping**: a `LIGHT[]` / `DARK[]` table moves each index one step along its ramp. Torch glow, moonlight and fire are Bayer-thresholded rings of `LIGHT[LIGHT[c]]` / `LIGHT[c]`. Firelight in an 8-bit scene uses a **warm remap** (greens → browns → rust), not generic brightening, which turns grass radioactive.
 - **Dither**: 4×4 Bayer for gradients and glows. Light shafts use a flat 50% checker with a 25% edge, which reads cleaner than a gradient.
 - **Parallax** (side-scroller): far wall with arched windows 0.35×, colonnade with banners and torches 0.7×, floor with pseudo-perspective joints 1×, black foreground pillars 1.6×.
@@ -79,14 +79,14 @@ Adapting any topic: find the **game system** hidden in it. A product launch is a
 ## Titles, subtitles & end card
 
 - **The dialog box is the subtitle**, drawn in the framebuffer at y 134–176:
-  - three-layer rounded border (ink / white / silver);
-  - blue→navy→night dithered fill;
-  - 32×32 portrait on the left;
-  - original variable-width pixel font (cap 7, x-height 5, descender 2) in white with a 1-px night shadow;
-  - types with the voice; ▼ when done.
+ - three-layer rounded border (ink / white / silver);
+ - blue→navy→night dithered fill;
+ - 32×32 portrait on the left;
+ - original variable-width pixel font (cap 7, x-height 5, descender 2) in white with a 1-px night shadow;
+ - types with the voice; ▼ when done.
 - **Skins follow the era**: 4-color light box with dark text at 160×90; 8-bit black box with white frame and an 8-bit portrait; 16-bit/present blue (it fades with the present and turns vivid when color returns).
-- Battle messages go in a thin top window. Every box stays ≥ 1.8 s and ≥ voice + 0.6 s. The next box cuts the previous one. The `.srt` is exported from the same `window.SUBS` array.
-- **Title**: two lines, 2× font, 8-neighbour ink outline, white→silver→steel gradient by row, Bayer-dissolved in and out. **End card**: gold title, blinking `▶ CONTINUE`, style name, `LemoLab × Claude Opus 5.5`, and the red scarf drifting across once. The LemoLab sign-off belongs to this library's demo only: a user's film carries no LemoLab credit and no copy of this card.
+- Battle messages go in a thin top window. Every box stays ≥ 1.8 s and ≥ voice + 0.6 s. The next box cuts the previous one. The `.srt` is exported from the same `movipy.checks.readcheck` array.
+- **Title**: two lines, 2× font, 8-neighbour ink outline, white→silver→steel gradient by row, Bayer-dissolved in and out. **End card**: gold title, blinking `▶ CONTINUE`, style name, ``, and the red scarf drifting across once.
 
 ## Pitfalls
 
@@ -103,23 +103,7 @@ Adapting any topic: find the **game system** hidden in it. A product launch is a
 
 ## Build notes
 
-```
-styles/pixel-rpg/demo/
-  px.js        indexed framebuffer, palettes & LUTs (full/nes/gb4/faded/c16/c8/c4/c2), dither, mosaic
-  font.js      variable-width pixel font      ui.js        windows, dialog, menus, file list, status, save
-  sprites.js   rig + ASCII heads, scarf tails portraits.js 32×32 portraits + expressions
-  props.js     crystal, halo, pedestal, door  memsprites.js 4-color kid sprites
-  scenes.js    corridor (parallax), door tilt, LIGHT/DARK index lighting, torches
-  memscenes.js village (160×90), campfire (8-bit), battle (16-bit), thumbnails, title, end card
-  main.js      director: shots, transitions, palette timing, EV (sound events), SUBS
-  demo/film.pyon single source of timing (music, picture, mix)   lines.json voice script
-  music/score.py original chiptune from demo/film.pyon            demo/film.py foley + voice + ducking
-  sheet.js     model sheet (?sheet=1)          tools/subs.mjs srt export      demo/film.py one-shot rebuild
-```
-
-1. Write `demo/film.pyon` first: sections, BPM, downbeats, hits, silences, the collapse steps. Music, picture and mix all read it.
-2. `?sheet=1` → model sheet; `?frame=corridor|door&lut=faded` → environment self-check frames before laying out shots.
-3. `opus.tts.engine (--tts kokoro)` → `asr_check.py` (all OK), then compose `music/score.py` against the timeline (a parallel sub-agent works well).
-4. `python demo/film.py demo/film.py --draft|--hd|--still demo --range 0.3:54.3:1.5` → `sheet.py` overview; check the key moments frame by frame.
-5. `events.mjs` → `demo/film.py` → `tools/subs.mjs` → `video.mjs --workers 3` (1308 frames in about 20 s) → `opus.film mux … 24 0`.
-6. `sh demo/demo/film.py` reproduces everything from scratch.
+- Declarative pure-Python script: `styles/pixel-rpg/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/pixel-rpg/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview pixel-rpg --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/pixel-rpg/demo/film.py --hd --out out/pixel-rpg.mp4`

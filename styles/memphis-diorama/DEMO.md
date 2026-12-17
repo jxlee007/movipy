@@ -48,7 +48,7 @@ One continuous piece, F major, 96 BPM, a bar = 2.5 s, downbeat of bar 0 at 1.8 s
 - Only the thickness of the accompaniment follows the season: spring adds celesta an octave above the melody and a light shaker; summer adds a soft bass line, kick and brushes (kick lowered under the rain); autumn keeps them lighter and doubles the melody on marimba; winter drops the drums, doubles the melody on a music box and holds long bass notes.
 - Every squat sounds the same: a soft low thump at the squat (T − 0.42 s), a springy rising "boing" at T, a ten-note harp run up from D, a quiet whoosh.
 - Foley, all under the music: swallows and ducks; cicadas, a distant thunder at 11.9 s, rain and drips, celesta for the lotus; leaves, haystack pops, six goose calls panned east to west; wind, a pop for the snowman, twelve celesta *tings* on F-pentatonic notes as the windows light; at the end card (39.3 s, the next downbeat) a low piano F and a music box rising F–A–C–F.
-- Synthesised in `demo/music.py` (additive piano with two detuned strings and a hammer click, detuned-saw pad, noise reverb); mastered by `opus.film mux` to −14 LUFS.
+- Synthesised in `demo/music.py` (additive piano with two detuned strings and a hammer click, detuned-saw pad, noise reverb); mastered by `movipy.film` to −14 LUFS.
 
 ## Palette & props
 
@@ -60,80 +60,11 @@ One continuous piece, F major, 96 BPM, a bar = 2.5 s, downbeat of bar 0 at 1.8 s
 
 ## End card
 
-No separate card: the film's own three lines under the frame carry it. At 39.3 s, over the lit dusk village, line 1 keeps the title and lines 2 and 3 change (the usual fade) to `Eian × LemoLab × Claude Opus 5.5`, drawn in the title's ink at weight 600 so it is not missed (`strong2` in `drawText`), and उदाहरण · MEMPHIS DIORAMA in the data line; they hold until the frame draws back in at 44 s and fade out with it. Eian made this style and its demo. The "LemoLab × Claude Opus 5.5" sign-off belongs to this library's demo only; a user's film carries no LemoLab credit and no copy of this card.
+No separate card: the film's own three lines under the frame carry it. At 39.3 s, over the lit dusk village, line 1 keeps the title and lines 2 and 3 change (the usual fade) to `Eian ×`, drawn in the title's ink at weight 600 so it is not missed (`strong2` in `drawText`), and उदाहरण · MEMPHIS DIORAMA in the data line; they hold until the frame draws back in at 44 s and fade out with it. Eian made this style and its demo. Thesign-off belongs to this library's demo only; a user's film carries no Movipy credit and no copy of this card.
 
 ## Build notes
 
-```
-sh styles/memphis-diorama/demo/demo/film.py
-```
-
-Fonts (if missing) → picture at 60 fps with `python demo/film.py --draft|--hd|--still` (≈ 2.5 min on an M-series Mac, 4 workers) → `music.py` → `opus.film mux` (no added grain) → `python demo/film.py --check` → poster at 25 s (autumn, the geese over the haystacks) and the four stills above.
-
-| File | What it holds |
-|---|---|
-| `demo/memphis.js` | the engine (§10 of STYLE.md): flat material and its patterns, wave colour swap, halftone shade, outline pass, grainy frame, bottom type |
-| `demo/main.js` | the place, its four seasons, the timeline and the page contract (`render(t)`, `DUR`, `TEXTS(t)`) |
-| `demo/people.js` | distant figures and the walk cycle |
-| `demo/music.py` | the score and foley, written to `demo/out/mix.wav` |
-| `demo/tools/fonts.py` | subsets Noto Sans Devanagari, Inter Tight, IBM Plex Mono to the on-screen characters (needs the network; input below) |
-
-**Fonts.** `python -I demo/tools/fonts.py <dir>` reads `<dir>/main.js` and takes the Devanagari Hindi characters only from the text that starts at `const TEXT = [` and runs to the end of the `const TITLE` line; Latin always gets all of printable ASCII. A `main.js` without both markers stops with `ValueError: substring not found`, and a Devanagari Hindi characters written anywhere else (a callout, a sign texture) is not in the subset and falls back to a system font. So in your own film either keep every on-screen string inside `const TEXT = [ … ]` followed by a one-line `const TITLE = '…'` (it may be `''`), or change the `src = …` line of your copy to collect your strings. It downloads the subsets from the Google Fonts CSS2 API (`fonts.googleapis.com`, `&text=`) and the OFL texts from `raw.githubusercontent.com/google/fonts`, so it needs the network; it writes `fonts/*.woff2`, `fonts/fonts.css` and `fonts/OFL-*.txt`. `demo/film.py` runs it only when a `.woff2` is missing; run it again after any change to the words.
-
-**Bottom type in the demo.** The demo passes `text: [TITLE, …]` to `dio.render`, and when lines 2 and 3 change it covers them with a paper-coloured band (`fillRect(0, 948, 1920, 60)` in `main.js`) that fades. That band fits only this layout (lines 2 and 3 change, line 1 stays); for a film of your own, use `''` for unused lines and draw the cross-fade yourself (STYLE.md §10, "The bottom type").
-
-**Seasonal materials.** `S([spring, summer, autumn, winter], { patCols: […] })` in `main.js` makes a `flat()` material that remembers four colours. Each frame, `place(t)` sets `uCol` to the current season and `uCol2` to the next one, and `setSeason(x, z, r)` gives the wave's centre and radius: pixels inside the ring draw `uCol2`. For actions, `at(n, p)` returns how far season *n* has reached position *p* (0 → 1), so anything can grow, fold or fall as the ring passes it.
-
-**A minimal example the demo never draws** (a striped beach hut whose roof turns white when a wave from the sea reaches it):
-
-```js
-import * as THREE from 'three';
-import { Diorama, flat, mesh, box, setSeason, setHalftone } from './memphis.js';
-const dio = new Diorama(document.getElementById('gl'), document.getElementById('c').getContext('2d'));
-setHalftone(1);
-mesh(new opus.gl3dPlaneGeometry(80, 80).rotateX(-Math.PI / 2), flat('#FFE6BD', { pat: 1, patCol: '#FFD39A', patScale: 1.2 }), 0, 0, 0, dio.scene);
-mesh(box(3, 2.4, 2.4), flat('#5CC8FF', { pat: 4, patCol: '#FFFFFF', patScale: 0.4 }), 0, 0, 0, dio.scene);
-const roof = flat('#FF5A5F', { col2: '#FFFFFF' });
-mesh(new opus.gl3dConeGeometry(2.4, 1.4, 4).rotateY(Math.PI / 4), roof, 0, 3.1, 0, dio.scene);
-Film.render_frame / Film.cue = (t) => {
-  setSeason(-30, 0, 12 * t);                                   // a wave from the sea, 12 m/s
-  dio.cam.position.set(18, 14, 18); dio.cam.lookAt(0, 1, 0); dio.fitShadow(new opus.gl3dVector3(0, 0, 0), 20);
-  dio.render(t, Math.round(t * 60), { text: ['उदाहरण  Beach Hut', '', ''] });
-};
-```
-
-**Night to day by area (the demo never does it).** The demo's dusk is global (`setNight(0.62 …)`, `setDusk`, `setLamps` in `place(t)`). For a dawn that spreads from one landmark, keep `setNight(0)` and give every changing material its night and day colours through the season wave (STYLE.md §3, §10). The night colour follows the shader's own rule (luminance toward violet, `FLAT_FS` in `memphis.js`); `n` is how far into the night (the demo's dusk stops at 0.62; go up to about 0.8 for deep night, never 1, which reads grey all over):
-
-```js
-const nightOf = (hex, n = 0.62) => {           // the shader's night colour, in JS
-  const c = new opus.gl3dColor(hex), l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-  const d = (v, a, b, add) => 0.4 * v * a + 0.6 * l * b + add;
-  return '#' + c.clone().lerp(new opus.gl3dColor().setRGB(d(c.r, 0.25, 0.24, 0.008), d(c.g, 0.26, 0.22, 0.007), d(c.b, 0.44, 0.46, 0.024)), n).getHexString();
-};
-const ND = (day, o = {}) => flat(nightOf(day), { ...o, col2: day,             // night now, day once the ring has passed
-  patCol: o.patCol && nightOf(o.patCol), patCol2: o.patCol });
-const lit = flat('#FFD36E', { emit: true, col2: '#BFE4FF' });                    // a lit window or lamp head: warm, then day glass
-const pool = (x, z, r, groundDay) => {                                          // a lamp's pool: warm disc, then the ground's colour
-  const m = mesh(new opus.gl3dCircleGeometry(r, 36).rotateX(-Math.PI / 2),
-    flat('#' + new opus.gl3dColor(nightOf(groundDay)).lerp(new opus.gl3dColor('#FFD36E'), 0.35).getHexString(), { col2: groundDay, shadow: false }),
-    x, 0.015, z, dio.scene);                                                     // 1.5 cm up: no z-fighting with the ground
-  m.userData.noOutline = true; m.castShadow = false; return m;
-};
-// per frame: setNight(0); setSeason(x0, z0, radius(t));   for night falling, swap each pair (flat(day, { col2: nightOf(day) }))
-```
-
-Anything that should act as the ring reaches it (a shutter rolling up, a bird taking off) times itself from the ring: the time the radius passes its distance from the centre, as `at(n, p)` does for the seasons in `main.js`.
-
-**Cutaway (the demo never does it; the engine has no section tool).** Make the near part its own group and move it in two steps; cut faces carry `pat: 5`:
-
-```js
-const near = new opus.gl3dGroup(); dio.scene.add(near);                             // front wall, roof lid, a slab of ground…
-mesh(box(12, 6, 0.4), flat('#FF9C6B', { pat: 4, patCol: '#FFB98F', patScale: 0.5 }), 0, 0, 4, near);
-const cut = flat('#E07A55', { pat: 5, patCol: '#25214A', patScale: 0.35 });     // section faces: one step darker, hatched
-mesh(box(12, 0.02, 0.4), cut, 0, 0, 4.21, near);                                 // e.g. the wall's cut top, seen once the lid is gone
-// in render(t): a = ease(…) 0→1 to open, back to 0 to close
-//   lid:  y up first, then z back   (lid.position.set(0, 3 * ease(a * 2), -12 * ease(a * 2 - 1)))
-//   wall: straight down below the ground (near.position.y = -6.5 * a); near.visible = a < 0.99;
-```
-
-Pitfalls tied to this demo's props: give reeds thicker stems and no outline, or they read as ink scribbles; ease the orbit down after 18 s, since at constant speed it loses the pond after 25 s; move each door-lamp light pool 2.3 m out onto the lane, or it also lights the roofs above it.
+- Declarative pure-Python script: `styles/memphis-diorama/demo/film.py` (`from movipy import Film, cam, ui, fx`).
+- Validate reading time and `.srt` cues: `python styles/memphis-diorama/demo/film.py --check`
+- Preview draft (`854×480 @ 15fps`): `movipy preview memphis-diorama --mode draft`
+- Render HD (`1920×1080 @ 24fps`): `python styles/memphis-diorama/demo/film.py --hd --out out/memphis-diorama.mp4`
