@@ -1,0 +1,14 @@
+{
+  "name": "movipy",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Zero-dependency container lifecycle shim forwarding dev/build/lint directly to pure Python",
+  "scripts": {
+    "dev": "if [ -x .venv/bin/python ]; then exec .venv/bin/python movipy/server.py; else exec python3 movipy/server.py; fi",
+    "start": "if [ -x .venv/bin/python ]; then exec .venv/bin/python movipy/server.py; else exec python3 movipy/server.py; fi",
+    "build": "if [ -x .venv/bin/python ]; then exec .venv/bin/python -m compileall -q movipy styles tests; else exec python3 -m compileall -q movipy styles tests; fi",
+    "lint": "if [ -x .venv/bin/ruff ]; then exec .venv/bin/ruff check movipy tests styles; elif [ -x .venv/bin/python ]; then exec .venv/bin/python -m compileall -q movipy styles tests; else exec python3 -m compileall -q movipy styles tests; fi"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

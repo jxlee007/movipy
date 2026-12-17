@@ -20,9 +20,9 @@ def _cmd_styles(cat: str | None = None, search: str | None = None) -> int:
         q = search.lower()
         rows = [p for p in rows if q in p.slug.lower() or q in p.en.lower() or q in p.hi.lower()]
     try:
-        for p in sorted(rows, key=lambda x: (x.num, x.slug)):
+        for p in sorted(rows, key=lambda x: (int(x.num) if x.num.isdigit() else 999, x.slug)):
             tag = " [img]" if p.needs_image else ""
-            print(f"{p.num:>2s}  {p.slug:<24s}  {p.hi} / {p.en}  ({p.category_en}, {p.family}){tag}")
+            print(f"{p.num:>3s}  {p.slug:<24s}  {p.hi} / {p.en}  ({p.category_en}, {p.family}){tag}")
         print(f"\nTotal shown: {len(rows)} / {len(presets)}")
     except BrokenPipeError:
         pass

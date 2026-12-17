@@ -1,4 +1,4 @@
-"""4 visual family rendering routines parameterizing all 99 style presets."""
+"""4 visual family rendering routines parameterizing all 101 style presets."""
 from __future__ import annotations
 
 import math
@@ -33,6 +33,17 @@ def _draw_vector_print(c: Canvas, p: StylePreset, t: float, dur: float, beat: fl
         c.chart_bar(c.w * 0.18, c.h * 0.24, c.w * 0.64, c.h * 0.42, bars, colors=[p.accent, p.alt, p.fg], progress=1.0)
         c.circle(c.w * 0.28 + math.cos(t * 0.9) * 90 * s, c.h * 0.34, 62 * s, fill=parse_color(p.accent, 0.85))
         c.rect(c.w * 0.62, c.h * 0.24, 150 * s, 150 * s, fill=parse_color(p.alt, 0.88), stroke=p.fg, width=3.0 * s)
+
+    elif p.motif == "angular_ninja":
+        c.polygon([(c.w * 0.68, c.h * 0.10), (c.w * 0.82, c.h * 0.16), (c.w * 0.79, c.h * 0.33), (c.w * 0.65, c.h * 0.26)], fill=p.fg, stroke="#0B0C10", width=5.0 * s)
+        c.polygon([(0, c.h * 0.64), (c.w * 0.42, c.h * 0.56), (c.w * 0.50, c.h), (0, c.h)], fill="#2B3040", stroke="#0B0C10", width=6.0 * s)
+        fx.angular_ninja_pose(c, cx - 40 * s, c.h * 0.50, t, pose="crouch")
+
+    elif p.motif == "twilight_cape":
+        fx.twilight_bazaar_sky(c, t, px=-t * 24.0 * s)
+        fx.twilight_cape_hero(c, cx - 140 * s, c.h * 0.40, t, pose="glide", rim_flash=0.4)
+        fx.pen_book_projectiles(c, cx - 80 * s, c.h * 0.38, c.w * 0.76, c.h * 0.42, (t * 0.35) % 1.0)
+        fx.truck_art_drone(c, c.w * 0.76, c.h * 0.42, t, hit_p=0.25)
 
     else:
         # Printmaking / editorial / cartoon / screen framing

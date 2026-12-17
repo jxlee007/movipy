@@ -17,9 +17,11 @@ VALID_FAMILIES = {"vector_print", "sketch_ink", "three_d", "instruments"}
 ALL_SLUGS = sorted(load_all_presets().keys())
 
 
-def test_all_99_styles_metadata_and_no_legacy_js_or_cjk():
+def test_all_100_styles_metadata_and_no_legacy_js_or_cjk():
     presets = load_all_presets()
-    assert len(presets) == 99
+    assert len(presets) == 101
+    assert "angular-ninja-toon" in presets
+    assert "twilight-cape-toon" in presets
     for slug, p in presets.items():
         assert p.hi.strip() != ""
         assert p.en.strip() != ""

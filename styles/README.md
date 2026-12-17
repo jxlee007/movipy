@@ -101,6 +101,8 @@ Browse all 99 styles in Python with `movipy list` (or `python -m movipy styles`)
 | 55 | Mid-century Cartoon | 50s फ़्लैट कार्टून | [`midcentury-toon`](midcentury-toon/STYLE.md) | `styles/midcentury-toon/demo/film.py` |
 | 56 | Comic History Cartoon ✦ | कॉमिक इतिहास कार्टून | [`comic-history`](comic-history/STYLE.md) | `styles/comic-history/demo/film.py` |
 | 57 | Manga Panels ✦ | श्वेत-श्याम मंगा पैनल | [`manga-panels`](manga-panels/STYLE.md) | `styles/manga-panels/demo/film.py` |
+| 100 | Angular Ninja Toon | एंगुलर निंजा टून | [`angular-ninja-toon`](angular-ninja-toon/STYLE.md) | `styles/angular-ninja-toon/demo/film.py` |
+| 101 | Twilight Cape Toon | ट्वाइलाइट केप टून | [`twilight-cape-toon`](twilight-cape-toon/STYLE.md) | `styles/twilight-cape-toon/demo/film.py` |
 
 ## Games · डिजिटल गेम्स
 

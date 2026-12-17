@@ -138,7 +138,12 @@ class Film:
 
         cue = self._active_cue(t)
         if cue is not None:
-            ui.subtitle_plate(c, cue["hi"], cue["en"], bg=self.preset.bg, border=self.preset.accent)
+            if self.preset.motif == "angular_ninja":
+                ui.skewed_subtitle_plate(c, cue["hi"], cue["en"], bg=self.preset.bg, border="#0B0C10", accent=self.preset.accent)
+            elif self.preset.motif == "twilight_cape":
+                ui.twilight_subtitle_plate(c, cue["hi"], cue["en"], bg=self.preset.bg, accent=self.preset.accent, rim=self.preset.alt)
+            else:
+                ui.subtitle_plate(c, cue["hi"], cue["en"], bg=self.preset.bg, border=self.preset.accent)
 
     def build_audio(self, wav_path: str, tts_mode: str = "none") -> None:
         n_samples = max(1, int(self.dur * sfx.SR))

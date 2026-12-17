@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from .canvas import Canvas, Color, parse_color
-from .math import clamp, eo, seg
+from .math import clamp, eo, lerp, seg
 
 
 def _lum(col: Color) -> float:
@@ -164,3 +164,125 @@ def end_card(
     c.text(en, cx, cy + 38 * c.scale, size=32, color=accent, role="en_sans", alpha=u, track_id="end_en")
     if credit:
         c.text(credit, cx, c.h * 0.80, size=20, color="#9a9588", role="mono", alpha=u, track_id="end_credit", pass_check=True)
+
+
+def skewed_title_card(
+    c: Canvas,
+    hi: str,
+    en: str,
+    t: float,
+    t0: float = 0.6,
+    t1: float = 3.9,
+    bg: Color = "#1A1D26",
+    ink: Color = "#0B0C10",
+    accent: Color = "#E62038",
+    fg: Color = "#F7F9FC",
+) -> None:
+    """Hard-edged skewed action parallelogram title slam with crimson accent bar (Hindi top, English bottom)."""
+    if t < t0 or t > t1:
+        return
+    s = c.scale
+    u = eo(seg(t, t0, t0 + 0.25))
+    fade = 1.0 - seg(t, t1 - 0.22, t1)
+    alpha = clamp(u * fade)
+    if alpha <= 0.01:
+        return
+    cx = lerp(-c.w * 0.3, c.w * 0.44, u)
+    cy = c.h * 0.24
+    pw, ph, skew = c.w * 0.52, 168.0 * s, 38.0 * s
+    x0, y0 = cx - pw * 0.5, cy - ph * 0.5
+    # Hard offset cel shadow
+    sh_pts = [(x0 + skew + 12 * s, y0 + 12 * s), (x0 + pw + skew + 12 * s, y0 + 12 * s), (x0 + pw - skew + 12 * s, y0 + ph + 12 * s), (x0 - skew + 12 * s, y0 + ph + 12 * s)]
+    c.polygon(sh_pts, fill=parse_color(ink, alpha))
+    # Main slate plate + 6px ink border + crimson left slash bar
+    plate = [(x0 + skew, y0), (x0 + pw + skew, y0), (x0 + pw - skew, y0 + ph), (x0 - skew, y0 + ph)]
+    c.polygon(plate, fill=parse_color(bg, 0.96 * alpha), stroke=parse_color(ink, alpha), width=max(3.0, 6.0 * s))
+    bar = [(x0 + skew, y0), (x0 + skew + 28 * s, y0), (x0 - skew + 28 * s, y0 + ph), (x0 - skew, y0 + ph)]
+    c.polygon(bar, fill=parse_color(accent, alpha), stroke=parse_color(ink, alpha), width=max(2.0, 5.0 * s))
+    c.text(hi, cx + 8 * s, cy - 28 * s, size=54, color=fg, role="hi_sans", bold=True, alpha=alpha, track_id="ninja_title_hi")
+    c.text(en.upper(), cx + 8 * s, cy + 38 * s, size=30, color=accent, role="en_sans", bold=True, alpha=alpha, track_id="ninja_title_en")
+
+
+def skewed_subtitle_plate(
+    c: Canvas,
+    hi: str,
+    en: str,
+    alpha: float = 1.0,
+    bg: Color = "#1A1D26",
+    border: Color = "#0B0C10",
+    accent: Color = "#E62038",
+) -> None:
+    """Skewed dark-slate bilingual subtitle plate with solid crimson left accent bar."""
+    if alpha <= 0.01 or (not hi and not en):
+        return
+    s = c.scale
+    cx, cy = c.w * 0.5, c.h * 0.885
+    pw, ph, skew = c.w * 0.80, 114.0 * s, 26.0 * s
+    x0, y0 = cx - pw * 0.5, cy - ph * 0.5
+    plate = [(x0 + skew, y0), (x0 + pw + skew, y0), (x0 + pw - skew, y0 + ph), (x0 - skew, y0 + ph)]
+    c.polygon(plate, fill=parse_color(bg, 0.96 * alpha), stroke=parse_color(border, alpha), width=max(2.5, 5.5 * s))
+    bar = [(x0 + skew, y0), (x0 + skew + 22 * s, y0), (x0 - skew + 22 * s, y0 + ph), (x0 - skew, y0 + ph)]
+    c.polygon(bar, fill=parse_color(accent, alpha), stroke=parse_color(border, alpha), width=max(2.0, 4.5 * s))
+    if hi:
+        c.text(hi, cx + 6 * s, cy - 22 * s, size=36, color="#F7F9FC", role="hi_sans", bold=True, alpha=alpha)
+    if en:
+        c.text(en, cx + 6 * s, cy + 26 * s, size=25, color="#C8D2E3", role="en_sans", bold=False, alpha=alpha)
+
+
+def twilight_title_card(
+    c: Canvas,
+    hi: str,
+    en: str,
+    t: float,
+    t0: float = 0.4,
+    t1: float = 4.2,
+    bg: Color = "#191538",
+    gold: Color = "#FFB703",
+    rim: Color = "#8CE8FF",
+) -> None:
+    """Decorative gold-trimmed twilight display title card (Hindi Devanagari top, English below)."""
+    if t < t0 or t > t1:
+        return
+    s = c.scale
+    u = eo(seg(t, t0, t0 + 0.48))
+    fade = 1.0 - seg(t, t1 - 0.30, t1)
+    alpha = clamp(u * fade)
+    if alpha <= 0.01:
+        return
+    cx, cy = c.w * 0.5, c.h * 0.34
+    pw, ph = c.w * 0.58 * (0.65 + 0.35 * u), 174.0 * s
+    x0, y0 = cx - pw * 0.5, cy - ph * 0.5
+    c.rect(x0, y0, pw, ph, fill=parse_color(bg, 0.88 * alpha), stroke=parse_color(gold, alpha), width=max(2.0, 3.5 * s), radius=10.0 * s)
+    c.rect(x0 + 10 * s, y0 + 10 * s, max(4.0, pw - 20 * s), ph - 20 * s, stroke=parse_color("#F4A261", 0.55 * alpha), width=1.6 * s, radius=6.0 * s)
+    for dx in (-pw * 0.5, pw * 0.5):
+        c.polygon([(cx + dx, cy - 12 * s), (cx + dx + 12 * s, cy), (cx + dx, cy + 12 * s), (cx + dx - 12 * s, cy)], fill=parse_color(gold, alpha))
+    if u > 0.25:
+        ta = clamp((u - 0.25) / 0.75) * fade
+        c.text(hi, cx, cy - 30 * s, size=56, color="#FFD166", role="hi_sans", bold=True, alpha=ta, track_id="twilight_title_hi", shadow=(0, 0, 0, 180))
+        c.text(en.upper(), cx, cy + 36 * s, size=30, color=rim, role="en_sans", bold=True, alpha=ta, track_id="twilight_title_en", shadow=(0, 0, 0, 160))
+
+
+def twilight_subtitle_plate(
+    c: Canvas,
+    hi: str,
+    en: str,
+    alpha: float = 1.0,
+    bg: Color = "#191538",
+    accent: Color = "#FFB703",
+    rim: Color = "#48E5FF",
+) -> None:
+    """Dark indigo bilingual subtitle plate anchored with a marigold gold left accent bar."""
+    if alpha <= 0.01 or (not hi and not en):
+        return
+    s = c.scale
+    cx, cy = c.w * 0.5, c.h * 0.885
+    pw, ph = c.w * 0.82, 114.0 * s
+    x0, y0 = cx - pw * 0.5, cy - ph * 0.5
+    c.rect(x0, y0, pw, ph, fill=parse_color(bg, 0.92 * alpha), stroke=parse_color(rim, 0.55 * alpha), width=2.0 * s, radius=6.0 * s)
+    c.rect(x0, y0, 18.0 * s, ph, fill=parse_color(accent, alpha), radius=3.0 * s)
+    if hi:
+        c.text(hi, cx + 6 * s, cy - 22 * s, size=36, color="#FFD166", role="hi_sans", bold=True, alpha=alpha, shadow=(0, 0, 0, 160))
+    if en:
+        c.text(en, cx + 6 * s, cy + 26 * s, size=25, color="#F7F9FC", role="en_sans", bold=False, alpha=alpha, shadow=(0, 0, 0, 150))
+
+

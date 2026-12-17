@@ -26,7 +26,11 @@ def _load_styles() -> list[dict]:
             items.append(data)
         except Exception:
             continue
-    items.sort(key=lambda d: (str(d.get("num", "999")), str(d.get("slug", ""))))
+    def _sort_key(d: dict) -> tuple[int, str]:
+        raw = str(d.get("num", "999"))
+        return (int(raw) if raw.isdigit() else 999, str(d.get("slug", "")))
+
+    items.sort(key=_sort_key)
     return items
 
 
@@ -98,7 +102,15 @@ def _render_home_html() -> bytes:
         )
 
     featured_videos = []
-    for slug in ("swiss-motion", "firefly-pointillism", "lowpoly-island", "security-xray", "ink-wash"):
+    for slug in (
+        "twilight-cape-toon",
+        "angular-ninja-toon",
+        "swiss-motion",
+        "firefly-pointillism",
+        "lowpoly-island",
+        "security-xray",
+        "ink-wash",
+    ):
         r = renders.get(slug, {})
         vid = r.get("hd_mp4") or r.get("draft_mp4")
         if vid:
@@ -176,7 +188,14 @@ def _render_home_html() -> bytes:
     return doc.encode("utf-8")
 
 
+class _MovipyHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
 class MovipyPreviewHandler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def log_message(self, fmt: str, *args) -> None:
         pass
 
@@ -208,15 +227,18 @@ class MovipyPreviewHandler(BaseHTTPRequestHandler):
             self.send_header("Accept-Ranges", "bytes")
             self.end_headers()
             if self.command != "HEAD":
-                with path.open("rb") as f:
-                    f.seek(start)
-                    rem = length
-                    while rem > 0:
-                        chunk = f.read(min(65536, rem))
-                        if not chunk:
-                            break
-                        self.wfile.write(chunk)
-                        rem -= len(chunk)
+                try:
+                    with path.open("rb") as f:
+                        f.seek(start)
+                        rem = length
+                        while rem > 0:
+                            chunk = f.read(min(65536, rem))
+                            if not chunk:
+                                break
+                            self.wfile.write(chunk)
+                            rem -= len(chunk)
+                except (BrokenPipeError, ConnectionResetError):
+                    return
             return
 
         self.send_response(HTTPStatus.OK)
@@ -225,12 +247,15 @@ class MovipyPreviewHandler(BaseHTTPRequestHandler):
         self.send_header("Accept-Ranges", "bytes")
         self.end_headers()
         if self.command != "HEAD":
-            with path.open("rb") as f:
-                while True:
-                    chunk = f.read(65536)
-                    if not chunk:
-                        break
-                    self.wfile.write(chunk)
+            try:
+                with path.open("rb") as f:
+                    while True:
+                        chunk = f.read(65536)
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+            except (BrokenPipeError, ConnectionResetError):
+                return
 
     def do_HEAD(self) -> None:
         self.do_GET()
@@ -244,7 +269,16 @@ class MovipyPreviewHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             if self.command != "HEAD":
-                self.wfile.write(body)
+                try:
+                    self.wfile.write(body)
+                except (BrokenPipeError, ConnectionResetError):
+                    return
+            return
+
+        if req_path == "/favicon.ico":
+            self.send_response(HTTPStatus.NO_CONTENT)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
             return
 
         if req_path.startswith("/out/"):
@@ -257,10 +291,11 @@ class MovipyPreviewHandler(BaseHTTPRequestHandler):
         self.send_error(HTTPStatus.NOT_FOUND, "Not Found")
 
 
-def main(host: str = "127.0.0.1", port: int | None = None) -> None:
+def main(host: str | None = None, port: int | None = None) -> None:
+    bind_host = host if host is not None else os.environ.get("HOST", "0.0.0.0")
     bind_port = int(port if port is not None else os.environ.get("PORT", "3000"))
-    srv = ThreadingHTTPServer((host, bind_port), MovipyPreviewHandler)
-    print(f"Movipy pure-Python preview server listening on http://{host}:{bind_port}", flush=True)
+    srv = _MovipyHTTPServer((bind_host, bind_port), MovipyPreviewHandler)
+    print(f"Movipy pure-Python preview server listening on http://{bind_host}:{bind_port}", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

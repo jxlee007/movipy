@@ -48,7 +48,18 @@ addopts = "-q"
 [tool.ruff]
 line-length = 120
 target-version = "py311"
-extend-exclude = [".venv", "out", "public"]
+extend-exclude = [
+    ".venv",
+    "out",
+    "public",
+    "styles/*/demo/tools",
+    "styles/*/demo/scenes",
+    "styles/*/demo/kit",
+    "styles/*/demo/music",
+    "styles/*/demo/src",
+    "styles/*/demo/fetch_assets.py",
+    "styles/*/demo/make_fonts.py",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "W"]

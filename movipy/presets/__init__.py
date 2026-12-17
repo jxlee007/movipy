@@ -1,4 +1,4 @@
-"""Parameterized style presets across 4 visual families covering all 99 Movipy styles."""
+"""Parameterized style presets across 4 visual families covering all 101 Movipy styles."""
 from __future__ import annotations
 
 import json
@@ -101,6 +101,8 @@ _SLUG_OVERRIDES: dict[str, tuple[str, str, str, str, str, str, str, float]] = {
     "midcentury-toon": ("#f6efe2", "#1e1e1e", "#e76f51", "#2a9d8f", "paper", "midcentury", "upright_bass", 0.8),
     "comic-history": ("#f7f1e1", "#1d1a16", "#d62828", "#003049", "halftone", "comic_panels", "trumpet", 1.0),
     "manga-panels": ("#f8f8f8", "#111111", "#111111", "#666666", "halftone", "manga", "tabla", 0.5),
+    "angular-ninja-toon": ("#1A1D26", "#F7F9FC", "#E62038", "#7CFF3A", "none", "angular_ninja", "bass", 0.0),
+    "twilight-cape-toon": ("#191538", "#FFF8EB", "#FFB703", "#48E5FF", "paper", "twilight_cape", "sitar", 0.85),
     "pixel-rpg": ("#14182e", "#f4f4f8", "#ffd166", "#06d6a0", "none", "pixel_rpg", "chip", 0.0),
     "hd-2d": ("#111521", "#fef3c7", "#f59e0b", "#38bdf8", "none", "hd2d", "harp", 0.8),
     "microgame": ("#facc15", "#111827", "#ef4444", "#2563eb", "none", "microgame", "chip", 0.0),
@@ -209,5 +211,5 @@ def load_all_presets() -> dict[str, StylePreset]:
 def get_preset(slug: str) -> StylePreset:
     presets = load_all_presets()
     if slug not in presets:
-        raise KeyError(f"Unknown style {slug!r}. Run `movipy list` (or `python -m movipy styles`) to list all 99 styles.")
+        raise KeyError(f"Unknown style {slug!r}. Run `movipy list` (or `python -m movipy styles`) to list all styles.")
     return presets[slug]
