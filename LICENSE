@@ -1,10 +1,6 @@
 MIT License
 
-Copyright (c) 2026 jxlee
-
-The MIT License below applies to **Movipy**, including the `movipy/` Python
-package, the `movipy` CLI, `tests/`, configuration and build files, and all
-Python demo scripts (`styles/*/demo/film.py`).
+Copyright (c) 2026 jxlee007
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -23,29 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
---------------------------------------------------------------------------------
-
-UPSTREAM ATTRIBUTION & DOCUMENTATION LICENCE (CC BY-NC 4.0)
-
-The adapted Markdown style prompts, directing guides, and documentation
-(`*.md`, `styles/*/STYLE.md`, `styles/*/DEMO.md`, and prompt assets under
-`styles/*/demo/prompts/`) are derived from **Lemo-Opuscar** by **Lemomo
-(LemoLab)** (<https://github.com/lemomo-ai/lemo-opuscar>), used and adapted
-under the **Creative Commons Attribution-NonCommercial 4.0 International
-(CC BY-NC 4.0)** licence (<https://creativecommons.org/licenses/by-nc/4.0/>;
-full text in `LICENSES/CC-BY-NC-4.0.txt`), with modifications for the
-pure-Python Movipy engine and Hindi + English workflow.
-
-Two styles in this library include outside contributions credited as follows:
-- "Memphis Diorama by EianLu, in Lemo-Opuscar by Lemomo (LemoLab)"
-  (`styles/memphis-diorama/`)
-- "Crayon World 3D by 2nd1st, in Lemo-Opuscar by Lemomo (LemoLab)"
-  (`styles/crayon-world/`)
-
-Third-party fonts, audio samples, models, textures, imagery, and datasets
-keep their original licences as documented in each style's `CREDITS`,
-`SOURCES.md`, `REUSE.toml`, and `LICENSES/`.
-
-Films you create with Movipy (including commercial films) belong to you; any
-third-party assets you include remain governed by their own licences.
