@@ -20,12 +20,27 @@ def _load_styles() -> list[dict]:
     items = []
     if not STYLES_DIR.exists():
         return items
+    presets = {}
+    try:
+        from movipy.presets import load_all_presets
+
+        presets = load_all_presets()
+    except Exception:
+        presets = {}
     for sjson in sorted(STYLES_DIR.glob("*/style.json")):
+        if sjson.parent.name == "_template":
+            continue
         try:
             data = json.loads(sjson.read_text(encoding="utf-8"))
+            slug = str(data.get("slug", ""))
+            p = presets.get(slug)
+            if p is not None:
+                data.setdefault("family", p.family)
+                data.setdefault("palette", {"bg": p.bg, "accent": p.accent, "fg": p.fg})
             items.append(data)
         except Exception:
             continue
+
     def _sort_key(d: dict) -> tuple[int, str]:
         raw = str(d.get("num", "999"))
         return (int(raw) if raw.isdigit() else 999, str(d.get("slug", "")))
@@ -38,22 +53,44 @@ def _find_renders() -> dict[str, dict[str, str]]:
     renders: dict[str, dict[str, str]] = {}
     if not OUT_DIR.exists():
         return renders
-    for p in sorted(OUT_DIR.iterdir()):
-        if not p.is_file():
+    for base, prefix in ((OUT_DIR, "/out"), (OUT_DIR / "demos", "/out/demos")):
+        if not base.is_dir():
             continue
-        m = re.match(r"^([a-z0-9-]+)_(hd|draft)(?:_still)?\.(mp4|png|srt)$", p.name)
-        if not m:
-            continue
-        slug, quality, ext = m.groups()
-        entry = renders.setdefault(slug, {})
-        key = f"{quality}_{'still' if '_still' in p.name else ext}"
-        entry[key] = f"/out/{p.name}"
+        for p in sorted(base.iterdir()):
+            if not p.is_file():
+                continue
+            m = re.match(r"^([a-z0-9-]+)_(hd|draft)(?:_still)?\.(mp4|png|srt)$", p.name)
+            if m:
+                slug, quality, ext = m.groups()
+                key = f"{quality}_{'still' if '_still' in p.name else ext}"
+            else:
+                m2 = re.match(r"^([a-z0-9-]+?)(_still)?\.(mp4|png|srt)$", p.name)
+                if not m2:
+                    continue
+                slug, is_still, ext = m2.groups()
+                key = f"draft_{'still' if is_still else ext}"
+            entry = renders.setdefault(slug, {})
+            entry.setdefault(key, f"{prefix}/{p.name}")
     return renders
+
+
+def _is_light_hex(hex_col: str) -> bool:
+    s = hex_col.strip().lstrip("#")
+    if len(s) == 3:
+        s = "".join(ch * 2 for ch in s)
+    if len(s) < 6:
+        return False
+    try:
+        r, g, b = int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16)
+        return (0.299 * r + 0.587 * g + 0.114 * b) > 150
+    except ValueError:
+        return False
 
 
 def _render_home_html() -> bytes:
     styles = _load_styles()
     renders = _find_renders()
+    rendered_count = sum(1 for s in styles if ("hd_mp4" in renders.get(str(s.get("slug", "")), {}) or "draft_mp4" in renders.get(str(s.get("slug", "")), {})))
 
     cards_html: list[str] = []
     for s in styles:
@@ -66,16 +103,30 @@ def _render_home_html() -> bytes:
         pal = s.get("palette") or {}
         bg = str(pal.get("bg", "#141414"))
         accent = str(pal.get("accent", "#e11d48"))
+        swatch_fg = "#14161a" if _is_light_hex(bg) else "#ffffff"
         line = str(s.get("line", ""))
         r = renders.get(slug, {})
+
+        vid = r.get("hd_mp4") or r.get("draft_mp4")
+        still = r.get("hd_still") or r.get("draft_still")
+        if vid:
+            poster = f' poster="{html.escape(still)}"' if still else ""
+            preview_html = (
+                f'<div class="card-media"><video controls preload="metadata" playsinline{poster}>'
+                f'<source src="{html.escape(vid)}" type="video/mp4"></video></div>'
+            )
+        elif still:
+            preview_html = f'<div class="card-media"><img src="{html.escape(still)}" alt="{html.escape(en)}" loading="lazy"></div>'
+        else:
+            preview_html = ""
 
         media_parts = []
         if "hd_mp4" in r:
             media_parts.append(f'<a href="{html.escape(r["hd_mp4"])}">HD MP4</a>')
         if "draft_mp4" in r:
             media_parts.append(f'<a href="{html.escape(r["draft_mp4"])}">Draft MP4</a>')
-        if "hd_still" in r:
-            media_parts.append(f'<a href="{html.escape(r["hd_still"])}">Still PNG</a>')
+        if still:
+            media_parts.append(f'<a href="{html.escape(still)}">Still PNG</a>')
         if "hd_srt" in r or "draft_srt" in r:
             srt = r.get("hd_srt") or r.get("draft_srt", "")
             media_parts.append(f'<a href="{html.escape(srt)}">SRT</a>')
@@ -87,10 +138,11 @@ def _render_home_html() -> bytes:
         )
         cards_html.append(
             f"""<article class="card">
-  <div class="swatch" style="background:{html.escape(bg)};border-bottom:4px solid {html.escape(accent)};">
-    <span class="num">{html.escape(num)}</span>
+  <div class="swatch" style="background:{html.escape(bg)};color:{swatch_fg};border-bottom:4px solid {html.escape(accent)};">
+    <span class="num">#{html.escape(num)}</span>
     <span class="fam">{html.escape(fam)}</span>
   </div>
+  {preview_html}
   <div class="body">
     <div class="hi">{html.escape(hi)}</div>
     <h2>{html.escape(en)}</h2>
@@ -103,6 +155,7 @@ def _render_home_html() -> bytes:
 
     featured_videos = []
     for slug in (
+        "impasto",
         "twilight-cape-toon",
         "angular-ninja-toon",
         "swiss-motion",
@@ -113,8 +166,9 @@ def _render_home_html() -> bytes:
     ):
         r = renders.get(slug, {})
         vid = r.get("hd_mp4") or r.get("draft_mp4")
+        still = r.get("hd_still") or r.get("draft_still")
         if vid:
-            poster = f' poster="{html.escape(r["hd_still"])}"' if "hd_still" in r else ""
+            poster = f' poster="{html.escape(still)}"' if still else ""
             featured_videos.append(
                 f"""<div class="vid-card">
   <video controls preload="metadata" playsinline{poster}>
@@ -125,7 +179,7 @@ def _render_home_html() -> bytes:
             )
 
     featured_section = (
-        f'<section class="showcase"><h2>Rendered Pure-Python Previews</h2><div class="vid-grid">{"".join(featured_videos)}</div></section>'
+        f'<section class="showcase"><h2>Featured Pure-Python Previews</h2><div class="vid-grid">{"".join(featured_videos)}</div></section>'
         if featured_videos
         else ""
     )
@@ -140,22 +194,24 @@ def _render_home_html() -> bytes:
   :root {{ color-scheme: dark; --bg:#0d0f12; --card:#161920; --line:#272c36; --fg:#f2f4f8; --muted:#9aa3b2; --accent:#e63946; }}
   * {{ box-sizing: border-box; }}
   body {{ margin:0; font-family: system-ui, -apple-system, 'Noto Sans Devanagari', sans-serif; background:var(--bg); color:var(--fg); line-height:1.45; }}
-  header {{ padding:32px 24px 20px; border-bottom:1px solid var(--line); max-width:1280px; margin:0 auto; }}
+  header {{ padding:32px 24px 20px; border-bottom:1px solid var(--line); max-width:1360px; margin:0 auto; }}
   h1 {{ margin:0 0 8px; font-size:28px; letter-spacing:-0.02em; }}
   .sub {{ color:var(--muted); margin:0 0 14px; font-size:15px; }}
   .cli {{ display:flex; flex-wrap:wrap; gap:10px; }}
   code {{ background:#1d222c; padding:3px 8px; border-radius:4px; font-size:13px; color:#ffd166; }}
-  main {{ max-width:1280px; margin:0 auto; padding:24px; }}
+  main {{ max-width:1360px; margin:0 auto; padding:24px; }}
   .showcase {{ margin-bottom:32px; }}
-  .showcase h2 {{ font-size:18px; margin:0 0 14px; }}
+  .showcase h2, .catalog-hd {{ font-size:18px; margin:0 0 14px; }}
   .vid-grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }}
   .vid-card {{ background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; padding:10px; }}
-  .vid-card video {{ width:100%; border-radius:4px; background:#000; display:block; }}
+  .vid-card video {{ width:100%; aspect-ratio:16/9; border-radius:4px; background:#000; display:block; }}
   .vid-cap {{ margin-top:8px; font-size:13px; color:var(--muted); }}
   .vid-cap a {{ color:#8ecae6; text-decoration:none; }}
-  .grid {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:16px; }}
+  .grid {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:16px; }}
   .card {{ background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; display:flex; flex-direction:column; }}
-  .swatch {{ height:56px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:700; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.75); }}
+  .swatch {{ height:44px; padding:8px 14px; display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:700; }}
+  .card-media {{ background:#07090d; border-bottom:1px solid var(--line); }}
+  .card-media video, .card-media img {{ width:100%; aspect-ratio:16/9; object-fit:cover; display:block; background:#000; }}
   .body {{ padding:14px; display:flex; flex-direction:column; gap:6px; flex:1; }}
   .hi {{ font-size:15px; font-weight:600; color:#ffd166; }}
   .card h2 {{ margin:0; font-size:17px; }}
@@ -169,15 +225,16 @@ def _render_home_html() -> bytes:
 <body>
 <header>
   <h1>Movipy · Pure-Python Film Engine</h1>
-  <p class="sub">{len(styles)} styles · Zero JavaScript · HarfBuzz Hindi (Devanagari) + English · Single-buffer CPU/SIMD + FFmpeg pipe</p>
+  <p class="sub">{len(styles)} styles ({rendered_count}/{len(styles)} rendered) · Zero JavaScript · HarfBuzz Hindi (Devanagari) + English · Single-buffer CPU/SIMD + FFmpeg pipe</p>
   <div class="cli">
     <code>movipy list</code>
     <code>movipy preview swiss-motion --mode draft</code>
-    <code>python styles/swiss-motion/demo/film.py --hd</code>
+    <code>movipy render-demos --mode draft</code>
   </div>
 </header>
 <main>
   {featured_section}
+  <h2 class="catalog-hd">All {len(styles)} Styles ({rendered_count} Playable Demos)</h2>
   <section class="grid">
     {"".join(cards_html)}
   </section>
@@ -216,6 +273,10 @@ class MovipyPreviewHandler(BaseHTTPRequestHandler):
             start = int(start_s) if start_s else 0
             end = int(end_s) if end_s else size - 1
             end = min(end, size - 1)
+            # Keep single HTTP/1.1 206 responses well below Cloud Run's 32 MiB ceiling.
+            max_chunk = 4 * 1024 * 1024
+            if (end - start + 1) > max_chunk:
+                end = start + max_chunk - 1
             if start > end or start < 0:
                 self.send_error(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
                 return

@@ -2,8 +2,11 @@
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
+import json
 import os
 import runpy
+import subprocess
 import sys
 from PIL import Image
 
@@ -51,32 +54,74 @@ def _cmd_preview(slug: str, mode: str = "draft", still: float | None = None, tts
     return _run_film_script(script, argv)
 
 
-def _cmd_render_demos(mode: str = "draft", styles_arg: str = "all", check_only: bool = False) -> int:
+def _render_one_demo(args: tuple[str, str, str, bool, bool, float]) -> tuple[str, bool, str]:
+    slug, script, out_mp4, mode, check_only, frame_sec = args
+    flag = "--draft" if mode == "draft" else "--hd"
+    cmd = [sys.executable, script, flag, "--out", out_mp4]
+    if check_only:
+        cmd.append("--check")
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        return slug, False, (r.stderr or r.stdout or "failed").strip()[-300:]
+    if not check_only:
+        r2 = subprocess.run([sys.executable, script, flag, "--still", "auto", "--out", out_mp4], capture_output=True, text=True)
+        if r2.returncode != 0:
+            return slug, False, (r2.stderr or r2.stdout or "still failed").strip()[-300:]
+    return slug, True, ""
+
+
+def _cmd_render_demos(
+    mode: str = "draft",
+    styles_arg: str = "all",
+    check_only: bool = False,
+    workers: int | None = None,
+    out_dir: str = "out",
+) -> int:
     presets = load_all_presets()
     if styles_arg == "all":
         slugs = sorted(presets.keys())
     else:
         slugs = [s.strip() for s in styles_arg.split(",") if s.strip()]
-    ok_count = 0
-    failed = []
+
+    tasks: list[tuple[str, str, str, bool, bool, float]] = []
     for slug in slugs:
         script = os.path.join("styles", slug, "demo", "film.py")
         if not os.path.isfile(script):
             print(f"SKIP {slug}: missing {script}")
             continue
-        out = os.path.join("out", "demos", f"{slug}_{mode}.mp4")
-        argv = ["--draft" if mode == "draft" else "--hd", "--out", out]
-        if check_only:
-            argv.append("--check")
-        try:
-            _run_film_script(script, argv)
-            ok_count += 1
-        except SystemExit as e:
-            if e.code in (0, None):
+        sj_path = os.path.join("styles", slug, "style.json")
+        frame_sec = 4.5
+        if os.path.isfile(sj_path):
+            try:
+                raw = json.loads(open(sj_path, encoding="utf-8").read())
+                frame_sec = float(raw.get("frame_sec") or (float(raw.get("dur", 14.0)) * 0.45))
+            except Exception:
+                frame_sec = 4.5
+        out_mp4 = os.path.join(out_dir, f"{slug}_{mode}.mp4")
+        tasks.append((slug, script, out_mp4, mode, check_only, frame_sec))
+
+    n_workers = max(1, workers if workers is not None else min(6, os.cpu_count() or 2))
+    ok_count = 0
+    failed: list[str] = []
+    if n_workers == 1 or len(tasks) <= 1:
+        for task in tasks:
+            slug, ok, err = _render_one_demo(task)
+            if ok:
                 ok_count += 1
             else:
                 failed.append(slug)
-    print(f"Completed {ok_count}/{len(slugs)} demos ({mode}), failed={len(failed)}")
+                print(f"FAIL {slug}: {err}")
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=n_workers) as pool:
+            for slug, ok, err in pool.map(_render_one_demo, tasks):
+                if ok:
+                    ok_count += 1
+                    print(f"[{ok_count}/{len(tasks)}] OK {slug}", flush=True)
+                else:
+                    failed.append(slug)
+                    print(f"FAIL {slug}: {err}", flush=True)
+
+    print(f"Completed {ok_count}/{len(tasks)} demos ({mode}), failed={len(failed)}")
     if failed:
         print("Failed slugs:", ", ".join(failed))
         return 1
@@ -106,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="movipy", description="Movipy Pure-Python Filmmaking CLI")
     sub = ap.add_subparsers(dest="cmd")
 
-    p_st = sub.add_parser("styles", aliases=["list"], help="Browse all 99 styles")
+    p_st = sub.add_parser("styles", aliases=["list"], help="Browse all 101 styles")
     p_st.add_argument("--cat", default=None)
     p_st.add_argument("--search", default=None)
 
@@ -119,6 +164,8 @@ def main(argv: list[str] | None = None) -> int:
     p_rd = sub.add_parser("render-demos", help="Batch render style demos")
     p_rd.add_argument("--mode", default="draft", choices=("draft", "hd"))
     p_rd.add_argument("--styles", default="all")
+    p_rd.add_argument("--workers", type=int, default=None)
+    p_rd.add_argument("--out-dir", default="out")
     p_rd.add_argument("--check", action="store_true")
 
     p_run = sub.add_parser("run", help="Run any declarative movipy film script")
@@ -138,7 +185,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "preview":
         return _cmd_preview(args.slug, mode=args.mode, still=args.still, tts=args.tts)
     if args.cmd == "render-demos":
-        return _cmd_render_demos(mode=args.mode, styles_arg=args.styles, check_only=args.check)
+        return _cmd_render_demos(mode=args.mode, styles_arg=args.styles, check_only=args.check, workers=args.workers, out_dir=args.out_dir)
     if args.cmd == "run":
         return _run_film_script(args.script, args.args)
     if args.cmd == "verify-hindi":

@@ -1,53 +1,96 @@
-"""Dark Tech Keynote (डार्क टेक कीनोट) — Declarative movipy Python demo (vector_print)."""
-from movipy import Film, cam, ui, fx, seg, eio, eo
-from movipy.presets import get_preset
-from movipy.presets.families import render_style_frame
+"""Dark Tech Keynote — FocusGrid Reveal (near-black stage, hairline snap grid, lone giant stat, cursor choreography)."""
+from __future__ import annotations
+
+
+from movipy import Film, eo, seg
+from movipy.canvas import parse_color
+from movipy.engines.diagrams_screens import draw_dark_keynote_stage
 
 STYLE = "dark-keynote"
-P = get_preset(STYLE)
-DUR = 18.0
 
-film = Film(title_hi='भविष्य का मंच', title_en='Room to Think', style=STYLE, dur=DUR)
-film.cue(0.4, 5.8, 'डार्क टेक कीनोट: स्क्रीन और इंटरफ़ेस शैली।', 'Dark Tech Keynote: Screens & Interfaces grammar.')
-film.cue(6.2, 11.8, 'गहरे बैकग्राउंड पर चमकते बड़े आंकड़े और सटीक उत्पाद प्रकटीकरण।', 'Launch film for Tidy, a fictional app: one buried cursor snaps hundreds of ')
-film.cue(12.2, 17.6, 'सटीक लय, कैमरा और हिंदी-अंग्रेज़ी शिल्प।', 'Deterministic motion, sound, and bilingual type.')
+film = Film(
+    title_hi="फोकसग्रिड · नया वर्कस्पेस",
+    title_en="FOCUSGRID · KEYNOTE",
+    style=STYLE,
+    dur=18.5,
+    still_t=9.6,
+)
 
-for idx, pitch in enumerate(("D4", "F#4", "A4", "D5", "A4", "F#4", "E4", "D4")):
-    film.note(0.4 + idx * 2.1, P.sound_role, pitch, dur=1.1, vel=0.78, pan=(-0.25 if idx % 2 == 0 else 0.25))
-    if idx % 2 == 0:
-        film.note(0.4 + idx * 2.1, "bass", "D2", dur=2.0, vel=0.65, pan=0.0)
-film.hit("whoosh", at=5.9, gain=0.65)
-film.hit("ding", at=12.1, gain=0.60)
-film.hit("click", at=17.0, gain=0.55)
+film.cue(0.4, 4.4, "गहरे मंच पर एक साफ़ प्रकाश रेखा — बिखरे विंडो कर्सर का इंतज़ार करते हैं।", "Near-black keynote stage — scattered UI cards wait for one cursor beat.")
+film.cue(4.8, 9.2, "एक क्लिक पर हर कार्ड हेयरलाइन ग्रिड पर सटीक बैठ जाता है।", "One click: every loose floating window snaps onto the architectural grid.")
+film.cue(9.6, 13.8, "अकेला विशाल आँकड़ा चमकता है — 0.4 मिलीसेकंड प्रतिक्रिया समय।", "The lone giant keynote metric drops in: 0.4 ms grid snap latency.")
+film.cue(14.2, 18.2, "सब कुछ डिजिटल सन्नाटे में थमता है — शुद्ध न्यूनतम डिज़ाइन।", "Precision freeze in digital silence — clean dark-mode completion.")
 
+_keys = [48, 55, 60, 62, 60, 55, 52, 48]
+for i in range(44):
+    t0 = i * 0.42
+    if 14.0 <= t0 <= 15.6:
+        continue  # Keynote crisp digital silence beat
+    p = _keys[i % len(_keys)]
+    film.note(t0, "pad", p, dur=0.75, vel=0.35)
+    if i % 2 == 0:
+        film.note(t0, "celesta", p + 24, dur=0.28, vel=0.30, pan=0.2)
 
-def draw_open(c, lt, sd):
-    render_style_frame(c, P, lt, DUR)
-    z = cam.dolly(lt, 0.0, sd, 1.0, 1.08)
-    px, py = cam.pan(lt, 0.0, sd, (-40, 0), (0, 0))
-    c.circle(c.w * 0.5 + px * c.scale, c.h * 0.44 + py * c.scale, 18 * z * c.scale, fill=P.accent)
-    ui.title_card(c, 'भविष्य का मंच', 'Room to Think', lt, t0=0.0, t1=sd, accent=P.accent, bg=P.bg, ink=P.fg)
-
-
-def draw_mid(c, lt, sd):
-    render_style_frame(c, P, 6.0 + lt, DUR)
-    u = eo(seg(lt, 0.0, 1.0))
-    ui.badge(c, P.category_hi, P.category_en, c.w * 0.24, c.h * 0.22, accent=P.accent, bg=P.bg, alpha=u, track_id="cat")
-    ui.dial(c, c.w * 0.78, c.h * 0.24, 62 * c.scale, seg(lt, 0.0, sd), f"{int(seg(lt, 0.0, sd) * 100)}%", color=P.accent, bg=P.bg)
-    fx.doors_wipe(c, max(0.0, 1.0 - seg(lt, 0.0, 0.45) * 1.4), color=P.bg, border=P.accent)
+film.hit("hud_lock", at=5.0, gain=0.52)
+film.hit("key_clack", at=9.7, gain=0.56)
+film.hit("ding", at=15.8, gain=0.45)
 
 
-def draw_end(c, lt, sd):
-    render_style_frame(c, P, 12.0 + lt, DUR)
-    u = eio(seg(lt, 0.0, 0.9))
-    ui.stat_callout(c, f"#{P.num}", P.hi, P.en, c.w * 0.5, c.h * 0.40, color=P.accent, alpha=u, track_id="fin")
-    if lt > sd - 0.8:
-        fx.doors_wipe(c, seg(lt, sd - 0.8, sd), color=P.bg, border=P.accent)
+def _draw_ui_cards(c, snap_u: float, show_cursor: bool, cur_x: float, cur_y: float) -> None:
+    s = c.scale
+    # 4 UI cards flying from messy tilt offsets cleanly into 2x2 grid
+    targets = [
+        (c.w * 0.14, c.h * 0.16, c.w * 0.34, c.h * 0.27, "INBOX · 0", "#4DA6FF", -90 * s, -40 * s),
+        (c.w * 0.52, c.h * 0.16, c.w * 0.34, c.h * 0.27, "NOTES · 3", "#64E3B1", 110 * s, -60 * s),
+        (c.w * 0.14, c.h * 0.47, c.w * 0.34, c.h * 0.27, "TASKS · 4", "#A78BFA", -70 * s, 50 * s),
+        (c.w * 0.52, c.h * 0.47, c.w * 0.34, c.h * 0.27, "QUEUE · 1", "#4DA6FF", 95 * s, 45 * s),
+    ]
+    for tx, ty, tw, th, label, col, ox, oy in targets:
+        px = tx + ox * (1.0 - snap_u)
+        py = ty + oy * (1.0 - snap_u)
+        c.rect(px, py, tw, th, fill=(19, 23, 33, 235), stroke=parse_color(col, 0.45 + 0.55 * snap_u), width=2.0 * s, radius=14 * s)
+        c.rect(px + 22 * s, py + 24 * s, 14 * s, 14 * s, fill=col, radius=7 * s)
+        c.text(label, px + 115 * s, py + 31 * s, size=19, color="#DCE4F2", role="mono", bold=True, shadow=None, pass_check=True)
+        c.rect(px + 22 * s, py + 66 * s, tw - 44 * s, 10 * s, fill="#222938", radius=5 * s)
+        c.rect(px + 22 * s, py + 92 * s, (tw - 44 * s) * 0.65, 10 * s, fill="#222938", radius=5 * s)
+    if show_cursor:
+        c.polygon([(cur_x, cur_y), (cur_x, cur_y + 26 * s), (cur_x + 18 * s, cur_y + 18 * s)], fill="#FFFFFF", stroke="#090B10", width=2 * s)
 
 
-film.scene("open", 6.0, draw_open)
-film.scene("mid", 6.0, draw_mid)
-film.scene("end", 6.0, draw_end)
+def scene_open(c, lt: float, sd: float) -> None:
+    s = c.scale
+    draw_dark_keynote_stage(c, "#4DA6FF", 0.62)
+    _draw_ui_cards(c, snap_u=0.0, show_cursor=True, cur_x=c.w * 0.48, cur_y=c.h * 0.44)
+    ta = eo(seg(lt, 0.0, 0.15)) * (1.0 - seg(lt, sd - 0.12, sd))
+    c.rect(c.w * 0.28, c.h * 0.36, c.w * 0.44, 130 * s, fill=(9, 11, 16, int(235 * ta)), stroke=(77, 166, 255, int(220 * ta)), width=2.2 * s, radius=14 * s)
+    c.text("फोकस ग्रिड", c.w * 0.50, c.h * 0.405, size=40, color="#FFFFFF", role="hi_sans", bold=True, alpha=ta, shadow=None, track_id="dk_hi")
+    c.text("FOCUSGRID · PRECISION UI", c.w * 0.50, c.h * 0.462, size=20, color="#4DA6FF", role="mono", bold=True, alpha=ta, shadow=None, track_id="dk_en")
+
+
+def scene_snap(c, lt: float, sd: float) -> None:
+    draw_dark_keynote_stage(c, "#4DA6FF", 0.50)
+    u = eo(seg(lt, 0.2, 1.4))
+    _draw_ui_cards(c, snap_u=u, show_cursor=True, cur_x=c.w * 0.50, cur_y=c.h * 0.44)
+
+
+def scene_metric(c, lt: float, sd: float) -> None:
+    s = c.scale
+    draw_dark_keynote_stage(c, "#4DA6FF", 0.50)
+    u = eo(seg(lt, 0.0, 0.45))
+    c.text("0.4 ms", c.w * 0.50, c.h * 0.37, size=144, color="#FFFFFF", role="en_sans", bold=True, alpha=u, shadow=None, pass_check=True)
+    c.text("GRID SNAP LATENCY", c.w * 0.50, c.h * 0.52, size=26, color="#4DA6FF", role="mono", bold=True, alpha=u, shadow=None, track_id="dk_lat")
+    c.rect(c.w * 0.32, c.h * 0.58, c.w * 0.36 * u, 3.0 * s, fill="#4DA6FF")
+
+
+def scene_clean(c, lt: float, sd: float) -> None:
+    draw_dark_keynote_stage(c, "#64E3B1", 0.50)
+    _draw_ui_cards(c, snap_u=1.0, show_cursor=False, cur_x=0, cur_y=0)
+
+
+film.scene("open", 4.5, scene_open)
+film.scene("snap", 4.5, scene_snap)
+film.scene("metric", 4.5, scene_metric)
+film.scene("clean", 5.0, scene_clean)
 
 if __name__ == "__main__":
     film.cli(default_out=f"out/{STYLE}.mp4")

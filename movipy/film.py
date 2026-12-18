@@ -30,7 +30,7 @@ def _ffmpeg_exe() -> str:
         return "ffmpeg"
 
 
-def detect_encoder(mode: str = "hd") -> list[str]:
+def detect_encoder(mode: str = "hd", dur: float = 12.0) -> list[str]:
     """Probe available hardware H.264 encoders (QuickSync, NVENC, VideoToolbox, VAAPI), falling back to libx264."""
     global _HW_PROBED
     exe = _ffmpeg_exe()
@@ -54,9 +54,28 @@ def detect_encoder(mode: str = "hd") -> list[str]:
             _HW_PROBED = "libx264"
 
     if _HW_PROBED == "libx264":
-        preset = "ultrafast" if mode == "draft" else "veryfast"
-        crf = "26" if mode == "draft" else "20"
-        return ["-c:v", "libx264", "-preset", preset, "-crf", crf, "-pix_fmt", "yuv420p"]
+        if mode == "draft":
+            return ["-c:v", "libx264", "-preset", "veryfast", "-crf", "25", "-maxrate", "2200k", "-bufsize", "4400k", "-pix_fmt", "yuv420p"]
+        # Keep total file size safely < 28 MiB across all film durations (including ~114s opuses)
+        target_kbps = min(4500, max(1200, int((25.0 * 8192.0) / max(10.0, float(dur))) - 192))
+        return [
+            "-c:v",
+            "libx264",
+            "-preset",
+            "medium",
+            "-crf",
+            "23",
+            "-maxrate",
+            f"{target_kbps}k",
+            "-bufsize",
+            f"{target_kbps * 2}k",
+            "-profile:v",
+            "high",
+            "-level",
+            "4.1",
+            "-pix_fmt",
+            "yuv420p",
+        ]
     return ["-c:v", _HW_PROBED, "-pix_fmt", "yuv420p"]
 
 
@@ -82,6 +101,8 @@ class Film:
     scenes: list[Scene] = field(default_factory=list)
     draw_fn: Callable[[Canvas, float, float], None] | None = None
     credit: str = ""
+    still_t: float | None = None
+    silence_windows: list[tuple[float, float]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.preset: StylePreset = get_preset(self.style)
@@ -100,8 +121,12 @@ class Film:
         self.score.append((float(t), inst, pitch, float(dur), float(vel), float(pan)))
         return self
 
-    def hit(self, kind: str, at: float, gain: float = 0.8, pan: float = 0.0) -> "Film":
-        self.foley.append((kind, float(at), float(gain), float(pan)))
+    def hit(self, kind: str, at: float, gain: float = 0.8, pan: float = 0.0, **kwargs) -> "Film":
+        self.foley.append((kind, float(at), float(gain), float(pan), kwargs))
+        return self
+
+    def silence(self, t0: float, t1: float) -> "Film":
+        self.silence_windows.append((float(t0), float(t1)))
         return self
 
     def on_frame(self, fn: Callable[[Canvas, float, float], None]) -> "Film":
@@ -143,7 +168,8 @@ class Film:
             elif self.preset.motif == "twilight_cape":
                 ui.twilight_subtitle_plate(c, cue["hi"], cue["en"], bg=self.preset.bg, accent=self.preset.accent, rim=self.preset.alt)
             else:
-                ui.subtitle_plate(c, cue["hi"], cue["en"], bg=self.preset.bg, border=self.preset.accent)
+                ui.draw_caption(c, self.preset.slug, cue["hi"], cue["en"], bg=self.preset.bg, border=self.preset.accent)
+        c.sync_to_buf()
 
     def build_audio(self, wav_path: str, tts_mode: str = "none") -> None:
         n_samples = max(1, int(self.dur * sfx.SR))
@@ -168,15 +194,26 @@ class Film:
         m_len = min(n_samples, len(music))
         bed[:m_len] += music[:m_len] * 0.72
 
-        for kind, at, gain, pan in self.foley:
+        for item in self.foley:
+            kind, at, gain, pan = item[:4]
+            kw = item[4] if len(item) > 4 else {}
             fn = getattr(sfx, kind, None)
             if callable(fn):
-                sfx.add(bed, fn(), at=at, gain=gain, pan=pan)
+                sfx.add(bed, fn(**kw), at=at, gain=gain, pan=pan)
 
         voice = synthesize_cues(self.cues, dur=self.dur, mode=tts_mode)
         if voice is not None:
             bed = sfx.duck_speech_band(bed, voice, db=-10.0)
             sfx.add(bed, voice, at=0.0, gain=1.0, pan=0.0)
+
+        for t0, t1 in self.silence_windows:
+            s0 = max(0, int(round(t0 * sfx.SR)))
+            s1 = min(n_samples, int(round(t1 * sfx.SR)))
+            ramp = min(int(0.008 * sfx.SR), max(1, (s1 - s0) // 4))
+            if s1 > s0:
+                bed[s0 : s0 + ramp] *= np.linspace(1.0, 0.0, ramp, dtype=np.float32)[:, None]
+                bed[s0 + ramp : s1 - ramp] = 0.0
+                bed[max(s0, s1 - ramp) : s1] *= np.linspace(0.0, 1.0, min(ramp, s1 - max(s0, s1 - ramp)), dtype=np.float32)[:, None]
 
         sfx.write_wav(wav_path, bed)
 
@@ -233,7 +270,7 @@ class Film:
             self.build_audio(wav_path, tts_mode=tts)
 
             exe = _ffmpeg_exe()
-            enc_args = detect_encoder(mode=mode)
+            enc_args = detect_encoder(mode=mode, dur=self.dur)
             total_frames = max(1, int(round(self.dur * fps)))
 
             cmd_v = [
@@ -311,11 +348,29 @@ class Film:
         g.add_argument("--hd", action="store_true", help="1920x1080 @ 24fps (default)")
         ap.add_argument("--tts", default="none", choices=("none", "edge", "kokoro"))
         ap.add_argument("--out", default=default_out or f"out/{self.style}.mp4")
-        ap.add_argument("--still", type=float, default=None, help="Render single PNG frame at t seconds")
+        ap.add_argument("--still", default=None, help="Render single PNG frame at t seconds or 'auto'")
         ap.add_argument("--check", action="store_true", help="Verify Hindi/English reading time & SRT")
         a = ap.parse_args()
         mode = "draft" if a.draft else "hd"
-        return self.render(a.out, mode=mode, tts=a.tts, still_t=a.still, check_only=a.check)
+        still_val: float | None = None
+        if a.still is not None:
+            if str(a.still).lower() == "auto":
+                if self.still_t is not None:
+                    still_val = float(self.still_t)
+                else:
+                    sj = os.path.join("styles", self.style, "style.json")
+                    still_val = round(self.dur * 0.52, 2)
+                    if os.path.isfile(sj):
+                        try:
+                            import json as _json
+                            fs = _json.loads(open(sj, encoding="utf-8").read()).get("frame_sec")
+                            if fs is not None and float(fs) <= self.dur:
+                                still_val = float(fs)
+                        except Exception:
+                            pass
+            else:
+                still_val = float(a.still)
+        return self.render(a.out, mode=mode, tts=a.tts, still_t=still_val, check_only=a.check)
 
 
 def _measure_loudnorm(exe: str, wav_path: str) -> str:

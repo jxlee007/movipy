@@ -1,53 +1,81 @@
-"""3D Map Explainer (3D मानचित्र व्याख्या) — Declarative movipy Python demo (three_d)."""
-from movipy import Film, cam, ui, fx, seg, eio, eo
-from movipy.presets import get_preset
-from movipy.presets.families import render_style_frame
+"""3D Map Explainer — Konkan Coastal Tunnel & Relief (bathymetric sea #0E2230->#1F5A5C, 3x relief hills, glowing amber #FFA63D alignment, rock cutaway)."""
+from __future__ import annotations
+
+from movipy import Film, eo, seg
+from movipy.engines.instruments_maps import draw_relief_map
 
 STYLE = "map-explainer"
-P = get_preset(STYLE)
-DUR = 18.0
 
-film = Film(title_hi='भू-कथा', title_en='Strait of Hormuz', style=STYLE, dur=DUR)
-film.cue(0.4, 5.8, '3D मानचित्र व्याख्या: डेटा और मानचित्र शैली।', '3D Map Explainer: Data & Maps grammar.')
-film.cue(6.2, 11.8, 'उभरे हुए भू-भाग पर दौड़ता पथ और स्थानिक विश्लेषण।', "From the globe down into the strait a fifth of the world's oil squeezes thr")
-film.cue(12.2, 17.6, 'सटीक लय, कैमरा और हिंदी-अंग्रेज़ी शिल्प।', 'Deterministic motion, sound, and bilingual type.')
+film = Film(
+    title_hi="कोंकण पर्वत सुरंग",
+    title_en="KONKAN PASS · 6.4 KM CUT",
+    style=STYLE,
+    dur=18.5,
+    still_t=10.6,
+)
 
-for idx, pitch in enumerate(("D4", "F#4", "A4", "D5", "A4", "F#4", "E4", "D4")):
-    film.note(0.4 + idx * 2.1, P.sound_role, pitch, dur=1.1, vel=0.78, pan=(-0.25 if idx % 2 == 0 else 0.25))
-    if idx % 2 == 0:
-        film.note(0.4 + idx * 2.1, "bass", "D2", dur=2.0, vel=0.65, pan=0.0)
-film.hit("whoosh", at=5.9, gain=0.65)
-film.hit("ding", at=12.1, gain=0.60)
-film.hit("click", at=17.0, gain=0.55)
+film.cue(0.4, 4.4, "गहरे समुद्र की गहराई के साथ तटीय पहाड़ों की तीन गुना उभरी सतह दिखाई देती है।", "3x vertical exaggeration stands coastal escarpment above bathymetry sea.")
+film.cue(4.8, 9.2, "चमकती एम्बर रेखा पहाड़ी ढलान के असली रास्ते के साथ सुरंग मार्ग खींचती है।", "Amber route ignites along the pass contour on dark-cased alignment.")
+film.cue(9.6, 13.8, "नक़्शे को बीच से काटने पर अंदर चट्टान की परत और 6.4 किमी लंबाई दिखती है।", "Cross-section slices open the ridge — 6.4 km tunnel profile below crest.")
+film.cue(14.2, 18.2, "ऊपर उठते कैमरे में पूरा तटीय गलियारा और समुद्री सीमा एक साथ उभरते हैं।", "Camera climbs back over full coastal corridor — relief & route verified.")
 
+for i in range(44):
+    t0 = i * 0.42
+    if 9.2 <= t0 <= 9.6:
+        continue
+    film.note(t0, "cello", 43 if i % 8 < 4 else 45, dur=0.38, vel=0.36)
+    if i % 2 == 0:
+        film.note(t0, "pizz", [55, 58, 62, 67][i % 4], dur=0.18, vel=0.34, pan=-0.16 if i % 4 == 0 else 0.16)
 
-def draw_open(c, lt, sd):
-    render_style_frame(c, P, lt, DUR)
-    z = cam.dolly(lt, 0.0, sd, 1.0, 1.08)
-    px, py = cam.pan(lt, 0.0, sd, (-40, 0), (0, 0))
-    c.circle(c.w * 0.5 + px * c.scale, c.h * 0.44 + py * c.scale, 18 * z * c.scale, fill=P.accent)
-    ui.title_card(c, 'भू-कथा', 'Strait of Hormuz', lt, t0=0.0, t1=sd, accent=P.accent, bg=P.bg, ink=P.fg)
+film.hit("sonar_sweep", at=0.5, f0=520.0, gain=0.55)
+film.hit("ignite", at=4.95, gain=0.58)
+film.hit("chisel_cut", at=9.8, d=0.22, gain=0.65)
+film.hit("bell_chime", at=14.8, f0=587.3, gain=0.58)
 
-
-def draw_mid(c, lt, sd):
-    render_style_frame(c, P, 6.0 + lt, DUR)
-    u = eo(seg(lt, 0.0, 1.0))
-    ui.badge(c, P.category_hi, P.category_en, c.w * 0.24, c.h * 0.22, accent=P.accent, bg=P.bg, alpha=u, track_id="cat")
-    ui.dial(c, c.w * 0.78, c.h * 0.24, 62 * c.scale, seg(lt, 0.0, sd), f"{int(seg(lt, 0.0, sd) * 100)}%", color=P.accent, bg=P.bg)
-    fx.doors_wipe(c, max(0.0, 1.0 - seg(lt, 0.0, 0.45) * 1.4), color=P.bg, border=P.accent)
+_ROUTE = [(0.16, 0.70), (0.28, 0.62), (0.39, 0.54), (0.49, 0.49), (0.61, 0.52), (0.74, 0.62)]
 
 
-def draw_end(c, lt, sd):
-    render_style_frame(c, P, 12.0 + lt, DUR)
-    u = eio(seg(lt, 0.0, 0.9))
-    ui.stat_callout(c, f"#{P.num}", P.hi, P.en, c.w * 0.5, c.h * 0.40, color=P.accent, alpha=u, track_id="fin")
-    if lt > sd - 0.8:
-        fx.doors_wipe(c, seg(lt, sd - 0.8, sd), color=P.bg, border=P.accent)
+def _draw_map_hud(c, label: str, val: str = "") -> None:
+    s = c.scale
+    c.rect(42 * s, 26 * s, 360 * s, 40 * s, fill=(10, 22, 32, 210), stroke="#1F5A5C", width=1.4 * s)
+    c.text(label, 222 * s, 46 * s, size=14, color="#BCDBE6", role="mono", bold=True, shadow=None, pass_check=True)
+    if val:
+        c.rect(c.w - 300 * s, 30 * s, 256 * s, 108 * s, fill=(10, 22, 32, 220), stroke="#FFA63D", width=1.8 * s)
+        c.text(val, c.w - 172 * s, 72 * s, size=44, color="#FFA63D", role="mono", bold=True, shadow=None, pass_check=True)
+        c.text("EXAGGERATION 3X", c.w - 172 * s, 114 * s, size=13, color="#E8D2A6", role="mono", bold=True, shadow=None, pass_check=True)
 
 
-film.scene("open", 6.0, draw_open)
-film.scene("mid", 6.0, draw_mid)
-film.scene("end", 6.0, draw_end)
+def scene_relief_arrive(c, lt: float, sd: float) -> None:
+    pts = [(c.w * x, c.h * y) for x, y in _ROUTE]
+    draw_relief_map(c, pts, route_u=0.0, cut_u=0.0)
+    _draw_map_hud(c, "KONKAN COAST · SRTM 30M", "6.4 KM")
+
+
+def scene_route_ignite(c, lt: float, sd: float) -> None:
+    pts = [(c.w * x, c.h * y) for x, y in _ROUTE]
+    u = eo(seg(lt, 0.2, 2.0))
+    draw_relief_map(c, pts, route_u=u, cut_u=0.0)
+    _draw_map_hud(c, "ROUTE SCHEMATIC · AMBER", f"{6.4 * u:.1f} KM")
+
+
+def scene_cut_open(c, lt: float, sd: float) -> None:
+    pts = [(c.w * x, c.h * y) for x, y in _ROUTE]
+    cu = eo(seg(lt, 0.2, 1.4))
+    draw_relief_map(c, pts, route_u=1.0, cut_u=cu)
+    c.text("BASALT PROFILE · -140 M", c.w * 0.50, c.h * 0.67, size=20, color="#F6EEE0", role="mono", bold=True, shadow=None, pass_check=True)
+    _draw_map_hud(c, "SECTION AA · CUT OPEN", "6.4 KM")
+
+
+def scene_climb_corridor(c, lt: float, sd: float) -> None:
+    pts = [(c.w * x, c.h * y) for x, y in _ROUTE]
+    draw_relief_map(c, pts, route_u=1.0, cut_u=0.25)
+    _draw_map_hud(c, "CORRIDOR VERIFIED · CC BY", "6.4 KM")
+
+
+film.scene("arrive", 4.5, scene_relief_arrive)
+film.scene("ignite", 4.5, scene_route_ignite)
+film.scene("cut", 4.5, scene_cut_open)
+film.scene("climb", 5.0, scene_climb_corridor)
 
 if __name__ == "__main__":
     film.cli(default_out=f"out/{STYLE}.mp4")

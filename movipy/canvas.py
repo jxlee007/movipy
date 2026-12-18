@@ -58,7 +58,7 @@ class Canvas:
         else:
             self.buf = buf
         self.buf[:, :, 3] = 255
-        self._img = Image.fromarray(self.buf, mode="RGBA")
+        self._img = Image.fromarray(self.buf[:, :, :3], mode="RGB")
         self._draw = ImageDraw.Draw(self._img, "RGBA")
         self._skia = _try_skia()
         self._sk_surface = None
@@ -70,16 +70,29 @@ class Canvas:
                 self._sk_surface = self._skia.Surface.MakeRasterDirect(info, self.buf)
             except Exception:
                 self._sk_surface = None
+        self._pil_dirty = False
+        self._buf_dirty = False
         self.texts_frame: list[dict] = []
 
     def sync_from_buf(self) -> None:
         """Refresh PIL view after direct NumPy/Numba in-place buffer writes."""
-        self._img = Image.fromarray(self.buf, mode="RGBA")
+        self._img = Image.fromarray(self.buf[:, :, :3], mode="RGB")
         self._draw = ImageDraw.Draw(self._img, "RGBA")
+        self._buf_dirty = False
+        self._pil_dirty = False
 
     def sync_to_buf(self) -> None:
-        """Copy PIL raster changes back into pre-allocated self.buf without allocating extra persistent buffers."""
-        np.copyto(self.buf, np.asarray(self._img, dtype=np.uint8))
+        """Copy PIL raster changes back into pre-allocated self.buf only when PIL draw was used."""
+        if self._pil_dirty:
+            self.buf[:, :, :3] = np.asarray(self._img, dtype=np.uint8)
+            self.buf[:, :, 3] = 255
+            self._pil_dirty = False
+
+    def _ensure_pil(self) -> None:
+        """Ensure PIL image reflects buffer writes before drawing PIL shapes."""
+        if self._buf_dirty:
+            self.sync_from_buf()
+        self._pil_dirty = True
 
     @property
     def scale(self) -> float:
@@ -115,6 +128,7 @@ class Canvas:
         width: float = 2.0,
         radius: float = 0.0,
     ) -> None:
+        self._ensure_pil()
         xy = [x, y, x + w, y + h]
         fc = parse_color(fill) if fill is not None else None
         sc = parse_color(stroke) if stroke is not None else None
@@ -135,7 +149,27 @@ class Canvas:
     ) -> None:
         if r <= 0.2:
             return
+        self._ensure_pil()
         xy = [cx - r, cy - r, cx + r, cy + r]
+        fc = parse_color(fill) if fill is not None else None
+        sc = parse_color(stroke) if stroke is not None else None
+        sw = max(1, int(round(width))) if sc else 0
+        self._draw.ellipse(xy, fill=fc, outline=sc, width=sw)
+
+    def ellipse(
+        self,
+        cx: float,
+        cy: float,
+        rx: float,
+        ry: float,
+        fill: Color | None = None,
+        stroke: Color | None = None,
+        width: float = 2.0,
+    ) -> None:
+        if rx <= 0.5 or ry <= 0.5:
+            return
+        self._ensure_pil()
+        xy = [cx - rx, cy - ry, cx + rx, cy + ry]
         fc = parse_color(fill) if fill is not None else None
         sc = parse_color(stroke) if stroke is not None else None
         sw = max(1, int(round(width))) if sc else 0
@@ -150,6 +184,7 @@ class Canvas:
         color: Color = "#f3d98b",
         width: float = 2.0,
     ) -> None:
+        self._ensure_pil()
         self._draw.line([(x0, y0), (x1, y1)], fill=parse_color(color), width=max(1, int(round(width))))
 
     def polyline(
@@ -161,6 +196,7 @@ class Canvas:
     ) -> None:
         if len(pts) < 2:
             return
+        self._ensure_pil()
         seq = list(pts) + ([pts[0]] if closed else [])
         self._draw.line(seq, fill=parse_color(color), width=max(1, int(round(width))), joint="curve")
 
@@ -173,6 +209,7 @@ class Canvas:
     ) -> None:
         if len(pts) < 3:
             return
+        self._ensure_pil()
         fc = parse_color(fill) if fill is not None else None
         sc = parse_color(stroke) if stroke is not None else None
         self._draw.polygon(list(pts), fill=fc, outline=sc, width=max(1, int(round(width))) if sc else 1)
@@ -189,6 +226,7 @@ class Canvas:
     ) -> None:
         if r <= 0.5:
             return
+        self._ensure_pil()
         self._draw.arc(
             [cx - r, cy - r, cx + r, cy + r],
             start=start_deg,
@@ -257,6 +295,7 @@ class Canvas:
         color: Color = (255, 255, 255, 24),
         width: float = 1.0,
     ) -> None:
+        self._ensure_pil()
         step = max(12.0, step_px * self.scale)
         c = parse_color(color)
         x = step
@@ -362,7 +401,7 @@ class Canvas:
             dx = int(round(x))
         dy = int(round(y - bh * 0.5))
         fonts.blit_rgba(self.buf, bmp, dx, dy, alpha=1.0)
-        self.sync_from_buf()
+        self._buf_dirty = True
         box = (dx, dy, dx + bw, dy + bh)
         if track_id is not None:
             self.texts_frame.append({

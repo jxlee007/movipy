@@ -1,53 +1,79 @@
-"""LiDAR Survey (LiDAR पॉइंट क्लाउड) — Declarative movipy Python demo (instruments)."""
-from movipy import Film, cam, ui, fx, seg, eio, eo
-from movipy.presets import get_preset
-from movipy.presets.families import render_style_frame
+"""LiDAR Survey — Vijayanagar Stone Aqueduct (airborne return cloud, canopy peel, #D4FFF0 condensing front into #BDB5A6 mesh, #FFB347 crest gauge)."""
+from __future__ import annotations
+
+from movipy import Film, eo, seg
+from movipy.engines.instruments_maps import draw_lidar_cloud
+from movipy.math import lerp
 
 STYLE = "lidar-survey"
-P = get_preset(STYLE)
-DUR = 18.0
 
-film = Film(title_hi='लेज़र मानचित्र', title_en='The Fields Under the Forest', style=STYLE, dur=DUR)
-film.cue(0.4, 5.8, 'LiDAR पॉइंट क्लाउड: उपकरण और साक्ष्य शैली।', 'LiDAR Survey: Instruments & Evidence grammar.')
-film.cue(6.2, 11.8, 'लाखों चमकते बिंदु-बादलों से उभरती स्थलाकृति और गहराई।', 'A laser survey strips the canopy off a Connecticut forest and finds 3.4 km ')
-film.cue(12.2, 17.6, 'सटीक लय, कैमरा और हिंदी-अंग्रेज़ी शिल्प।', 'Deterministic motion, sound, and bilingual type.')
+film = Film(
+    title_hi="लाइडार सर्वेक्षण",
+    title_en="AQUEDUCT · LIDAR SURVEY",
+    style=STYLE,
+    dur=18.5,
+    still_t=10.6,
+)
 
-for idx, pitch in enumerate(("D4", "F#4", "A4", "D5", "A4", "F#4", "E4", "D4")):
-    film.note(0.4 + idx * 2.1, P.sound_role, pitch, dur=1.1, vel=0.78, pan=(-0.25 if idx % 2 == 0 else 0.25))
-    if idx % 2 == 0:
-        film.note(0.4 + idx * 2.1, "bass", "D2", dur=2.0, vel=0.65, pan=0.0)
-film.hit("whoosh", at=5.9, gain=0.65)
-film.hit("ding", at=12.1, gain=0.60)
-film.hit("click", at=17.0, gain=0.55)
+film.cue(0.4, 4.4, "काले आकाश में लाखों लेज़र बिंदु प्राचीन पत्थर के ढांचे का आकार बनाते हैं।", "Airborne laser returns hang over black ground before classification.")
+film.cue(4.8, 9.2, "ऊपरी हरियाली की परत छँटने पर नीचे दबी पत्थर की नहर साफ़ उभरती है।", "Canopy returns peel away — stone channel crowns emerge beneath.")
+film.cue(9.6, 13.8, "पुदीनी-सफ़ेद स्कैन शीट के पीछे बिंदु ठोस 3D सतह में बदल जाते हैं।", "Scan front condenses loose points into lit warm-stone relief mesh.")
+film.cue(14.2, 18.2, "एम्बर समोच्च रेखा नहर के शिखर की सटीक ऊँचाई +14.2 मीटर नापती है।", "Amber contour trace locks crest elevation at +14.2 m above datum.")
 
+for i in range(44):
+    t0 = i * 0.42
+    if 9.2 <= t0 <= 9.6:
+        continue
+    film.note(t0, "pulse", 48 if i % 8 < 4 else 51, dur=0.35, vel=0.34)
+    if i % 2 == 1:
+        film.note(t0, "fm_ping", [74, 77, 81, 84][i % 4], dur=0.20, vel=0.32, pan=0.22 if i % 4 == 1 else -0.22)
 
-def draw_open(c, lt, sd):
-    render_style_frame(c, P, lt, DUR)
-    z = cam.dolly(lt, 0.0, sd, 1.0, 1.08)
-    px, py = cam.pan(lt, 0.0, sd, (-40, 0), (0, 0))
-    c.circle(c.w * 0.5 + px * c.scale, c.h * 0.44 + py * c.scale, 18 * z * c.scale, fill=P.accent)
-    ui.title_card(c, 'लेज़र मानचित्र', 'The Fields Under the Forest', lt, t0=0.0, t1=sd, accent=P.accent, bg=P.bg, ink=P.fg)
-
-
-def draw_mid(c, lt, sd):
-    render_style_frame(c, P, 6.0 + lt, DUR)
-    u = eo(seg(lt, 0.0, 1.0))
-    ui.badge(c, P.category_hi, P.category_en, c.w * 0.24, c.h * 0.22, accent=P.accent, bg=P.bg, alpha=u, track_id="cat")
-    ui.dial(c, c.w * 0.78, c.h * 0.24, 62 * c.scale, seg(lt, 0.0, sd), f"{int(seg(lt, 0.0, sd) * 100)}%", color=P.accent, bg=P.bg)
-    fx.doors_wipe(c, max(0.0, 1.0 - seg(lt, 0.0, 0.45) * 1.4), color=P.bg, border=P.accent)
+film.hit("geiger_tick", at=0.45, pitch=1.1, gain=0.45)
+film.hit("sonar_sweep", at=5.2, f0=720.0, gain=0.55)
+film.hit("radar_ping", at=9.7, f0=1040.0, gain=0.65)
+film.hit("hud_lock", at=15.0, f0=880.0, gain=0.52)
 
 
-def draw_end(c, lt, sd):
-    render_style_frame(c, P, 12.0 + lt, DUR)
-    u = eio(seg(lt, 0.0, 0.9))
-    ui.stat_callout(c, f"#{P.num}", P.hi, P.en, c.w * 0.5, c.h * 0.40, color=P.accent, alpha=u, track_id="fin")
-    if lt > sd - 0.8:
-        fx.doors_wipe(c, seg(lt, sd - 0.8, sd), color=P.bg, border=P.accent)
+def _draw_lidar_hud(c, layer_name: str, pts_count: str) -> None:
+    s = c.scale
+    c.rect(28 * s, 24 * s, 560 * s, 50 * s, fill=(5, 8, 10, 215), stroke="#334844", width=1.2 * s)
+    c.text(f"LAS · {layer_name} · {pts_count}", 308 * s, 49 * s, size=14, color="#D4FFF0", role="mono", bold=True, shadow=None, pass_check=True)
 
 
-film.scene("open", 6.0, draw_open)
-film.scene("mid", 6.0, draw_mid)
-film.scene("end", 6.0, draw_end)
+def scene_raw_cloud(c, lt: float, sd: float) -> None:
+    draw_lidar_cloud(c, scan_x=-50.0, yaw=0.2 + lt * 0.08, pitch=0.52, pulse_r=0.0, contour_u=0.0)
+    _draw_lidar_hud(c, "UNCLASSIFIED", "4.8M PTS")
+
+
+def scene_canopy_peel(c, lt: float, sd: float) -> None:
+    u = eo(seg(lt, 0.2, 2.2))
+    draw_lidar_cloud(c, scan_x=lerp(0.0, c.w * 0.28, u), yaw=0.52 + lt * 0.05, pitch=0.44, pulse_r=80.0 * u, contour_u=0.0)
+    _draw_lidar_hud(c, "GROUND ISOLATED", "2.1M PTS")
+
+
+def scene_condense_mesh(c, lt: float, sd: float) -> None:
+    s = c.scale
+    scan_x = lerp(c.w * 0.18, c.w * 0.78, eo(seg(lt, 0.1, 2.2)))
+    draw_lidar_cloud(c, scan_x=scan_x, yaw=0.68, pitch=0.40, pulse_r=118.0, contour_u=0.8)
+    c.rect(c.w * 0.72, c.h * 0.30, 270 * s, 104 * s, fill=(5, 8, 10, 215), stroke="#FFB347", width=1.8 * s)
+    c.text("+14.2 m", c.w * 0.72 + 135 * s, c.h * 0.30 + 42 * s, size=48, color="#FFB347", role="mono", bold=True, shadow=None, pass_check=True)
+    c.text("CROWN CREST", c.w * 0.72 + 135 * s, c.h * 0.30 + 84 * s, size=14, color="#BDB5A6", role="mono", bold=True, shadow=None, pass_check=True)
+    _draw_lidar_hud(c, "TIN MESH + CONTOUR", "0.5M GRID")
+
+
+def scene_section_hold(c, lt: float, sd: float) -> None:
+    s = c.scale
+    draw_lidar_cloud(c, scan_x=c.w * 0.94, yaw=0.72 + lt * 0.04, pitch=0.38, pulse_r=148.0, contour_u=1.0)
+    c.rect(c.w * 0.72, c.h * 0.30, 270 * s, 104 * s, fill=(5, 8, 10, 220), stroke="#83C495", width=1.8 * s)
+    c.text("+14.2 m", c.w * 0.72 + 135 * s, c.h * 0.30 + 42 * s, size=48, color="#83C495", role="mono", bold=True, shadow=None, pass_check=True)
+    c.text("DATUM VERIFIED", c.w * 0.72 + 135 * s, c.h * 0.30 + 84 * s, size=14, color="#D4FFF0", role="mono", bold=True, shadow=None, pass_check=True)
+    _draw_lidar_hud(c, "SURVEY COMPLETE", "±2 CM ERR")
+
+
+film.scene("cloud", 4.5, scene_raw_cloud)
+film.scene("peel", 4.5, scene_canopy_peel)
+film.scene("condense", 4.5, scene_condense_mesh)
+film.scene("hold", 5.0, scene_section_hold)
 
 if __name__ == "__main__":
     film.cli(default_out=f"out/{STYLE}.mp4")

@@ -17,7 +17,7 @@ def synth_note(
     vel: float = 0.75,
 ) -> np.ndarray:
     """Fast procedural note in 48 kHz mono float32 without downloading external sample packs."""
-    if inst in ("sitar", "sarod", "santoor", "tanpura", "guqin", "pipa", "koto", "banjo", "harp", "kalimba", "music_box", "nylon_guitar"):
+    if inst in ("sitar", "sarod", "santoor", "tanpura", "guqin", "pipa", "koto", "banjo", "harp", "kalimba", "music_box", "nylon_guitar", "acoustic_guitar", "upright_bass_pizz"):
         return pluck(inst, pitch, dur=dur, vel=vel)
 
     f = _hz(pitch)
@@ -45,10 +45,33 @@ def synth_note(
             + np.sin(4 * np.pi * f * t) * 0.12
         )
         env = np.minimum(1.0, t / 0.18) * np.exp(-np.maximum(0.0, t - dur) / 0.25)
+    elif inst in ("cello", "bowed_strings", "violin"):
+        vib = 1.0 + 0.0055 * np.sin(2 * np.pi * 5.4 * t) * np.minimum(1.0, t / 0.25)
+        ph = 2.0 * np.pi * np.cumsum(f * vib) / SR
+        raw = sum((1.0 / (k**0.95)) * np.sin(k * ph) for k in range(1, 8)) * 0.42
+        # Wood body resonances (110 Hz, 215 Hz, 460 Hz) + initial bow rosin bite
+        rosin = bp(noise(n / SR), 1400, 4600) * np.exp(-t / 0.045) * 0.14
+        raw = lp(raw, 2600.0) + rosin
+        env = np.minimum(1.0, t / 0.09) * np.exp(-np.maximum(0.0, t - dur) / 0.18)
+    elif inst in ("accordion", "musette", "concertina"):
+        # Twin detuned musette reeds + woody bassoon fifth shimmer
+        raw = (
+            sum((1.0 / (k * 0.9)) * np.sin(2 * np.pi * f * k * t) for k in range(1, 6)) * 0.42
+            + sum((1.0 / (k * 0.9)) * np.sin(2 * np.pi * (f * 1.0042) * k * t) for k in range(1, 5)) * 0.34
+            + sum((1.0 / (k * 0.9)) * np.sin(2 * np.pi * (f * 0.9962) * k * t) for k in range(1, 5)) * 0.30
+        )
+        raw = lp(raw, 3400.0)
+        env = np.minimum(1.0, t / 0.025) * np.exp(-np.maximum(0.0, t - dur) / 0.09)
     elif inst in ("woodwind", "bansuri", "flute", "clarinet"):
         vib = 1.0 + 0.004 * np.sin(2 * np.pi * 5.2 * t)
         raw = np.sin(2 * np.pi * f * vib * t) + 0.22 * np.sin(4 * np.pi * f * vib * t) + lp(noise(n / SR), 2200) * 0.06
         env = np.minimum(1.0, t / 0.06) * np.exp(-np.maximum(0.0, t - dur) / 0.15)
+    elif inst in ("felt_piano", "piano"):
+        # Soft hammer felt piano: warm muted attack + gentle fundamental decay
+        raw = np.sin(2 * np.pi * f * t) * 0.78 + np.sin(2 * np.pi * f * 2.0 * t) * 0.24 * np.exp(-t / 0.35) + np.sin(2 * np.pi * f * 3.0 * t) * 0.08 * np.exp(-t / 0.16)
+        hammer = lp(noise(n / SR), 750) * np.exp(-t / 0.018) * 0.16
+        raw = lp(raw, 1850.0) + hammer
+        env = np.minimum(1.0, t / 0.016) * np.exp(-t / max(0.45, dur * 1.1))
     else:
         # Warm electric/acoustic key voice
         raw = np.sin(2 * np.pi * f * t) + 0.35 * np.sin(4 * np.pi * f * t) * np.exp(-t / 0.4) + 0.15 * np.sin(6 * np.pi * f * t) * np.exp(-t / 0.2)

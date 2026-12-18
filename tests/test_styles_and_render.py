@@ -69,7 +69,7 @@ def test_end_to_end_draft_mp4_render(tmp_path):
     srt_path = tmp_path / "swiss_draft.srt"
     assert srt_path.is_file()
     srt_txt = srt_path.read_text(encoding="utf-8")
-    assert "पहला नियम" in srt_txt
+    assert "नियम एक" in srt_txt
     assert "Rule 1" in srt_txt
 
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()

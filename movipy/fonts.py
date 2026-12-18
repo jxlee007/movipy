@@ -69,6 +69,18 @@ _FONT_CANDIDATES = {
         os.path.join(_WIN_FONTS, "georgiab.ttf"),
         os.path.join(_WIN_FONTS, "timesbd.ttf"),
     ],
+    "en_serif_italic": [
+        "/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf",
+        os.path.join(_WIN_FONTS, "georgiai.ttf"),
+        os.path.join(_WIN_FONTS, "timesi.ttf"),
+    ],
+    "en_serif_italic_bold": [
+        "/usr/share/fonts/truetype/liberation/LiberationSerif-BoldItalic.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif-BoldItalic.ttf",
+        os.path.join(_WIN_FONTS, "georgiaz.ttf"),
+        os.path.join(_WIN_FONTS, "timesbi.ttf"),
+    ],
     "mono": [
         "/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Regular.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
@@ -161,17 +173,52 @@ def load_font(role: str, size: int, bold: bool = False, text_hint: str = "") -> 
     return ImageFont.truetype(path, max(8, int(size)), layout_engine=_layout_engine())
 
 
+_SCRIPT_RUN_RE = re.compile(r"[\u0900-\u097F\uA8E0-\uA8FF]+(?:\s+[\u0900-\u097F\uA8E0-\uA8FF]+)*|[^\u0900-\u097F\uA8E0-\uA8FF]+")
+
+
+def _script_runs(text: str, role: str, size: int, bold: bool) -> list[tuple[str, ImageFont.FreeTypeFont]]:
+    if not text:
+        return []
+    if not has_devanagari(text):
+        return [(text, load_font(role, size, bold=bold, text_hint=""))]
+    parts = _SCRIPT_RUN_RE.findall(text)
+    if len(parts) <= 1:
+        return [(text, load_font(role, size, bold=bold, text_hint=text))]
+    hi_role = "hi_serif" if "serif" in role else "hi_sans"
+    en_role = "en_serif" if "serif" in role else ("mono" if "mono" in role else "en_sans")
+    out: list[tuple[str, ImageFont.FreeTypeFont]] = []
+    for part in parts:
+        r_name = hi_role if has_devanagari(part) else en_role
+        out.append((part, load_font(r_name, size, bold=bold, text_hint=part)))
+    return out
+
+
 def measure_text(
     text: str,
     size: int = 36,
     role: str = "hi_sans",
     bold: bool = False,
 ) -> tuple[int, int]:
-    font = load_font(role, size, bold=bold, text_hint=text)
+    runs = _script_runs(text, role, size, bold)
+    if not runs:
+        return 1, 1
+    if len(runs) == 1:
+        run, font = runs[0]
+        dummy = Image.new("RGBA", (8, 8))
+        d = ImageDraw.Draw(dummy)
+        l, t, r, b = d.textbbox((0, 0), run, font=font)
+        return max(1, int(r - l)), max(1, int(b - t))
     dummy = Image.new("RGBA", (8, 8))
     d = ImageDraw.Draw(dummy)
-    l, t, r, b = d.textbbox((0, 0), text, font=font)
-    return max(1, int(r - l)), max(1, int(b - t))
+    total_w = 0.0
+    min_t, max_b = 0.0, 0.0
+    for run, font in runs:
+        adv = d.textlength(run, font=font)
+        _, t, _, b = d.textbbox((0, 0), run, font=font, anchor="ls")
+        total_w += adv
+        min_t = min(min_t, t)
+        max_b = max(max_b, b)
+    return max(1, int(round(total_w))), max(1, int(round(max_b - min_t)))
 
 
 def render_shaped_rgba(
@@ -188,20 +235,46 @@ def render_shaped_rgba(
         _TEXT_LRU.move_to_end(key)
         return _TEXT_LRU[key][0]
 
-    font = load_font(role, size, bold=bold, text_hint=text)
+    runs = _script_runs(text, role, size, bold)
     probe = Image.new("RGBA", (8, 8))
     d0 = ImageDraw.Draw(probe)
-    l, t, r, b = d0.textbbox((0, 0), text, font=font)
     pad = max(6, int(size * 0.25))
-    tw = max(4, int(r - l) + pad * 2)
-    th = max(4, int(b - t) + pad * 2)
-    img = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    ox = pad - l
-    oy = pad - t
-    if shadow is not None:
-        draw.text((ox + 2, oy + 2), text, font=font, fill=shadow)
-    draw.text((ox, oy), text, font=font, fill=color)
+
+    if len(runs) <= 1:
+        font = runs[0][1] if runs else load_font(role, size, bold=bold, text_hint=text)
+        l, t, r, b = d0.textbbox((0, 0), text, font=font)
+        tw = max(4, int(r - l) + pad * 2)
+        th = max(4, int(b - t) + pad * 2)
+        img = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        ox = pad - l
+        oy = pad - t
+        if shadow is not None:
+            draw.text((ox + 2, oy + 2), text, font=font, fill=shadow)
+        draw.text((ox, oy), text, font=font, fill=color)
+    else:
+        total_w = 0.0
+        min_t, max_b = 0.0, 0.0
+        advances: list[float] = []
+        for run, font in runs:
+            adv = float(d0.textlength(run, font=font))
+            _, rt, _, rb = d0.textbbox((0, 0), run, font=font, anchor="ls")
+            advances.append(adv)
+            total_w += adv
+            min_t = min(min_t, float(rt))
+            max_b = max(max_b, float(rb))
+        tw = max(4, int(round(total_w)) + pad * 2)
+        th = max(4, int(round(max_b - min_t)) + pad * 2)
+        img = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        cur_x = float(pad)
+        base_y = float(pad) - min_t
+        for (run, font), adv in zip(runs, advances):
+            if shadow is not None:
+                draw.text((cur_x + 2, base_y + 2), run, font=font, fill=shadow, anchor="ls")
+            draw.text((cur_x, base_y), run, font=font, fill=color, anchor="ls")
+            cur_x += adv
+
     arr = np.array(img, dtype=np.uint8)
     _TEXT_LRU[key] = (arr, tw, th)
     if len(_TEXT_LRU) > _MAX_LRU:

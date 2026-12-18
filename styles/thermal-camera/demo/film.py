@@ -1,53 +1,84 @@
-"""Thermal Camera (थर्मल कैमरा) — Declarative movipy Python demo (instruments)."""
-from movipy import Film, cam, ui, fx, seg, eio, eo
-from movipy.presets import get_preset
-from movipy.presets.families import render_style_frame
+"""Thermal Camera — Substation Busbar Thermal Bridge (LWIR iron palette coarse sensor grid, spot reticle, green #2BD14A isotherm alarm, same-scale repair comparison)."""
+from __future__ import annotations
+
+from movipy import Film, eo, seg
+from movipy.engines.instruments_maps import draw_thermal_sensor_field
+from movipy.math import lerp
 
 STYLE = "thermal-camera"
-P = get_preset(STYLE)
-DUR = 18.0
 
-film = Film(title_hi='ऊष्मा दृश्य', title_en='A Building on a Winter Night', style=STYLE, dur=DUR)
-film.cue(0.4, 5.8, 'थर्मल कैमरा: उपकरण और साक्ष्य शैली।', 'Thermal Camera: Instruments & Evidence grammar.')
-film.cue(6.2, 11.8, 'बैंगनी शीत से चमकीले पीले ताप तक इन्फ़्रारेड रंग-मानचित्र।', 'A thermal camera circles an old apartment block on a snowy night: a leaking')
-film.cue(12.2, 17.6, 'सटीक लय, कैमरा और हिंदी-अंग्रेज़ी शिल्प।', 'Deterministic motion, sound, and bilingual type.')
+film = Film(
+    title_hi="थर्मल हॉटस्पॉट जाँच",
+    title_en="BUSBAR · 68.4°C ISOTHERM",
+    style=STYLE,
+    dur=18.5,
+    still_t=10.6,
+)
 
-for idx, pitch in enumerate(("D4", "F#4", "A4", "D5", "A4", "F#4", "E4", "D4")):
-    film.note(0.4 + idx * 2.1, P.sound_role, pitch, dur=1.1, vel=0.78, pan=(-0.25 if idx % 2 == 0 else 0.25))
-    if idx % 2 == 0:
-        film.note(0.4 + idx * 2.1, "bass", "D2", dur=2.0, vel=0.65, pan=0.0)
-film.hit("whoosh", at=5.9, gain=0.65)
-film.hit("ding", at=12.1, gain=0.60)
-film.hit("click", at=17.0, gain=0.55)
+film.cue(0.4, 4.4, "रात की सामान्य तस्वीर के ऊपर से गुजरती थर्मल रेखा छिपी गर्मी उजागर करती है।", "Visible scan sweeps left to right — sensor reveals heat hidden in dark.")
+film.cue(4.8, 9.2, "स्पॉट मीटर सीधे ढीले तांबे के जोड़ पर 68.4 डिग्री का ताप पकड़ता है।", "Spot crosshair locks on loose lug — 68.4 deg C on calibrated 12-70 scale.")
+film.cue(9.6, 13.8, "आइसोथर्म अलार्म 60 डिग्री से ऊपर हर गर्म बिंदु को हरे रंग में चेतावनी देता है।", "Isotherm alarm fills every pixel above 60 deg C in bright signal green.")
+film.cue(14.2, 18.2, "कसाव के बाद उसी स्केल पर दोनों तस्वीरें — जोड़ का ताप 34 डिग्री पर आ गया।", "Same scale, before vs after tightening — junction drops back to 34.1 deg C.")
 
+for i in range(44):
+    t0 = i * 0.42
+    if 9.2 <= t0 <= 9.6:
+        continue
+    film.note(t0, "vibraphone", [57, 60, 64, 69][i % 4], dur=0.35, vel=0.34, pan=-0.14 if i % 2 == 0 else 0.14)
+    if i % 4 == 2:
+        film.note(t0, "glockenspiel", 81, dur=0.22, vel=0.30)
 
-def draw_open(c, lt, sd):
-    render_style_frame(c, P, lt, DUR)
-    z = cam.dolly(lt, 0.0, sd, 1.0, 1.08)
-    px, py = cam.pan(lt, 0.0, sd, (-40, 0), (0, 0))
-    c.circle(c.w * 0.5 + px * c.scale, c.h * 0.44 + py * c.scale, 18 * z * c.scale, fill=P.accent)
-    ui.title_card(c, 'ऊष्मा दृश्य', 'A Building on a Winter Night', lt, t0=0.0, t1=sd, accent=P.accent, bg=P.bg, ink=P.fg)
+film.hit("sonar_sweep", at=0.45, f0=620.0, gain=0.52)
+film.hit("hud_lock", at=5.0, f0=960.0, gain=0.62)
+film.hit("countdown_pip", at=9.75, f0=1720.0, gain=0.65)
+film.hit("turret_click", at=14.6, gain=0.60)
 
-
-def draw_mid(c, lt, sd):
-    render_style_frame(c, P, 6.0 + lt, DUR)
-    u = eo(seg(lt, 0.0, 1.0))
-    ui.badge(c, P.category_hi, P.category_en, c.w * 0.24, c.h * 0.22, accent=P.accent, bg=P.bg, alpha=u, track_id="cat")
-    ui.dial(c, c.w * 0.78, c.h * 0.24, 62 * c.scale, seg(lt, 0.0, sd), f"{int(seg(lt, 0.0, sd) * 100)}%", color=P.accent, bg=P.bg)
-    fx.doors_wipe(c, max(0.0, 1.0 - seg(lt, 0.0, 0.45) * 1.4), color=P.bg, border=P.accent)
+_SPOTS_HOT = [(0.34, 0.44, 0.14, 0.42), (0.52, 0.42, 0.12, 0.78), (0.68, 0.46, 0.14, 0.36)]
+_SPOTS_COOL = [(0.34, 0.44, 0.14, 0.35), (0.52, 0.42, 0.12, 0.34), (0.68, 0.46, 0.14, 0.32)]
 
 
-def draw_end(c, lt, sd):
-    render_style_frame(c, P, 12.0 + lt, DUR)
-    u = eio(seg(lt, 0.0, 0.9))
-    ui.stat_callout(c, f"#{P.num}", P.hi, P.en, c.w * 0.5, c.h * 0.40, color=P.accent, alpha=u, track_id="fin")
-    if lt > sd - 0.8:
-        fx.doors_wipe(c, seg(lt, sd - 0.8, sd), color=P.bg, border=P.accent)
+def _draw_spot_reticle(c, nx: float, ny: float, val_txt: str, col: str = "#FFFADB") -> None:
+    s = c.scale
+    px, py = c.w * nx, c.h * ny
+    c.circle(px, py, 20 * s, stroke=col, width=2.2 * s)
+    c.line(px - 28 * s, py, px - 10 * s, py, color=col, width=2.0 * s)
+    c.line(px + 10 * s, py, px + 28 * s, py, color=col, width=2.0 * s)
+    c.rect(px + 26 * s, py - 24 * s, 148 * s, 44 * s, fill=(10, 8, 16, 210), stroke=col, width=1.4 * s)
+    c.text(val_txt, px + 100 * s, py - 2 * s, size=20, color=col, role="mono", bold=True, shadow=None, pass_check=True)
 
 
-film.scene("open", 6.0, draw_open)
-film.scene("mid", 6.0, draw_mid)
-film.scene("end", 6.0, draw_end)
+def scene_scan_line(c, lt: float, sd: float) -> None:
+    sx = lerp(c.w * 0.85, c.w * 0.15, eo(seg(lt, 0.2, 2.2)))
+    draw_thermal_sensor_field(c, sx, _SPOTS_HOT, isotherm_thr=1.2, span_lo=12, span_hi=70, frame_idx=int(lt * 15))
+    c.text("LWIR 320X240 · CAM 02", 180 * c.scale, 36 * c.scale, size=14, color="#FFFADB", role="mono", bold=True, shadow=None, pass_check=True)
+
+
+def scene_spot_lock(c, lt: float, sd: float) -> None:
+    draw_thermal_sensor_field(c, 0.0, _SPOTS_HOT, isotherm_thr=1.2, span_lo=12, span_hi=70, frame_idx=int(lt * 15))
+    val = lerp(24.0, 68.4, eo(seg(lt, 0.2, 1.1)))
+    _draw_spot_reticle(c, 0.52, 0.42, f"{val:.1f} C")
+
+
+def scene_isotherm_alarm(c, lt: float, sd: float) -> None:
+    draw_thermal_sensor_field(c, 0.0, _SPOTS_HOT, isotherm_thr=0.72, span_lo=12, span_hi=70, frame_idx=int(lt * 15))
+    _draw_spot_reticle(c, 0.52, 0.42, "68.4 C", "#2BD14A")
+    s = c.scale
+    c.rect(42 * s, 30 * s, 330 * s, 44 * s, fill=(10, 14, 10, 220), stroke="#2BD14A", width=1.8 * s)
+    c.text("ISOTHERM ALARM > 60.0 C", 207 * s, 52 * s, size=15, color="#2BD14A", role="mono", bold=True, shadow=None, pass_check=True)
+
+
+def scene_same_scale_twin(c, lt: float, sd: float) -> None:
+    s = c.scale
+    draw_thermal_sensor_field(c, 0.0, _SPOTS_COOL, isotherm_thr=0.72, span_lo=12, span_hi=70, frame_idx=int(lt * 15))
+    _draw_spot_reticle(c, 0.52, 0.42, "34.1 C", "#7DFFA0")
+    c.rect(42 * s, 30 * s, 340 * s, 44 * s, fill=(10, 22, 14, 220), stroke="#7DFFA0", width=1.8 * s)
+    c.text("REPAIRED · -34.3 C DELTA", 212 * s, 52 * s, size=15, color="#7DFFA0", role="mono", bold=True, shadow=None, pass_check=True)
+
+
+film.scene("scan", 4.5, scene_scan_line)
+film.scene("spot", 4.5, scene_spot_lock)
+film.scene("alarm", 4.5, scene_isotherm_alarm)
+film.scene("twin", 5.0, scene_same_scale_twin)
 
 if __name__ == "__main__":
     film.cli(default_out=f"out/{STYLE}.mp4")

@@ -1,53 +1,61 @@
-"""One-line Drawing (वन-लाइन ड्राइंग) — Declarative movipy Python demo (sketch_ink)."""
-from movipy import Film, cam, ui, fx, seg, eio, eo
-from movipy.presets import get_preset
-from movipy.presets.families import render_style_frame
+"""One-line Drawing (एक-रेखा चित्रण) — The Line That Never Lifted: continuous Euler face reveal."""
+from movipy import Film, fx, lerp, seg, eo
+from movipy.engines import painting_sketch as ps
 
 STYLE = "one-line"
-P = get_preset(STYLE)
 DUR = 18.0
+film = Film(title_hi="अटूट रेखा", title_en="The Line That Never Lifted", style=STYLE, dur=DUR, still_t=15.6)
 
-film = Film(title_hi='अटूट रेखा', title_en='The Line That Never Lifted', style=STYLE, dur=DUR)
-film.cue(0.4, 5.8, 'वन-लाइन ड्राइंग: स्केच और बोर्ड शैली।', 'One-line Drawing: Sketch & Board grammar.')
-film.cue(6.2, 11.8, 'एक भी बार कलम उठाए बिना पूरी कहानी रचने वाली निरंतर रेखा।', 'One unbroken line draws a whole life, then the pen passes to a child.')
-film.cue(12.2, 17.6, 'सटीक लय, कैमरा और हिंदी-अंग्रेज़ी शिल्प।', 'Deterministic motion, sound, and bilingual type.')
+film.cue(0.5, 4.3, "कोरे कागज़ पर कलम का पहला स्पर्श — जो कभी उठती नहीं।", "The nib touches warm paper and never lifts again.")
+film.cue(4.7, 9.0, "बचपन की पतंग से साइकिल, और पहले प्रेम की एक लाल मुस्कान।", "A kite becomes spectacles; two profiles meet in one crimson smile.")
+film.cue(9.4, 13.6, "एक पल रेखा रुकती है — सन्नाटे में स्याही की बूँद फैलती है।", "For one silent moment the pen stops, and an ink blot blooms.")
+film.cue(14.0, 17.8, "कैमरा पीछे हटता है: पूरी कहानी एक बुज़ुर्ग चेहरे की रेखा थी।", "Pulling back reveals the whole life was one portrait all along.")
 
-for idx, pitch in enumerate(("D4", "F#4", "A4", "D5", "A4", "F#4", "E4", "D4")):
-    film.note(0.4 + idx * 2.1, P.sound_role, pitch, dur=1.1, vel=0.78, pan=(-0.25 if idx % 2 == 0 else 0.25))
-    if idx % 2 == 0:
-        film.note(0.4 + idx * 2.1, "bass", "D2", dur=2.0, vel=0.65, pan=0.0)
-film.hit("whoosh", at=5.9, gain=0.65)
-film.hit("ding", at=12.1, gain=0.60)
-film.hit("click", at=17.0, gain=0.55)
-
-
-def draw_open(c, lt, sd):
-    render_style_frame(c, P, lt, DUR)
-    z = cam.dolly(lt, 0.0, sd, 1.0, 1.08)
-    px, py = cam.pan(lt, 0.0, sd, (-40, 0), (0, 0))
-    c.circle(c.w * 0.5 + px * c.scale, c.h * 0.44 + py * c.scale, 18 * z * c.scale, fill=P.accent)
-    ui.title_card(c, 'अटूट रेखा', 'The Line That Never Lifted', lt, t0=0.0, t1=sd, accent=P.accent, bg=P.bg, ink=P.fg)
+# Solo cello unbroken line + pen paper texture -> literal silence at 10.6-12.2s -> final hand chime
+for t_n, p, d in ((0.4, "D3", 1.8), (2.2, "F3", 1.6), (3.8, "A3", 1.8), (5.6, "G3", 1.6), (7.2, "E3", 1.8), (9.0, "D3", 1.4), (12.4, "A3", 1.8), (14.2, "F3", 1.6), (15.8, "D3", 2.0)):
+    film.note(t_n, "pad", p, dur=d, vel=0.68, pan=-0.12)
+for k in range(18):
+    t_p = 0.5 + k * 0.85
+    if 10.4 <= t_p <= 12.2:
+        continue
+    film.hit("pencil_scratch", at=t_p, gain=0.45, pitch=1.15 - k * 0.02)
+film.hit("bell_chime", at=16.2, gain=0.55, f0=880.0, d=1.8)
 
 
-def draw_mid(c, lt, sd):
-    render_style_frame(c, P, 6.0 + lt, DUR)
-    u = eo(seg(lt, 0.0, 1.0))
-    ui.badge(c, P.category_hi, P.category_en, c.w * 0.24, c.h * 0.22, accent=P.accent, bg=P.bg, alpha=u, track_id="cat")
-    ui.dial(c, c.w * 0.78, c.h * 0.24, 62 * c.scale, seg(lt, 0.0, sd), f"{int(seg(lt, 0.0, sd) * 100)}%", color=P.accent, bg=P.bg)
-    fx.doors_wipe(c, max(0.0, 1.0 - seg(lt, 0.0, 0.45) * 1.4), color=P.bg, border=P.accent)
+def render_frame(c, t, ct):
+    ps.paper_ground(c, "ol_paper", (244, 239, 228), amp=0.05)
+    # Pause path progress cleanly between 10.5s and 12.2s for the ink blot stop!
+    if t < 10.5:
+        prog = lerp(0.02, 0.72, t / 10.5)
+    elif t < 12.2:
+        prog = 0.72
+    else:
+        prog = lerp(0.72, 1.0, eo(seg(t, 12.2, 16.4)))
+
+    # Continuous camera follow -> pull back reveal at t=13.4..16.2
+    if t < 4.5:
+        zoom, cx, cy = 2.1, lerp(-190, -10, t / 4.5), lerp(-20, -170, t / 4.5)
+    elif t < 10.5:
+        zoom, cx, cy = 1.85, lerp(-40, 20, (t - 4.5) / 6.0), lerp(-45, 75, (t - 4.5) / 6.0)
+    elif t < 13.2:
+        zoom, cx, cy = 2.2, 145, -20
+    else:
+        u = eo(seg(t, 13.2, 15.8))
+        zoom, cx, cy = lerp(2.0, 1.0, u), lerp(110, 0, u), lerp(-10, 0, u)
+
+    nx, ny = ps.oneline_continuous_path(c, prog, t, cam_zoom=zoom, cam_cx=cx, cam_cy=cy)
+    # Pooling teardrop ink blot during literal stop (10.5..12.2s)
+    if 10.5 <= t <= 13.5:
+        blot_u = eo(seg(t, 10.5, 11.8)) * (1.0 - seg(t, 12.4, 13.5))
+        c.circle(nx, ny + 8 * c.scale * blot_u, 11 * c.scale * blot_u, fill="#1D1A17")
+    ta = eo(seg(t, 0.1, 0.4)) * (1.0 - seg(t, 4.1, 4.45))
+    if ta > 0.01:
+        c.text("अटूट रेखा", c.w * 0.5, c.h * 0.18, size=48, color="#1D1A17", role="hi_serif", bold=True, alpha=ta, track_id="ol_t1", shadow=None)
+        c.text("THE LINE THAT NEVER LIFTED", c.w * 0.5, c.h * 0.27, size=22, color="#B3332B", role="mono", bold=True, alpha=ta, track_id="ol_t2", shadow=None)
+    fx.post_pass(c, "paper", t=t, grain=0.0)
 
 
-def draw_end(c, lt, sd):
-    render_style_frame(c, P, 12.0 + lt, DUR)
-    u = eio(seg(lt, 0.0, 0.9))
-    ui.stat_callout(c, f"#{P.num}", P.hi, P.en, c.w * 0.5, c.h * 0.40, color=P.accent, alpha=u, track_id="fin")
-    if lt > sd - 0.8:
-        fx.doors_wipe(c, seg(lt, sd - 0.8, sd), color=P.bg, border=P.accent)
-
-
-film.scene("open", 6.0, draw_open)
-film.scene("mid", 6.0, draw_mid)
-film.scene("end", 6.0, draw_end)
+film.scene("continuous", DUR, render_frame)
 
 if __name__ == "__main__":
     film.cli(default_out=f"out/{STYLE}.mp4")
