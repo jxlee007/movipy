@@ -56,6 +56,49 @@ def _blend_rgba_nb(
 
 
 @njit(parallel=True, cache=True)
+def _blend_rgba_sheared_nb(
+    dst_rgb: np.ndarray,
+    src_rgba: np.ndarray,
+    dx: int,
+    dy: int,
+    alpha_scale: float,
+    skew_x: float,
+    anchor_y: float,
+) -> None:
+    dh, dw, _ = dst_rgb.shape
+    sh, sw, _ = src_rgba.shape
+    y0 = max(0, dy)
+    y1 = min(dh, dy + sh)
+    if y0 >= y1:
+        return
+    a_fac = alpha_scale / 255.0
+    for y in prange(y0, y1):
+        sy = y - dy
+        shift = skew_x * (sy - anchor_y)
+        shift_i = int(round(shift))
+        # dst x = dx + sx - shift_i -> sx = x - dx + shift_i
+        x0 = max(0, dx - shift_i)
+        x1 = min(dw, dx - shift_i + sw)
+        for x in range(x0, x1):
+            sx = x - dx + shift_i
+            if sx < 0 or sx >= sw:
+                continue
+            sa = src_rgba[sy, sx, 3]
+            if sa == 0:
+                continue
+            a = sa * a_fac
+            if a >= 0.998:
+                dst_rgb[y, x, 0] = src_rgba[sy, sx, 0]
+                dst_rgb[y, x, 1] = src_rgba[sy, sx, 1]
+                dst_rgb[y, x, 2] = src_rgba[sy, sx, 2]
+            else:
+                ia = 1.0 - a
+                dst_rgb[y, x, 0] = np.uint8(min(255.0, src_rgba[sy, sx, 0] * a + dst_rgb[y, x, 0] * ia + 0.5))
+                dst_rgb[y, x, 1] = np.uint8(min(255.0, src_rgba[sy, sx, 1] * a + dst_rgb[y, x, 1] * ia + 0.5))
+                dst_rgb[y, x, 2] = np.uint8(min(255.0, src_rgba[sy, sx, 2] * a + dst_rgb[y, x, 2] * ia + 0.5))
+
+
+@njit(parallel=True, cache=True)
 def _wavy_reveal_nb(dst_rgb: np.ndarray, paper_rgb: np.ndarray, front_x: np.ndarray, soft: float) -> None:
     h, w, _ = dst_rgb.shape
     inv_soft = 1.0 / soft
@@ -490,17 +533,22 @@ def stamp_rgba_sprite(
     skew_x: float = 0.0,
     anchor_y_frac: float = 1.0,
 ) -> None:
-    """Fast Numba-accelerated alpha composite with optional subtle wind skew around root."""
+    """Fast Numba-accelerated alpha composite with optional zero-copy wind shear around root."""
     if alpha <= 0.01:
         return
-    src = sprite_rgba
+    a = float(clamp(alpha))
     if abs(skew_x) > 0.001:
-        sh, sw, _ = sprite_rgba.shape
-        im = Image.fromarray(sprite_rgba, mode="RGBA")
-        anchor_y = sh * anchor_y_frac
-        im = im.transform((sw, sh), Image.Transform.AFFINE, (1.0, skew_x, -skew_x * anchor_y, 0.0, 1.0, 0.0), resample=Image.Resampling.BILINEAR)
-        src = np.asarray(im, dtype=np.uint8)
-    _blend_rgba_nb(dst_rgb[:, :, :3], src, int(dx), int(dy), float(clamp(alpha)))
+        _blend_rgba_sheared_nb(
+            dst_rgb[:, :, :3],
+            sprite_rgba,
+            int(dx),
+            int(dy),
+            a,
+            float(skew_x),
+            float(sprite_rgba.shape[0] * anchor_y_frac),
+        )
+    else:
+        _blend_rgba_nb(dst_rgb[:, :, :3], sprite_rgba, int(dx), int(dy), a)
 
 
 def wavy_edge_x_reveal(dst_rgb: np.ndarray, paper_rgb: np.ndarray, rev_x: float, t: float, scale: float = 1.0) -> None:

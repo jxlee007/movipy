@@ -12,13 +12,16 @@ build/
 
 # Rendered films, intermediates & media caches
 films/
-out/
-*.mp4
+out/_*/
+out/*.wav
+out/*.mp3
 *.mov
 *.mkv
 *.wav
 *.mp3
-*.srt
+!out/*.mp4
+!out/*_still.png
+!out/*.srt
 !styles/*/*.srt
 movipy/audio/instruments/
 !movipy/audio/instruments/.gitkeep

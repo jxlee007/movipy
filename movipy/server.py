@@ -156,6 +156,7 @@ def _render_home_html() -> bytes:
     featured_videos = []
     for slug in (
         "impasto",
+        "watercolor",
         "twilight-cape-toon",
         "angular-ninja-toon",
         "swiss-motion",
