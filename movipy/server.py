@@ -1,6 +1,7 @@
 """Pure-Python zero-JS HTTP server on port 3000 for inspecting Movipy styles and renders."""
 from __future__ import annotations
 
+import ast
 import html
 import json
 import mimetypes
@@ -14,32 +15,106 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parent.parent
 STYLES_DIR = ROOT / "styles"
 OUT_DIR = ROOT / "out"
+DOCS_CARDS_DIR = ROOT / "docs" / "readme" / "cards"
+PRESETS_FILE = ROOT / "movipy" / "presets" / "__init__.py"
+README_INDEX_FILE = STYLES_DIR / "README.md"
+
+
+def _load_preset_overrides() -> tuple[dict[str, str], dict[str, tuple]]:
+    cat_family: dict[str, str] = {}
+    slug_overrides: dict[str, tuple] = {}
+    if not PRESETS_FILE.is_file():
+        return cat_family, slug_overrides
+    try:
+        tree = ast.parse(PRESETS_FILE.read_text(encoding="utf-8"))
+        for node in tree.body:
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if isinstance(target, ast.Name) and target.id == "_CATEGORY_FAMILY":
+                        cat_family = ast.literal_eval(node.value)
+                    elif isinstance(target, ast.Name) and target.id == "_SLUG_OVERRIDES":
+                        slug_overrides = ast.literal_eval(node.value)
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.value is not None:
+                if node.target.id == "_CATEGORY_FAMILY":
+                    cat_family = ast.literal_eval(node.value)
+                elif node.target.id == "_SLUG_OVERRIDES":
+                    slug_overrides = ast.literal_eval(node.value)
+    except Exception:
+        pass
+    return cat_family, slug_overrides
+
+
+def _load_readme_index() -> dict[str, dict]:
+    indexed: dict[str, dict] = {}
+    if not README_INDEX_FILE.is_file():
+        return indexed
+    cur_cat_en = ""
+    cur_cat_hi = ""
+    for raw_line in README_INDEX_FILE.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if line.startswith("## "):
+            heading = line[3:].strip()
+            if " · " in heading:
+                cur_cat_en, cur_cat_hi = (part.strip() for part in heading.split(" · ", 1))
+            else:
+                cur_cat_en, cur_cat_hi = heading, ""
+            continue
+        m = re.match(r"^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*\[`([a-z0-9-]+)`\]", line)
+        if not m:
+            continue
+        num, en_name, hi_name, slug = m.groups()
+        needs_image = "✦" in en_name
+        indexed[slug] = {
+            "slug": slug,
+            "num": num,
+            "en": en_name.replace("✦", "").strip(),
+            "hi": hi_name.strip(),
+            "category_en": cur_cat_en,
+            "category_hi": cur_cat_hi,
+            "needs_image": needs_image,
+        }
+    return indexed
+
+
+def _find_poster_url(slug: str) -> str | None:
+    if (STYLES_DIR / slug / "poster.jpg").is_file():
+        return f"/styles/{slug}/poster.jpg"
+    if (DOCS_CARDS_DIR / f"{slug}-poster.webp").is_file():
+        return f"/docs/readme/cards/{slug}-poster.webp"
+    return None
 
 
 def _load_styles() -> list[dict]:
-    items = []
-    if not STYLES_DIR.exists():
-        return items
-    presets = {}
-    try:
-        from movipy.presets import load_all_presets
+    by_slug: dict[str, dict] = _load_readme_index()
+    cat_family, slug_overrides = _load_preset_overrides()
 
-        presets = load_all_presets()
-    except Exception:
-        presets = {}
-    for sjson in sorted(STYLES_DIR.glob("*/style.json")):
-        if sjson.parent.name == "_template":
-            continue
-        try:
-            data = json.loads(sjson.read_text(encoding="utf-8"))
-            slug = str(data.get("slug", ""))
-            p = presets.get(slug)
-            if p is not None:
-                data.setdefault("family", p.family)
-                data.setdefault("palette", {"bg": p.bg, "accent": p.accent, "fg": p.fg})
-            items.append(data)
-        except Exception:
-            continue
+    if STYLES_DIR.exists():
+        for sjson in sorted(STYLES_DIR.glob("*/style.json")):
+            if sjson.parent.name == "_template":
+                continue
+            try:
+                data = json.loads(sjson.read_text(encoding="utf-8"))
+                slug = str(data.get("slug", sjson.parent.name))
+                merged = dict(by_slug.get(slug, {}))
+                merged.update(data)
+                merged["slug"] = slug
+                by_slug[slug] = merged
+            except Exception:
+                continue
+
+    items: list[dict] = []
+    for slug, data in by_slug.items():
+        cat_en = str(data.get("category_en", ""))
+        fam = data.get("family") or cat_family.get(cat_en, "")
+        if fam:
+            data["family"] = fam
+        if "palette" not in data and slug in slug_overrides:
+            ov = slug_overrides[slug]
+            data["palette"] = {"bg": ov[0], "fg": ov[1], "accent": ov[2], "alt": ov[3]}
+        poster = _find_poster_url(slug)
+        if poster:
+            data["poster_url"] = poster
+        items.append(data)
 
     def _sort_key(d: dict) -> tuple[int, str]:
         raw = str(d.get("num", "999"))
@@ -109,6 +184,7 @@ def _render_home_html() -> bytes:
 
         vid = r.get("hd_mp4") or r.get("draft_mp4")
         still = r.get("hd_still") or r.get("draft_still")
+        poster_url = s.get("poster_url")
         if vid:
             poster = f' poster="{html.escape(still)}"' if still else ""
             preview_html = (
@@ -117,6 +193,8 @@ def _render_home_html() -> bytes:
             )
         elif still:
             preview_html = f'<div class="card-media"><img src="{html.escape(still)}" alt="{html.escape(en)}" loading="lazy"></div>'
+        elif poster_url:
+            preview_html = f'<div class="card-media"><img src="{html.escape(str(poster_url))}" alt="{html.escape(en)}" loading="lazy"></div>'
         else:
             preview_html = ""
 
@@ -347,6 +425,21 @@ class MovipyPreviewHandler(BaseHTTPRequestHandler):
             rel = Path(req_path.lstrip("/"))
             target = (ROOT / rel).resolve()
             if target.parent == OUT_DIR.resolve() or OUT_DIR.resolve() in target.parents:
+                self._send_file(target)
+                return
+
+        if req_path.startswith("/docs/readme/cards/"):
+            rel = Path(req_path.lstrip("/"))
+            target = (ROOT / rel).resolve()
+            cards_root = DOCS_CARDS_DIR.resolve()
+            if target.parent == cards_root and target.suffix.lower() in (".webp", ".jpg", ".jpeg", ".png"):
+                self._send_file(target)
+                return
+
+        m_poster = re.match(r"^/styles/([a-z0-9-]+)/poster\.jpg$", req_path)
+        if m_poster:
+            target = (STYLES_DIR / m_poster.group(1) / "poster.jpg").resolve()
+            if STYLES_DIR.resolve() in target.parents:
                 self._send_file(target)
                 return
 

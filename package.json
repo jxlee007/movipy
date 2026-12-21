@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "if [ -x .venv/bin/python ]; then exec .venv/bin/python movipy/server.py; else exec python3 movipy/server.py; fi",
     "start": "if [ -x .venv/bin/python ]; then exec .venv/bin/python movipy/server.py; else exec python3 movipy/server.py; fi",
-    "build": "if [ -x .venv/bin/python ]; then exec .venv/bin/python -m compileall -q movipy styles tests; else exec python3 -m compileall -q movipy styles tests; fi",
-    "lint": "if [ -x .venv/bin/ruff ]; then exec .venv/bin/ruff check movipy tests styles; elif [ -x .venv/bin/python ]; then exec .venv/bin/python -m compileall -q movipy styles tests; else exec python3 -m compileall -q movipy styles tests; fi"
+    "build": "dirs='movipy styles'; [ -d tests ] && dirs=\"$dirs tests\"; if [ -x .venv/bin/python ]; then exec .venv/bin/python -m compileall -q $dirs; else exec python3 -m compileall -q $dirs; fi",
+    "lint": "dirs='movipy styles'; [ -d tests ] && dirs=\"$dirs tests\"; if [ -x .venv/bin/ruff ]; then exec .venv/bin/ruff check $dirs; elif [ -x .venv/bin/python ]; then exec .venv/bin/python -m compileall -q $dirs; else exec python3 -m compileall -q $dirs; fi"
   },
   "dependencies": {},
   "devDependencies": {}
