@@ -11,6 +11,7 @@ dist/
 build/
 
 # Rendered films, intermediates & media caches
+audit/
 films/
 out/_*/
 out/*.wav
@@ -18,7 +19,6 @@ out/*.mp3
 *.mov
 *.mkv
 *.wav
-*.mp3
 !out/*.mp4
 !out/*_still.png
 !out/*.srt
