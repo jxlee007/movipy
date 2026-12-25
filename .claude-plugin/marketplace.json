@@ -1,0 +1,16 @@
+{
+  "name": "movipy-marketplace",
+  "owner": {
+    "name": "jxlee"
+  },
+  "metadata": {
+    "description": "Movipy skills: pure-Python film styles for coding agents."
+  },
+  "plugins": [
+    {
+      "name": "movipy",
+      "source": "./plugin",
+      "description": "Make a pure-Python film in one of Movipy's 101 code-rendered styles: your agent directs, draws, scores and mixes it."
+    }
+  ]
+}
