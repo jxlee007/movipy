@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import warnings
 
 from .. import fx, gl3d, ui
 from ..canvas import Canvas, parse_color
@@ -135,7 +136,97 @@ def _draw_instruments(c: Canvas, p: StylePreset, t: float, dur: float, beat: flo
         c.text(f"T+{t:05.2f}s  //  CH-01", c.w * 0.18, c.h * 0.20, size=22, color=p.fg, role="mono", align="left", track_id="hud_tc", pass_check=True)
 
 
-def render_style_frame(c: Canvas, p: StylePreset, t: float, dur: float, frame_idx: int = 0) -> None:
+MOTIF_ROUTINES: dict[str, str] = {
+    "deco_arch": "deco_arch",
+    "spy_band": "deco_arch",
+    "constructivist": "deco_arch",
+    "swiss_grid": "swiss_grid",
+    "bauhaus": "swiss_grid",
+    "pictograms": "swiss_grid",
+    "microgame": "swiss_grid",
+    "rhythm_bars": "swiss_grid",
+    "angular_ninja": "angular_ninja",
+    "twilight_cape": "twilight_cape",
+    "fireflies": "fireflies",
+    "flow_field": "flow_field",
+    "pcb": "flow_field",
+    "neon": "flow_field",
+    "lissajous": "lissajous",
+    "papercut": "papercut",
+    "lightbox": "papercut",
+    "shadow_stage": "papercut",
+    "ink_mountain": "ink_wash",
+    "watercolor": "ink_wash",
+    "impasto": "ink_wash",
+    "ukiyoe_wave": "ink_wash",
+    "blueprint": "blueprint_grid_dial",
+    "iso_story": "iso_city",
+    "bricks_3d": "iso_city",
+    "popup_3d": "iso_city",
+    "lowpoly": "iso_city",
+    "memphis": "iso_city",
+    "data_phys": "iso_city",
+    "white_model": "iso_city",
+    "crayon_3d": "iso_city",
+    "dataviz": "chart_combo",
+    "transit": "chart_combo",
+    "blobs": "chart_combo",
+    "map_3d": "chart_combo",
+    "radar": "radar",
+    "sat_brief": "radar",
+    "lidar": "lidar",
+    "xray_scan": "scan_overlay",
+    "thermal": "scan_overlay",
+}
+
+_ROUTINE_COUNTS: dict[str, int] = {}
+for _r in MOTIF_ROUTINES.values():
+    _ROUTINE_COUNTS[_r] = _ROUTINE_COUNTS.get(_r, 0) + 1
+
+_WARNED_MOTIFS: set[tuple[str, str]] = set()
+
+
+def classify_motif(motif: str) -> tuple[str, str]:
+    """Return (status, routine_group) where status is 'dedicated', 'shared', or 'generic_fallback'."""
+    routine = MOTIF_ROUTINES.get(motif)
+    if routine is None:
+        return "generic_fallback", "family_generic"
+    if _ROUTINE_COUNTS.get(routine, 0) == 1:
+        return "dedicated", routine
+    return "shared", routine
+
+
+def render_style_frame(
+    c: Canvas,
+    p: StylePreset,
+    t: float,
+    dur: float,
+    frame_idx: int = 0,
+    strict: bool = False,
+) -> None:
+    status, routine = classify_motif(p.motif)
+    flags = getattr(c, "render_flags", None)
+    if flags is None:
+        flags = set()
+        try:
+            c.render_flags = flags  # type: ignore[attr-defined]
+        except Exception:
+            pass
+    if status == "generic_fallback":
+        msg = (
+            f"Style {p.slug!r} motif {p.motif!r} has no dedicated renderer "
+            f"(falling back to generic {p.family!r} layout)."
+        )
+        if strict:
+            raise NotImplementedError(msg)
+        flags.add("generic_fallback")
+        key = (p.slug, p.motif)
+        if key not in _WARNED_MOTIFS:
+            _WARNED_MOTIFS.add(key)
+            warnings.warn(msg, RuntimeWarning, stacklevel=2)
+    elif status == "shared":
+        flags.add(f"shared_routine:{routine}")
+
     beat = (t * 2.0) % 4.0
     if p.family == "vector_print":
         _draw_vector_print(c, p, t, dur, beat)

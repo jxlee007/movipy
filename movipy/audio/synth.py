@@ -1,9 +1,67 @@
 """Zero-download NumPy synthesizer for authentic film scores across style sound palettes."""
 from __future__ import annotations
 
+import warnings
 import numpy as np
 from .pluck import midi, pluck
 from .sfx import SR, add, bp, lp, noise
+
+PLUCK_INSTRUMENTS: tuple[str, ...] = (
+    "sitar",
+    "sarod",
+    "santoor",
+    "tanpura",
+    "guqin",
+    "pipa",
+    "koto",
+    "banjo",
+    "harp",
+    "kalimba",
+    "music_box",
+    "nylon_guitar",
+    "acoustic_guitar",
+    "upright_bass_pizz",
+)
+
+OSCILLATOR_INSTRUMENTS: tuple[str, ...] = (
+    "chip",
+    "pulse",
+    "retro",
+    "brass",
+    "horn",
+    "trumpet",
+    "bell",
+    "celesta",
+    "chime",
+    "glockenspiel",
+    "bass",
+    "upright_bass",
+    "sub",
+    "pad",
+    "strings",
+    "drone",
+    "cello",
+    "bowed_strings",
+    "violin",
+    "accordion",
+    "musette",
+    "concertina",
+    "woodwind",
+    "bansuri",
+    "flute",
+    "clarinet",
+    "felt_piano",
+    "piano",
+    "marimba",
+    "electric",
+)
+
+KNOWN_INSTRUMENTS: frozenset[str] = frozenset(PLUCK_INSTRUMENTS) | frozenset(OSCILLATOR_INSTRUMENTS) | {"tabla"}
+_WARNED_INSTRUMENTS: set[str] = set()
+
+
+def is_known_instrument(inst: str) -> bool:
+    return inst in KNOWN_INSTRUMENTS
 
 
 def _hz(p) -> float:
@@ -15,9 +73,10 @@ def synth_note(
     pitch,
     dur: float,
     vel: float = 0.75,
+    strict: bool = False,
 ) -> np.ndarray:
     """Fast procedural note in 48 kHz mono float32 without downloading external sample packs."""
-    if inst in ("sitar", "sarod", "santoor", "tanpura", "guqin", "pipa", "koto", "banjo", "harp", "kalimba", "music_box", "nylon_guitar", "acoustic_guitar", "upright_bass_pizz"):
+    if inst in PLUCK_INSTRUMENTS:
         return pluck(inst, pitch, dur=dur, vel=vel)
 
     f = _hz(pitch)
@@ -72,8 +131,34 @@ def synth_note(
         hammer = lp(noise(n / SR), 750) * np.exp(-t / 0.018) * 0.16
         raw = lp(raw, 1850.0) + hammer
         env = np.minimum(1.0, t / 0.016) * np.exp(-t / max(0.45, dur * 1.1))
+    elif inst == "marimba":
+        # Tuned rosewood bar (1 : 3.99 : 9.9 partials) + soft yarn mallet transient
+        mallet = bp(noise(n / SR), 700, 2600) * np.exp(-t / 0.008) * 0.22
+        raw = (
+            np.sin(2 * np.pi * f * t) * 0.85
+            + 0.28 * np.sin(2 * np.pi * (f * 3.99) * t) * np.exp(-t / 0.075)
+            + 0.08 * np.sin(2 * np.pi * (f * 9.9) * t) * np.exp(-t / 0.025)
+            + mallet
+        )
+        raw = lp(raw, 3600.0)
+        env = np.minimum(1.0, t / 0.003) * np.exp(-t / max(0.16, dur * 0.55))
+    elif inst == "electric":
+        # FM tine electric keyboard (Rhodes-inspired carrier + decaying tine modulator + subtle tremolo)
+        mod_index = 1.6 * np.exp(-t / 0.22) + 0.18
+        mod = np.sin(2 * np.pi * (f * 1.0) * t) * mod_index
+        bell_tine = 0.18 * np.sin(2 * np.pi * (f * 7.0) * t) * np.exp(-t / 0.055)
+        trem = 0.90 + 0.10 * np.sin(2 * np.pi * 4.5 * t)
+        raw = (np.sin(2 * np.pi * f * t + mod) * 0.72 + bell_tine) * trem
+        raw = lp(raw, 4200.0)
+        env = np.minimum(1.0, t / 0.005) * np.exp(-t / max(0.32, dur * 0.95))
     else:
-        # Warm electric/acoustic key voice
+        msg = f"Unknown instrument {inst!r}; no dedicated voice defined."
+        if strict:
+            raise ValueError(msg)
+        if inst not in _WARNED_INSTRUMENTS:
+            _WARNED_INSTRUMENTS.add(inst)
+            warnings.warn(f"{msg} Falling back to generic key voice.", RuntimeWarning, stacklevel=2)
+        # Generic key fallback (draft mode only)
         raw = np.sin(2 * np.pi * f * t) + 0.35 * np.sin(4 * np.pi * f * t) * np.exp(-t / 0.4) + 0.15 * np.sin(6 * np.pi * f * t) * np.exp(-t / 0.2)
         env = np.minimum(1.0, t / 0.006) * np.exp(-t / max(0.25, dur * 0.85))
 
@@ -97,7 +182,7 @@ def tabla_hit(kind: str = "na", v: float = 0.8) -> np.ndarray:
     return (y * v * 0.38).astype(np.float32)
 
 
-def render_score(events: list[tuple], dur: float, room_mix: float = 0.15) -> np.ndarray:
+def render_score(events: list[tuple], dur: float, room_mix: float = 0.15, strict: bool = False) -> np.ndarray:
     """Render [(t, inst, pitch_or_hit, dur, vel, pan), ...] into stereo float32 @ 48 kHz."""
     buf = np.zeros((max(1, int(dur * SR)), 2), dtype=np.float32)
     for ev in events:
@@ -105,7 +190,7 @@ def render_score(events: list[tuple], dur: float, room_mix: float = 0.15) -> np.
         if inst == "tabla":
             y = tabla_hit(str(pitch or "na"), v=float(vel))
         else:
-            y = synth_note(inst, pitch, float(ndur or 0.5), vel=float(vel))
+            y = synth_note(inst, pitch, float(ndur or 0.5), vel=float(vel), strict=strict)
         add(buf, y, float(t0), gain=1.0, pan=float(pan))
     if room_mix > 0.01:
         delay = int(0.023 * SR)

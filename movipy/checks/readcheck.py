@@ -48,8 +48,14 @@ def check_frames(
             key = f"{bid}\0{txt}"
             if b.get("pass"):
                 continue
-            if not (b["x0"] >= 0 and b["y0"] >= 0 and b["x1"] <= w and b["y1"] <= h):
-                partial.setdefault(key, {"id": bid, "text": txt, "t0": t})
+            in_bounds = b["x0"] >= 0 and b["y0"] >= 0 and b["x1"] <= w and b["y1"] <= h
+            if not in_bounds:
+                p = partial.setdefault(
+                    key,
+                    {"id": bid, "text": txt, "t0": t, "t1": t, "frames": 0},
+                )
+                p["t1"] = t
+                p["frames"] += 1
                 continue
             vis.add(key)
             s = seen.setdefault(key, {"id": bid, "text": txt, "t0": t, "run": 0.0, "done": False})
@@ -59,20 +65,26 @@ def check_frames(
             if k not in vis:
                 s["done"] = True
 
-    for k in list(partial):
-        if k in seen:
-            del partial[k]
-
     bad = 0
-    for s in seen.values():
+    for key, s in seen.items():
         need = required_hold(s["text"], min_hold=min_hold)
-        ok = s["run"] >= need - 1e-6
+        clipped = partial.get(key)
+        hold_ok = s["run"] >= need - 1e-6
+        ok = hold_ok and clipped is None
         if not ok:
             bad += 1
+        status = "OK " if ok else "BAD"
+        clip_note = ""
+        if clipped is not None:
+            clip_note = f" CLIPPED({clipped['frames']}f @ {clipped['t0']:.2f}-{clipped['t1']:.2f}s)"
         lines.append(
-            f"{'OK ' if ok else 'BAD'} {s['id']:<18s} t={s['t0']:5.2f}s need={need:4.2f}s got={s['run']:4.2f}s {s['text'][:32]!r}"
+            f"{status} {s['id']:<18s} t={s['t0']:5.2f}s need={need:4.2f}s got={s['run']:4.2f}s{clip_note} {s['text'][:32]!r}"
         )
-    for s in partial.values():
+    for key, s in partial.items():
+        if key in seen:
+            continue
         bad += 1
-        lines.append(f"BAD {s['id']:<18s} t={s['t0']:5.2f}s out-of-frame {s['text'][:32]!r}")
+        lines.append(
+            f"BAD {s['id']:<18s} t={s['t0']:5.2f}s out-of-frame({s['frames']}f @ {s['t0']:.2f}-{s['t1']:.2f}s) {s['text'][:32]!r}"
+        )
     return bad == 0, lines

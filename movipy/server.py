@@ -162,9 +162,62 @@ def _is_light_hex(hex_col: str) -> bool:
         return False
 
 
+def _load_contract_report() -> dict:
+    report_path = OUT_DIR / "motif_contract.json"
+    if report_path.is_file():
+        try:
+            return json.loads(report_path.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    contracts_file = ROOT / "movipy" / "checks" / "contracts.py"
+    if contracts_file.is_file():
+        try:
+            import importlib.util
+
+            spec = importlib.util.spec_from_file_location("movipy_contracts_srv", contracts_file)
+            if spec is not None and spec.loader is not None:
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                audit = mod.audit_coverage()
+                audit["pixel_contract_status"] = "pending_runtime"
+                return audit
+        except Exception:
+            pass
+    return {
+        "total_styles": 0,
+        "motif_summary": {"dedicated": 0, "shared": 0, "generic_fallback": 0},
+        "voice_summary": {"dedicated": 0, "fallback": 0},
+        "pixel_contract_status": "pending_runtime",
+        "styles": {},
+    }
+
+
+def _load_qc_reports() -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    qc_dir = OUT_DIR / "qc"
+    if not qc_dir.is_dir():
+        return out
+    for p in sorted(qc_dir.glob("*.json")):
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            out[str(data.get("slug") or p.stem)] = data
+        except Exception:
+            continue
+    return out
+
+
 def _render_home_html() -> bytes:
     styles = _load_styles()
     renders = _find_renders()
+    contract = _load_contract_report()
+    contract_styles = contract.get("styles") or {}
+    qc_reports = _load_qc_reports()
+    motif_sum = contract.get("motif_summary") or {}
+    voice_sum = contract.get("voice_summary") or {}
+    total_contract = int(contract.get("total_styles") or len(styles))
+    pixel_status = str(contract.get("pixel_contract_status") or "pending_runtime")
+    qc_pass = sum(1 for r in qc_reports.values() if r.get("status") == "PASS")
+    qc_fail = sum(1 for r in qc_reports.values() if r.get("status") == "FAIL")
     rendered_count = sum(1 for s in styles if ("hd_mp4" in renders.get(str(s.get("slug", "")), {}) or "draft_mp4" in renders.get(str(s.get("slug", "")), {})))
 
     cards_html: list[str] = []
@@ -209,6 +262,34 @@ def _render_home_html() -> bytes:
             srt = r.get("hd_srt") or r.get("draft_srt", "")
             media_parts.append(f'<a href="{html.escape(srt)}">SRT</a>')
 
+        c_entry = contract_styles.get(slug) or {}
+        m_status = str(c_entry.get("motif_status", "generic_fallback"))
+        routine_group = str(c_entry.get("routine_group", "family_generic"))
+        v_status = str(c_entry.get("voice_status", "fallback"))
+        s_role = str(c_entry.get("sound_role", ""))
+        if m_status == "dedicated":
+            motif_tag = '<span class="tag tag-ok">Dedicated</span>'
+        elif m_status == "shared":
+            motif_tag = f'<span class="tag tag-warn" title="Shared routine: {html.escape(routine_group)}">Shared: {html.escape(routine_group)}</span>'
+        else:
+            motif_tag = '<span class="tag tag-bad">Generic Fallback</span>'
+
+        voice_tag = (
+            f'<span class="tag tag-ok">Voice: {html.escape(s_role)}</span>'
+            if (v_status == "dedicated" and s_role)
+            else f'<span class="tag tag-bad">Voice Fallback</span>'
+        )
+        qc_rep = qc_reports.get(slug)
+        if qc_rep is None:
+            qc_tag = '<span class="tag tag-muted">QC: Not Run</span>'
+        elif qc_rep.get("status") == "PASS":
+            qc_tag = '<span class="tag tag-ok">QC: PASS</span>'
+        elif qc_rep.get("status") == "FAIL":
+            failed = ", ".join(str(x) for x in (qc_rep.get("failed_gates") or []))
+            qc_tag = f'<span class="tag tag-bad" title="{html.escape(failed)}">QC: FAIL</span>'
+        else:
+            qc_tag = '<span class="tag tag-muted">QC: Skip</span>'
+
         media_html = (
             f'<div class="links">{" · ".join(media_parts)}</div>'
             if media_parts
@@ -225,6 +306,7 @@ def _render_home_html() -> bytes:
     <div class="hi">{html.escape(hi)}</div>
     <h2>{html.escape(en)}</h2>
     <div class="meta">{html.escape(cat)} · <code>{html.escape(slug)}</code></div>
+    <div class="tags">{motif_tag}{voice_tag}{qc_tag}</div>
     <p>{html.escape(line)}</p>
     {media_html}
   </div>
@@ -299,16 +381,38 @@ def _render_home_html() -> bytes:
   .cmd {{ font-family:monospace; font-size:11px; color:#9aa3b2; background:#101318; padding:6px 8px; border-radius:4px; }}
   .links {{ font-size:13px; }}
   .links a {{ color:#8ecae6; text-decoration:none; font-weight:600; }}
+  .audit-strip {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin:16px 0 14px; }}
+  .stat {{ background:var(--card); border:1px solid var(--line); border-radius:6px; padding:10px 12px; }}
+  .stat .k {{ font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); }}
+  .stat .v {{ font-size:19px; font-weight:700; margin-top:2px; font-variant-numeric:tabular-nums; }}
+  .v-ok {{ color:#4ade80; }}
+  .v-warn {{ color:#fbbf24; }}
+  .v-bad {{ color:#f87171; }}
+  .tags {{ display:flex; flex-wrap:wrap; gap:5px; margin:2px 0 4px; }}
+  .tag {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; letter-spacing:0.02em; padding:2px 6px; border-radius:3px; border:1px solid var(--line); white-space:nowrap; }}
+  .tag-ok {{ color:#86efac; border-color:#166534; background:#052e16; }}
+  .tag-warn {{ color:#fde68a; border-color:#92400e; background:#271a05; }}
+  .tag-bad {{ color:#fca5a5; border-color:#991b1b; background:#2b0d0d; }}
+  .tag-muted {{ color:#9aa3b2; border-color:#2d3340; background:#11141a; }}
 </style>
 </head>
 <body>
 <header>
   <h1>Movipy · Pure-Python Film Engine</h1>
   <p class="sub">{len(styles)} styles ({rendered_count}/{len(styles)} rendered) · Zero JavaScript · HarfBuzz Hindi (Devanagari) + English · Single-buffer CPU/SIMD + FFmpeg pipe</p>
+  <div class="audit-strip">
+    <div class="stat"><div class="k">Dedicated Motifs</div><div class="v v-ok">{int(motif_sum.get("dedicated", 0))} / {total_contract}</div></div>
+    <div class="stat"><div class="k">Shared Routines</div><div class="v v-warn">{int(motif_sum.get("shared", 0))} / {total_contract}</div></div>
+    <div class="stat"><div class="k">Generic Fallback</div><div class="v v-bad">{int(motif_sum.get("generic_fallback", 0))} / {total_contract}</div></div>
+    <div class="stat"><div class="k">Audio Voices</div><div class="v v-ok">{int(voice_sum.get("dedicated", 0))} / {total_contract}</div></div>
+    <div class="stat"><div class="k">Pixel Contract</div><div class="v {'v-ok' if pixel_status == 'PASS' else ('v-bad' if pixel_status == 'FAIL' else 'v-warn')}">{html.escape(pixel_status.replace('_', ' ').upper())}</div></div>
+    <div class="stat"><div class="k">QC Reports</div><div class="v">{qc_pass} pass · {qc_fail} fail · {max(0, len(styles) - qc_pass - qc_fail)} unrun</div></div>
+  </div>
   <div class="cli">
     <code>movipy list</code>
+    <code>movipy contract --strict</code>
     <code>movipy preview swiss-motion --mode draft</code>
-    <code>movipy render-demos --mode draft</code>
+    <code><a href="/contract.json" style="color:#8ecae6;text-decoration:none;">/contract.json</a></code>
   </div>
 </header>
 <main>
@@ -419,6 +523,19 @@ class MovipyPreviewHandler(BaseHTTPRequestHandler):
             self.send_response(HTTPStatus.NO_CONTENT)
             self.send_header("Content-Length", "0")
             self.end_headers()
+            return
+
+        if req_path == "/contract.json":
+            payload = json.dumps(_load_contract_report(), ensure_ascii=False).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            if self.command != "HEAD":
+                try:
+                    self.wfile.write(payload)
+                except (BrokenPipeError, ConnectionResetError):
+                    return
             return
 
         if req_path.startswith("/out/"):

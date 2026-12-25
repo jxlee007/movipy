@@ -1,9 +1,9 @@
 """Devanagari (Hindi) + Latin font resolution and HarfBuzz/RAQM shaping engine.
 
-CRITICAL RULE: Never use raw skia.Canvas.drawString() for Devanagari text, as it
-breaks matras and conjuncts. All Devanagari rendering shapes glyphs with HarfBuzz
-via Pillow's RAQM layout engine (libharfbuzz + libfribidi) or skia.textlayout
-ParagraphBuilder before compositing into the frame buffer.
+CRITICAL RULE: Never use raw drawString() for Devanagari text, as it breaks
+matras and conjuncts. All Devanagari rendering in this module shapes glyphs
+with HarfBuzz via Pillow's RAQM layout engine (libharfbuzz + libfribidi)
+before compositing into the frame buffer.
 """
 from __future__ import annotations
 

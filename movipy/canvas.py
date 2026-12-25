@@ -1,4 +1,4 @@
-"""Single-buffer 2D drawing canvas (Skia CPU surface when available, zero-OS-dep Pillow+RAQM+NumPy fallback)."""
+"""Single-buffer 2D drawing canvas (Pillow + HarfBuzz/RAQM + NumPy RGBA backing buffer)."""
 from __future__ import annotations
 
 import math
@@ -39,12 +39,13 @@ def parse_color(c: Color, alpha: float | None = None) -> tuple[int, int, int, in
     )
 
 
-def _try_skia():
+def _pil_shares_array(img: Image.Image, arr: np.ndarray) -> bool:
+    """Measure whether a PIL image aliases the given NumPy array memory."""
     try:
-        import skia  # type: ignore
-        return skia
+        view = np.asarray(img)
+        return bool(np.shares_memory(arr, view))
     except Exception:
-        return None
+        return False
 
 
 class Canvas:
@@ -60,33 +61,28 @@ class Canvas:
         self.buf[:, :, 3] = 255
         self._img = Image.fromarray(self.buf[:, :, :3], mode="RGB")
         self._draw = ImageDraw.Draw(self._img, "RGBA")
-        self._skia = _try_skia()
-        self._sk_surface = None
-        if self._skia is not None:
-            try:
-                info = self._skia.ImageInfo.Make(
-                    self.w, self.h, self._skia.kRGBA_8888_ColorType, self._skia.kUnpremul_AlphaType
-                )
-                self._sk_surface = self._skia.Surface.MakeRasterDirect(info, self.buf)
-            except Exception:
-                self._sk_surface = None
+        self._pil_shares_buf = _pil_shares_array(self._img, self.buf[:, :, :3])
         self._pil_dirty = False
         self._buf_dirty = False
         self.texts_frame: list[dict] = []
+        self.render_flags: set[str] = set()
 
     def sync_from_buf(self) -> None:
         """Refresh PIL view after direct NumPy/Numba in-place buffer writes."""
         self._img = Image.fromarray(self.buf[:, :, :3], mode="RGB")
         self._draw = ImageDraw.Draw(self._img, "RGBA")
+        self._pil_shares_buf = _pil_shares_array(self._img, self.buf[:, :, :3])
         self._buf_dirty = False
         self._pil_dirty = False
 
     def sync_to_buf(self) -> None:
-        """Copy PIL raster changes back into pre-allocated self.buf only when PIL draw was used."""
-        if self._pil_dirty:
+        """Copy PIL raster changes back into self.buf only when PIL does not alias self.buf."""
+        if not self._pil_dirty:
+            return
+        if not self._pil_shares_buf:
             self.buf[:, :, :3] = np.asarray(self._img, dtype=np.uint8)
-            self.buf[:, :, 3] = 255
-            self._pil_dirty = False
+        self.buf[:, :, 3] = 255
+        self._pil_dirty = False
 
     def _ensure_pil(self) -> None:
         """Ensure PIL image reflects buffer writes before drawing PIL shapes."""
@@ -414,3 +410,37 @@ class Canvas:
                 "pass": bool(pass_check),
             })
         return box
+
+
+def benchmark_canvas(w: int = 1920, h: int = 1080, iters: int = 20) -> dict[str, object]:
+    """Measure frame time and verify whether PIL shares memory with the RGBA backing buffer."""
+    import time
+
+    c = Canvas(w, h)
+    # Warm-up
+    c.clear("#10141c")
+    c.rect(120, 120, 420, 220, fill="#e1251b")
+    c.sync_to_buf()
+
+    t0 = time.perf_counter()
+    for i in range(max(1, iters)):
+        c.clear("#10141c")
+        c.rect(100 + (i % 10), 120, 480, 240, fill="#e1251b", stroke="#ffffff", width=3.0)
+        c.circle(w * 0.5, h * 0.5, 110, fill="#38bdf8")
+        c.sync_to_buf()
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0 / max(1, iters)
+
+    t1 = time.perf_counter()
+    for _ in range(max(1, iters)):
+        c._pil_dirty = True
+        c.buf[:, :, :3] = np.asarray(c._img, dtype=np.uint8)
+        c._pil_dirty = False
+    copy_ms = (time.perf_counter() - t1) * 1000.0 / max(1, iters)
+
+    return {
+        "width": w,
+        "height": h,
+        "pil_shares_buf": bool(c._pil_shares_buf),
+        "avg_frame_ms": round(elapsed_ms, 3),
+        "avg_explicit_copy_ms": round(copy_ms, 3),
+    }

@@ -14,12 +14,12 @@ from PIL import Image
 from . import ui
 from .audio import sfx, synth
 from .canvas import Canvas
-from .checks import readcheck, srt
+from .checks import qc, readcheck, srt
 from .presets import StylePreset, get_preset
 from .presets.families import render_style_frame
 from .tts import synthesize_cues
 
-_HW_PROBED: str | None = None
+_HW_PROBED: dict[tuple[int, int, str], str] = {}
 
 
 def _ffmpeg_exe() -> str:
@@ -30,30 +30,76 @@ def _ffmpeg_exe() -> str:
         return "ffmpeg"
 
 
-def detect_encoder(mode: str = "hd", dur: float = 12.0) -> list[str]:
-    """Probe available hardware H.264 encoders (QuickSync, NVENC, VideoToolbox, VAAPI), falling back to libx264."""
-    global _HW_PROBED
+def _probe_hw_encoder(exe: str, cand: str, w: int, h: int, fps: int = 24) -> bool:
+    """Probe a hardware encoder using the exact rawvideo rgba input pipe and geometry."""
+    vf_args: list[str] = []
+    if cand == "h264_vaapi":
+        vf_args = ["-vaapi_device", "/dev/dri/renderD128", "-vf", "format=nv12,hwupload"]
+    frame_bytes = b"\x00" * (w * h * 4)
+    cmd = [
+        exe,
+        "-y",
+        "-loglevel",
+        "error",
+        "-f",
+        "rawvideo",
+        "-vcodec",
+        "rawvideo",
+        "-pix_fmt",
+        "rgba",
+        "-s",
+        f"{w}x{h}",
+        "-r",
+        str(fps),
+        "-i",
+        "-",
+        *vf_args,
+        "-frames:v",
+        "1",
+        "-c:v",
+        cand,
+        "-pix_fmt",
+        "nv12" if cand == "h264_vaapi" else "yuv420p",
+        "-f",
+        "null",
+        "-",
+    ]
+    try:
+        probe = subprocess.run(cmd, input=frame_bytes, capture_output=True, timeout=6)
+        return probe.returncode == 0
+    except Exception:
+        return False
+
+
+def detect_encoder(
+    mode: str = "hd",
+    dur: float = 12.0,
+    w: int | None = None,
+    h: int | None = None,
+    fps: int = 24,
+) -> list[str]:
+    """Probe hardware H.264 encoders against the exact rgba pipe geometry, falling back to libx264."""
+    tw, th = (w, h) if (w and h) else ((854, 480) if mode == "draft" else (1920, 1080))
+    cache_key = (int(tw), int(th), "rgba")
     exe = _ffmpeg_exe()
-    if _HW_PROBED is None:
-        _HW_PROBED = "libx264"
+    if cache_key not in _HW_PROBED:
+        chosen = "libx264"
         try:
             r = subprocess.run([exe, "-hide_banner", "-encoders"], capture_output=True, text=True, timeout=5)
             out = r.stdout
-            for cand in ("h264_videotoolbox", "h264_qsv", "h264_nvenc", "h264_vaapi"):
-                if cand in out:
-                    # Verify the hardware device actually initializes on a 64x64 1-frame null test
-                    probe = subprocess.run(
-                        [exe, "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=64x64:d=0.1", "-c:v", cand, "-f", "null", "-"],
-                        capture_output=True,
-                        timeout=4,
-                    )
-                    if probe.returncode == 0:
-                        _HW_PROBED = cand
-                        break
+            cands = ["h264_videotoolbox", "h264_qsv", "h264_nvenc"]
+            if os.environ.get("MOVIPY_ENABLE_VAAPI") == "1":
+                cands.append("h264_vaapi")
+            for cand in cands:
+                if cand in out and _probe_hw_encoder(exe, cand, int(tw), int(th), fps=fps):
+                    chosen = cand
+                    break
         except Exception:
-            _HW_PROBED = "libx264"
+            chosen = "libx264"
+        _HW_PROBED[cache_key] = chosen
 
-    if _HW_PROBED == "libx264":
+    enc = _HW_PROBED[cache_key]
+    if enc == "libx264":
         if mode == "draft":
             return ["-c:v", "libx264", "-preset", "veryfast", "-crf", "25", "-maxrate", "2200k", "-bufsize", "4400k", "-pix_fmt", "yuv420p"]
         # Keep total file size safely < 28 MiB across all film durations (including ~114s opuses)
@@ -76,7 +122,9 @@ def detect_encoder(mode: str = "hd", dur: float = 12.0) -> list[str]:
             "-pix_fmt",
             "yuv420p",
         ]
-    return ["-c:v", _HW_PROBED, "-pix_fmt", "yuv420p"]
+    if enc == "h264_vaapi":
+        return ["-vaapi_device", "/dev/dri/renderD128", "-vf", "format=nv12,hwupload", "-c:v", enc]
+    return ["-c:v", enc, "-pix_fmt", "yuv420p"]
 
 
 @dataclass
@@ -139,7 +187,7 @@ class Film:
                 return c
         return None
 
-    def render_frame(self, c: Canvas, t: float, frame_idx: int = 0) -> None:
+    def render_frame(self, c: Canvas, t: float, frame_idx: int = 0, strict: bool = False) -> None:
         c.texts_frame = []
         if self.draw_fn is not None:
             self.draw_fn(c, t, self.dur)
@@ -151,11 +199,11 @@ class Film:
                     if sc.draw is not None:
                         sc.draw(c, lt, sc.dur)
                     else:
-                        render_style_frame(c, self.preset, t, self.dur, frame_idx=frame_idx)
+                        render_style_frame(c, self.preset, t, self.dur, frame_idx=frame_idx, strict=strict)
                     break
                 acc += sc.dur
         else:
-            render_style_frame(c, self.preset, t, self.dur, frame_idx=frame_idx)
+            render_style_frame(c, self.preset, t, self.dur, frame_idx=frame_idx, strict=strict)
 
         # Bilingual title plate during opening when using pure preset mode
         if t <= 5.6 and not self.draw_fn and not self.scenes:
@@ -171,10 +219,10 @@ class Film:
                 ui.draw_caption(c, self.preset.slug, cue["hi"], cue["en"], bg=self.preset.bg, border=self.preset.accent)
         c.sync_to_buf()
 
-    def build_audio(self, wav_path: str, tts_mode: str = "none") -> None:
+    def build_audio(self, wav_path: str, tts_mode: str = "none", strict: bool = False) -> None:
         n_samples = max(1, int(self.dur * sfx.SR))
         if self.score:
-            music = synth.render_score(self.score, dur=self.dur)
+            music = synth.render_score(self.score, dur=self.dur, strict=strict)
         else:
             # Auto-generate subtle thematic motif in the style's sound_role
             role = self.preset.sound_role
@@ -188,7 +236,7 @@ class Film:
                 if k % 4 == 0:
                     auto_score.append((k * step, "bass", "C2", 1.8, 0.6, 0.0))
                 k += 1
-            music = synth.render_score(auto_score, dur=self.dur)
+            music = synth.render_score(auto_score, dur=self.dur, strict=strict)
 
         bed = np.zeros((n_samples, 2), dtype=np.float32)
         m_len = min(n_samples, len(music))
@@ -217,14 +265,20 @@ class Film:
 
         sfx.write_wav(wav_path, bed)
 
-    def run_check(self, w: int = 854, h: int = 480, step: float = 0.25) -> tuple[bool, list[str]]:
+    def run_check(
+        self,
+        w: int = 854,
+        h: int = 480,
+        step: float = 0.10,
+        strict: bool = True,
+    ) -> tuple[bool, list[str]]:
         buf = np.zeros((h, w, 4), dtype=np.uint8)
         c = Canvas(w, h, buf=buf)
         samples: list[tuple[float, list[dict]]] = []
         t = 0.0
         idx = 0
         while t <= self.dur + 1e-6:
-            self.render_frame(c, min(t, self.dur), frame_idx=idx)
+            self.render_frame(c, min(t, self.dur), frame_idx=idx, strict=strict)
             samples.append((t, list(c.texts_frame)))
             t += step
             idx += 1
@@ -237,6 +291,9 @@ class Film:
         tts: str = "none",
         still_t: float | None = None,
         check_only: bool = False,
+        strict: bool = False,
+        check_step: float = 0.10,
+        exact_check: bool = False,
     ) -> str:
         w, h, fps = (854, 480, 15) if mode == "draft" else (1920, 1080, self.fps or 24)
         out_dir = os.path.dirname(os.path.abspath(out_mp4))
@@ -246,31 +303,35 @@ class Film:
             srt.write_srt(self.cues, srt_path)
 
         if check_only:
-            ok, report = self.run_check()
+            cw, ch = (1920, 1080) if exact_check else (854, 480)
+            cstep = (1.0 / fps) if exact_check else float(check_step)
+            ok, report = self.run_check(w=cw, h=ch, step=cstep, strict=strict)
             for line in report:
                 print(line)
             if not ok:
                 raise SystemExit("readcheck failed")
-            print(f"OK readcheck passed ({len(report)} text items) -> {srt_path}")
+            print(f"OK readcheck passed ({len(report)} text items, {cw}x{ch} @ step={cstep:.3f}s) -> {srt_path}")
             return srt_path
 
         buf = np.zeros((h, w, 4), dtype=np.uint8)
         canvas = Canvas(w, h, buf=buf)
 
         if still_t is not None:
-            self.render_frame(canvas, float(still_t), frame_idx=int(still_t * fps))
+            self.render_frame(canvas, float(still_t), frame_idx=int(still_t * fps), strict=strict)
             still_png = os.path.splitext(out_mp4)[0] + "_still.png"
             Image.fromarray(buf, mode="RGBA").convert("RGB").save(still_png)
             print(still_png)
             return still_png
 
+        sampled_frames: list[np.ndarray] = []
+        pixel_gates: list[dict] = []
         with tempfile.TemporaryDirectory(prefix="movipy_") as tmpdir:
             wav_path = os.path.join(tmpdir, "mix.wav")
             raw_mp4 = os.path.join(tmpdir, "raw.mp4")
-            self.build_audio(wav_path, tts_mode=tts)
+            self.build_audio(wav_path, tts_mode=tts, strict=strict)
 
             exe = _ffmpeg_exe()
-            enc_args = detect_encoder(mode=mode, dur=self.dur)
+            enc_args = detect_encoder(mode=mode, dur=self.dur, w=w, h=h, fps=fps)
             total_frames = max(1, int(round(self.dur * fps)))
 
             cmd_v = [
@@ -295,10 +356,17 @@ class Film:
             ]
             proc = subprocess.Popen(cmd_v, stdin=subprocess.PIPE)
             assert proc.stdin is not None
+            sample_stride = max(1, fps // 2)
+            mid_idx = total_frames // 2
+            mid_frame: np.ndarray | None = None
             try:
                 for i in range(total_frames):
                     t = i / fps
-                    self.render_frame(canvas, t, frame_idx=i)
+                    self.render_frame(canvas, t, frame_idx=i, strict=strict)
+                    if i % sample_stride == 0:
+                        sampled_frames.append(buf[::8, ::8, :3].copy())
+                    if i == mid_idx:
+                        mid_frame = buf[:, :, :3].copy()
                     proc.stdin.write(buf.tobytes())
                 proc.stdin.close()
             finally:
@@ -338,6 +406,40 @@ class Film:
             if r2.returncode != 0:
                 raise RuntimeError(f"ffmpeg mux failed: {r2.stderr}")
 
+            if mid_frame is not None:
+                pixel_gates.append(qc.check_blank_or_nan(mid_frame))
+                pixel_gates.append(
+                    qc.check_palette_drift(
+                        mid_frame,
+                        (self.preset.bg, self.preset.fg, self.preset.accent, self.preset.alt),
+                    )
+                )
+            if sampled_frames:
+                pixel_gates.append(qc.check_dead_frames(sampled_frames, fps=fps / sample_stride))
+
+            report = qc.run_media_qc(
+                out_mp4,
+                slug=self.preset.slug,
+                expected_dur=self.dur,
+                expected_w=w,
+                expected_h=h,
+                expect_audio=True,
+                expect_pix_fmt="yuv420p",
+                fg_hex=self.preset.fg,
+                bg_hex=self.preset.bg,
+                extra_gates=pixel_gates,
+                ffmpeg_exe=exe,
+            )
+            if canvas.render_flags:
+                report["render_flags"] = sorted(canvas.render_flags)
+            qc_dir = os.path.join(out_dir, "qc")
+            qc.write_qc_report(report, os.path.join(qc_dir, f"{self.preset.slug}.json"))
+            if report["status"] == "FAIL":
+                msg = f"QC failed for {self.preset.slug}: {report['failed_gates']}"
+                if strict:
+                    raise RuntimeError(msg)
+                print(f"WARN {msg}")
+
         print(f"{out_mp4} ({w}x{h} @ {fps}fps, {self.dur:.1f}s)")
         return out_mp4
 
@@ -350,6 +452,9 @@ class Film:
         ap.add_argument("--out", default=default_out or f"out/{self.style}.mp4")
         ap.add_argument("--still", default=None, help="Render single PNG frame at t seconds or 'auto'")
         ap.add_argument("--check", action="store_true", help="Verify Hindi/English reading time & SRT")
+        ap.add_argument("--strict", action="store_true", help="Fail loudly on generic motifs, unknown instruments, or QC failures")
+        ap.add_argument("--step", type=float, default=0.10, help="readcheck sample interval in seconds (default 0.10)")
+        ap.add_argument("--exact", action="store_true", help="Run readcheck at full 1920x1080 and 1/fps step")
         a = ap.parse_args()
         mode = "draft" if a.draft else "hd"
         still_val: float | None = None
@@ -370,7 +475,16 @@ class Film:
                             pass
             else:
                 still_val = float(a.still)
-        return self.render(a.out, mode=mode, tts=a.tts, still_t=still_val, check_only=a.check)
+        return self.render(
+            a.out,
+            mode=mode,
+            tts=a.tts,
+            still_t=still_val,
+            check_only=a.check,
+            strict=bool(a.strict or (a.check and a.exact)),
+            check_step=a.step,
+            exact_check=bool(a.exact),
+        )
 
 
 def _measure_loudnorm(exe: str, wav_path: str) -> str:

@@ -179,6 +179,21 @@ def main(argv: list[str] | None = None) -> int:
     p_sv.add_argument("--host", default="127.0.0.1")
     p_sv.add_argument("--port", type=int, default=3000)
 
+    p_ct = sub.add_parser("contract", help="Run motif & instrument contract audit (and 3-timestamp hash test)")
+    p_ct.add_argument("--out", default="out/motif_contract.json")
+    p_ct.add_argument("--golden", default=None)
+    p_ct.add_argument("--strict", action="store_true")
+
+    p_qc = sub.add_parser("qc", help="Run ffprobe, duration, and loudness QC checks on an MP4")
+    p_qc.add_argument("media")
+    p_qc.add_argument("--slug", default="")
+    p_qc.add_argument("--dur", type=float, default=None)
+    p_qc.add_argument("--out", default=None)
+    p_qc.add_argument("--strict", action="store_true")
+
+    p_bc = sub.add_parser("bench-canvas", help="Measure 1080p Canvas frame time and PIL buffer aliasing")
+    p_bc.add_argument("--iters", type=int, default=20)
+
     args = ap.parse_args(argv)
     if args.cmd in ("styles", "list"):
         return _cmd_styles(cat=args.cat, search=args.search)
@@ -194,6 +209,32 @@ def main(argv: list[str] | None = None) -> int:
         from . import server
 
         server.main(host=args.host, port=args.port)
+        return 0
+    if args.cmd == "contract":
+        from .checks import contracts
+
+        rep = contracts.run_motif_contract_test(out_json=args.out, golden_path=args.golden, strict=args.strict)
+        print(
+            f"Contract audit: {rep['total_styles']} styles "
+            f"(dedicated={rep['motif_summary']['dedicated']}, "
+            f"shared={rep['motif_summary']['shared']}, "
+            f"generic_fallback={rep['motif_summary']['generic_fallback']}), "
+            f"voices={rep['voice_summary']['dedicated']}/{rep['total_styles']}, "
+            f"pixel_contract={rep['pixel_contract_status']}"
+        )
+        return 0
+    if args.cmd == "qc":
+        from .checks import qc
+
+        rep = qc.run_media_qc(args.media, slug=args.slug, expected_dur=args.dur)
+        if args.out:
+            qc.write_qc_report(rep, args.out)
+        print(json.dumps(rep, indent=2))
+        return 1 if (args.strict and rep["status"] == "FAIL") else 0
+    if args.cmd == "bench-canvas":
+        from .canvas import benchmark_canvas
+
+        print(json.dumps(benchmark_canvas(iters=args.iters), indent=2))
         return 0
     ap.print_help()
     return 0
