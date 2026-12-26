@@ -151,5 +151,181 @@ class QCGateTests(unittest.TestCase):
             self.assertIn("missing audio stream", bad_aud["detail"])
 
 
+def _extract_film_pure_helpers():
+    import ast
+    import math
+
+    src = (ROOT / "movipy" / "film.py").read_text(encoding="utf-8")
+    tree = ast.parse(src, filename="movipy/film.py")
+    wanted_funcs = {"resolve_subs_mode", "equal_power_gains"}
+    wanted_assigns = {"SUBS_MODES"}
+    body = []
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name in wanted_funcs:
+            body.append(node)
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id in wanted_assigns:
+            body.append(node)
+        elif isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id in wanted_assigns for t in node.targets):
+            body.append(node)
+    mod = ast.Module(body=body, type_ignores=[])
+    ns = {"math": math}
+    exec(compile(mod, "movipy/film.py", "exec"), ns)
+    return ns
+
+
+sheet = _load_module("movipy_sheet_testmod", "movipy/checks/sheet.py")
+
+
+class NarrativeContractTests(unittest.TestCase):
+    def test_legacy_scenes_remain_backward_compatible(self) -> None:
+        legacy = [
+            {"name": "open", "dur": 3.0, "hi": "नमस्ते", "en": "Hello"},
+            {"name": "close", "dur": 4.0, "hi": "अलविदा", "en": "Goodbye"},
+        ]
+        rep_soft = contracts.audit_narrative_scenes(legacy, strict=False)
+        rep_strict = contracts.audit_narrative_scenes(legacy, strict=True)
+        self.assertEqual(rep_soft["status"], "PASS")
+        self.assertEqual(rep_strict["status"], "PASS")
+        self.assertFalse(rep_soft["has_narrative_fields"])
+
+    def test_valid_therefore_but_chain_and_hindi_connectives(self) -> None:
+        scenes = [
+            {
+                "shot_id": "s01",
+                "name": "hook",
+                "dur": 3.0,
+                "incoming_state": "quiet station",
+                "visual_turn": "But the red signal suddenly drops.",
+                "outgoing_state": "alarm active",
+            },
+            {
+                "shot_id": "s02",
+                "name": "response",
+                "dur": 4.0,
+                "incoming_state": "alarm active",
+                "visual_turn": "इसलिए चालक आपात ब्रेक लगाता है।",
+                "outgoing_state": "train halted",
+            },
+        ]
+        sg = {"shots": [{"shot_id": "s01"}, {"shot_id": "s02"}]}
+        rep = contracts.audit_narrative_scenes(scenes, shot_graph=sg, strict=True)
+        self.assertEqual(rep["status"], "PASS", rep)
+        self.assertEqual(rep["missing_shot_ids"], [])
+
+    def test_broken_causality_warns_normally_and_fails_strict(self) -> None:
+        bad = [
+            {
+                "shot_id": "s01",
+                "name": "a",
+                "dur": 3.0,
+                "incoming_state": "calm",
+                "visual_turn": "Camera zooms in slowly",  # missing Therefore/But
+                "outgoing_state": "storm",
+            },
+            {
+                "shot_id": "s02",
+                "name": "b",
+                "dur": 3.0,
+                "incoming_state": "sunny",  # continuity break vs 'storm'
+                "visual_turn": "Therefore the crew smiles",
+                "outgoing_state": "safe",
+            },
+        ]
+        sg = {"shots": [{"shot_id": "s01"}, {"shot_id": "s02"}, {"shot_id": "s03"}]}
+        soft = contracts.audit_narrative_scenes(bad, shot_graph=sg, strict=False)
+        strict = contracts.audit_narrative_scenes(bad, shot_graph=sg, strict=True)
+        self.assertEqual(soft["status"], "WARN")
+        self.assertEqual(soft["errors"], [])
+        self.assertTrue(len(soft["warnings"]) >= 3)
+        self.assertEqual(strict["status"], "FAIL")
+        self.assertIn("s03", strict["missing_shot_ids"])
+
+    def test_cli_narrative_film_and_shot_graph_parity(self) -> None:
+        import json
+        import sys
+
+        with tempfile.TemporaryDirectory() as td:
+            film_py = Path(td) / "film.py"
+            sg_json = Path(td) / "shot_graph.json"
+            film_py.write_text(
+                'film.scene("a", 3.0, shot_id="s01", incoming_state="dark", '
+                'visual_turn="But a lamp ignites", outgoing_state="lit")\n'
+                'film.scene("b", 4.0, shot_id="s02", incoming_state="lit", '
+                'visual_turn="Therefore the map appears", outgoing_state="revealed")\n',
+                encoding="utf-8",
+            )
+            sg_json.write_text(json.dumps({"shots": [{"shot_id": "s01"}, {"shot_id": "s02"}]}), encoding="utf-8")
+            r_ok = subprocess.run(
+                [sys.executable, str(ROOT / "movipy/checks/contracts.py"), "--film", str(film_py), "--shot-graph", str(sg_json), "--strict"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(r_ok.returncode, 0, r_ok.stderr or r_ok.stdout)
+
+            # Missing shot_id must exit non-zero under --strict
+            sg_json.write_text(json.dumps({"shots": [{"shot_id": "s01"}, {"shot_id": "s02"}, {"shot_id": "s99"}]}), encoding="utf-8")
+            r_bad = subprocess.run(
+                [sys.executable, str(ROOT / "movipy/checks/contracts.py"), "--film", str(film_py), "--shot-graph", str(sg_json), "--strict"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(r_bad.returncode, 0)
+
+
+class StoryboardSliceTests(unittest.TestCase):
+    def test_compute_slice_boxes_excludes_footer_and_stays_16_9(self) -> None:
+        boxes = sheet.compute_slice_boxes(count=5, cols=3, cell_w=640, cell_h=360, footer_h=118, gutter=8)
+        self.assertEqual(len(boxes), 5)
+        self.assertEqual(boxes[0], (8, 8, 648, 368))
+        self.assertEqual(boxes[1], (656, 8, 1296, 368))
+        # Row 2 starts after cell_h (360) + footer_h (118) + gutter (8)
+        self.assertEqual(boxes[3], (8, 8 + 360 + 118 + 8, 648, 8 + 360 + 118 + 8 + 360))
+        for x0, y0, x1, y1 in boxes:
+            self.assertEqual(x1 - x0, 640)
+            self.assertEqual(y1 - y0, 360)
+
+
+class AudioAndSubsGuardrailTests(unittest.TestCase):
+    def test_resolve_subs_mode_and_clean_plate_override(self) -> None:
+        ns = _extract_film_pure_helpers()
+        resolve = ns["resolve_subs_mode"]
+        self.assertEqual(resolve(), "burn")
+        self.assertEqual(resolve("srt"), "srt")
+        self.assertEqual(resolve("both"), "both")
+        self.assertEqual(resolve("burn", passes="depth,normal"), "srt")
+        self.assertEqual(resolve("both", force_clean=True), "srt")
+        with self.assertRaises(ValueError):
+            resolve("invalid")
+
+    def test_equal_power_gains_have_no_3db_dip(self) -> None:
+        ns = _extract_film_pure_helpers()
+        fade_in, fade_out = ns["equal_power_gains"](65)
+        self.assertEqual(len(fade_in), 65)
+        self.assertEqual(len(fade_out), 65)
+        self.assertAlmostEqual(fade_in[0], 0.0, places=6)
+        self.assertAlmostEqual(fade_out[0], 1.0, places=6)
+        self.assertAlmostEqual(fade_in[-1], 1.0, places=6)
+        self.assertAlmostEqual(fade_out[-1], 0.0, places=6)
+        for a, b in zip(fade_in, fade_out):
+            self.assertAlmostEqual(a * a + b * b, 1.0, places=6)
+
+    def test_scene_zero_j_cut_clamped_in_source(self) -> None:
+        src = (ROOT / "movipy" / "film.py").read_text(encoding="utf-8")
+        self.assertIn("max(0.0, vis_start - lead)", src)
+
+
+class SkiaFallbackTests(unittest.TestCase):
+    def test_fonts_exposes_skia_textlayout_paragraph_builder_fallback(self) -> None:
+        import ast
+
+        src = (ROOT / "movipy" / "fonts.py").read_text(encoding="utf-8")
+        tree = ast.parse(src, filename="movipy/fonts.py")
+        funcs = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
+        self.assertTrue({"_has_raqm", "_try_skia_textlayout", "shaping_backend", "_render_skia_paragraph_rgba"} <= funcs)
+        self.assertIn("ParagraphBuilder.make", src)
+        self.assertIn("TypefaceFontProvider", src)
+        self.assertIn("RuntimeWarning", src)
+
+
 if __name__ == "__main__":
     unittest.main()

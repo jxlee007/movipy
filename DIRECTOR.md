@@ -23,20 +23,30 @@ The user gives a style and a topic. Everything else is your decision unless spec
 - **An ending that echoes.** Return to the opening motif, scale, or instrument transformed.
 - **One native move:** Put the medium's signature capability (`STYLE.md §8`) at the emotional turn.
 
-## 3. Write the Treatment First
+## 3. Upfront Gate & Two-Pass Rule (Mandatory for New Story Films)
 
-Before reading `DEMO.md` or demo code, draft `TREATMENT.md` in your film folder with:
-1. **Three candidate structures** and your choice.
-2. **Logline & arc** (setup → turn → echo).
-3. **Shot list** (framing, camera rig move `dolly`/`pan`/`shake`/`1/z`, duration, motivation).
-4. **Beat & cue map** (tempo, instruments, Hindi/English cues, foley hits).
+Never invent story beats and rendering math in the same generation pass. Split authoring into **two physical passes**:
+
+1. **Pass 1 — Narrative Lock (No Python Code Allowed):** Write a physical `shot_graph.json` (or `TREATMENT.json`) plus optional `TREATMENT.md` inside the film folder *before* reading `DEMO.md` or writing `film.py`. Every shot entry must declare:
+   - `shot_id` (unique ID, e.g. `"01A"`, `"02B"`), `dur`, `shot_size` (`EWS`/`WS`/`MS`/`MCU`/`CU`/`ECU`), `camera_move`
+   - `incoming_state`: What the protagonist or world holds/believes at frame 0.
+   - `visual_turn` (`Therefore:` or `But:`): The exact visual delta inside the frame that breaks or advances the state.
+   - `outgoing_state`: How the visual world is altered when the cut happens (inherited by Shot `N+1`).
+   - `motifs`: Values for 2–3 recurring `StoryMotif` variables (e.g., `warmth_ratio`, `character_gap`, `shadow_cover`).
+   - `audio_lead_sec`: Optional J-cut (`> 0`) or L-cut (`< 0`) audio bridge in seconds (equal-power cosine crossfade; clamped to `0.0` on Scene 0).
+   - `hi` / `en`: Bilingual script lines (Hindi top, English below).
+2. **Pass 2 — Deterministic Engine Mapping:** Map every `shot_id` from `shot_graph.json` into `Scene(...)` + `StoryMotif(...)` inside `film.py` using `API_CHEATSHEET.md`. Cross-check with:
+   ```sh
+   movipy contract --film films/<name>/film.py --shot-graph films/<name>/shot_graph.json --strict
+   ```
+   *(Legacy `styles/*/demo/film.py` tech demos keep optional `None` narrative fields for 100% backward compatibility; `--strict` fails loudly if causality is broken or a JSON `shot_id` is missing from `film.py`.)*
 
 ## 4. Sound & Rhythm
 
 - **Every visible action gets a sound:** `film.hit(...)` (`click`, `clack`, `whoosh`, `thump`, `ding`, `pop`, `step`, `brush`, `ignite`).
-- **Score in the style's palette:** Choose authentic voices from `movipy.audio` (`sitar`, `sarod`, `santoor`, `tanpura`, `guqin`, `pipa`, `koto`, `banjo`, `harp`, `kalimba`, `music_box`, `nylon_guitar`, `brass`, `bell`, `bass`, `pad`, `bansuri`, `chip`, `tabla`, `piano`).
-- **At least two silences or near-silences** before key turns, plus sound bridges (J/L-cuts).
-- **Reading time:** Hold every Hindi+English caption at least `max(1.8 s, hi_chars / 6.5 + en_chars / 15.0 + 1.5 s)`. Verify via `--check`.
+- **Score in the style's palette:** Choose authentic voices from `movipy.audio` (`sitar`, `sarod`, `santoor`, `tanpura`, `guqin`, `pipa`, `koto`, `banjo`, `harp`, `kalimba`, `music_box`, `nylon_guitar`, `brass`, `bell`, `bass`, `pad`, `bansuri`, `chip`, `tabla`, `piano`, `marimba`, `electric`).
+- **At least two silences or near-silences** before key turns, plus equal-power cosine J/L-cut bridges (`Scene(..., audio_lead_sec=...)`).
+- **Reading time:** Hold every Hindi+English caption at least `max(1.8 s, hi_chars / 6.5 + en_chars / 15.0 + 1.5 s)`. Verify via `--check` (`--exact` runs at full `1920×1080` and `1/fps`).
 
 ## 5. Camera & Staging
 
@@ -44,8 +54,9 @@ Before reading `DEMO.md` or demo code, draft `TREATMENT.md` in your film folder 
 - Design transitions inside the medium (`fx.doors_wipe`, `fx.ink_bloom`, shape matches) rather than generic fades.
 - Keep subjects filling at least a third of frame height at emotional peaks.
 
-## 6. Self-Check & Delivery
+## 6. Visual Proofing, Clean Plates & Delivery
 
-1. Run `python film.py --check` (`readcheck` + `.srt` verification).
-2. Iterate visually with `--draft` and `--still <t>` stills.
-3. Render final `--hd` MP4 + `.srt`, verify audio levels and duration, and deliver cleanly outside `styles/`.
+1. Run `movipy contract --film film.py --shot-graph shot_graph.json --strict` to verify causality and `shot_id` parity.
+2. Run `movipy storyboard film.py --out out/storyboard.png --slice-dir out/keyframes` — cells render **captions OFF** with metadata in a dedicated footer gutter so `slice_grid()` yields clean unannotated 16:9 keyframes. Audit the sheet silently to confirm beginning → turn → ending reads without sound.
+3. Run `python film.py --check --exact` (`readcheck` + `.srt` verification; default `--subs burn`, use `--subs srt` or `--subs both` for clean plates and sidecars — `--passes` auto-forces `--subs srt`).
+4. Iterate visually with `--draft` and `--still <t>`, then render final `--hd` MP4 + `.srt` outside `styles/` and inspect the QC report (`ffprobe`, duration, loudness, contrast, dead frames).

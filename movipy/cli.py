@@ -143,7 +143,82 @@ def _cmd_verify_hindi(out_png: str = "out/hindi_verify.png") -> int:
         bmp = fonts.render_shaped_rgba(text, size=34, color=(248, 240, 215, 255), role=role, bold=(i == 0))
         fonts.blit_rgba(arr, bmp, 48, 42 + i * 96)
     Image.fromarray(arr, mode="RGBA").convert("RGB").save(out_png)
-    print(f"Verified HarfBuzz RAQM Devanagari shaping -> {out_png}")
+    print(f"Verified Devanagari shaping (backend={fonts.shaping_backend()}) -> {out_png}")
+    return 0
+
+
+def _load_film_from_script(script_path: str):
+    """Execute a declarative film.py script without triggering CLI render side effects."""
+    from .film import Film
+
+    old_argv = sys.argv
+    sys.argv = [script_path, "--check"]
+    try:
+        ns = runpy.run_path(script_path, run_name="movipy_storyboard_import")
+    except SystemExit:
+        ns = {}
+    finally:
+        sys.argv = old_argv
+    for key in ("film", "FILM"):
+        val = ns.get(key)
+        if isinstance(val, Film):
+            return val
+    for val in ns.values():
+        if isinstance(val, Film):
+            return val
+    raise SystemExit(f"Could not find a Film instance in {script_path}; expose it as top-level `film`.")
+
+
+def _cmd_storyboard(
+    script_path: str,
+    out_path: str = "out/storyboard.png",
+    cols: int = 3,
+    cell_w: int = 640,
+    footer_h: int = 118,
+    gutter: int = 8,
+    slice_dir: str | None = None,
+    strict: bool = False,
+) -> int:
+    from .checks import sheet
+
+    film = _load_film_from_script(script_path)
+    rep = sheet.render_storyboard(
+        film,
+        out_path=out_path,
+        cols=cols,
+        cell_w=cell_w,
+        footer_h=footer_h,
+        gutter=gutter,
+        strict=strict,
+        slice_dir=slice_dir,
+    )
+    print(json.dumps(rep, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_slice_grid(
+    sheet_path: str,
+    out_dir: str = "out/keyframes",
+    cols: int | None = None,
+    rows: int | None = None,
+    cell_w: int | None = None,
+    cell_h: int | None = None,
+    footer_h: int = 118,
+    gutter: int = 0,
+) -> int:
+    from .checks import sheet
+
+    saved = sheet.slice_grid(
+        sheet_path,
+        out_dir=out_dir,
+        cols=cols,
+        rows=rows,
+        cell_w=cell_w,
+        cell_h=cell_h,
+        footer_h=footer_h,
+        gutter=gutter,
+    )
+    print(json.dumps({"sheet": sheet_path, "out_dir": out_dir, "count": len(saved), "files": saved}, indent=2))
     return 0
 
 
@@ -179,10 +254,32 @@ def main(argv: list[str] | None = None) -> int:
     p_sv.add_argument("--host", default="127.0.0.1")
     p_sv.add_argument("--port", type=int, default=3000)
 
-    p_ct = sub.add_parser("contract", help="Run motif & instrument contract audit (and 3-timestamp hash test)")
+    p_ct = sub.add_parser("contract", help="Run motif, instrument, and narrative contract audits")
     p_ct.add_argument("--out", default="out/motif_contract.json")
     p_ct.add_argument("--golden", default=None)
+    p_ct.add_argument("--film", default=None, help="Optional film.py path for narrative causality check")
+    p_ct.add_argument("--shot-graph", default=None, help="Optional shot_graph.json / TREATMENT.json to cross-check shot_ids")
     p_ct.add_argument("--strict", action="store_true")
+
+    p_sb = sub.add_parser("storyboard", help="Render clean-plate storyboard contact sheet with footer metadata")
+    p_sb.add_argument("script")
+    p_sb.add_argument("--out", default="out/storyboard.png")
+    p_sb.add_argument("--cols", type=int, default=3)
+    p_sb.add_argument("--cell-w", type=int, default=640)
+    p_sb.add_argument("--footer-h", type=int, default=118)
+    p_sb.add_argument("--gutter", type=int, default=8)
+    p_sb.add_argument("--slice-dir", default=None)
+    p_sb.add_argument("--strict", action="store_true")
+
+    p_sg = sub.add_parser("slice-grid", help="Slice a storyboard contact sheet into clean 16:9 keyframes")
+    p_sg.add_argument("sheet")
+    p_sg.add_argument("--out-dir", default="out/keyframes")
+    p_sg.add_argument("--cols", type=int, default=None)
+    p_sg.add_argument("--rows", type=int, default=None)
+    p_sg.add_argument("--cell-w", type=int, default=None)
+    p_sg.add_argument("--cell-h", type=int, default=None)
+    p_sg.add_argument("--footer-h", type=int, default=118)
+    p_sg.add_argument("--gutter", type=int, default=0)
 
     p_qc = sub.add_parser("qc", help="Run ffprobe, duration, and loudness QC checks on an MP4")
     p_qc.add_argument("media")
@@ -210,9 +307,35 @@ def main(argv: list[str] | None = None) -> int:
 
         server.main(host=args.host, port=args.port)
         return 0
+    if args.cmd == "storyboard":
+        return _cmd_storyboard(
+            args.script,
+            out_path=args.out,
+            cols=args.cols,
+            cell_w=args.cell_w,
+            footer_h=args.footer_h,
+            gutter=args.gutter,
+            slice_dir=args.slice_dir,
+            strict=args.strict,
+        )
+    if args.cmd == "slice-grid":
+        return _cmd_slice_grid(
+            args.sheet,
+            out_dir=args.out_dir,
+            cols=args.cols,
+            rows=args.rows,
+            cell_w=args.cell_w,
+            cell_h=args.cell_h,
+            footer_h=args.footer_h,
+            gutter=args.gutter,
+        )
     if args.cmd == "contract":
         from .checks import contracts
 
+        if args.film:
+            nrep = contracts.audit_narrative_film(args.film, shot_graph_path=args.shot_graph, strict=args.strict)
+            print(json.dumps(nrep, indent=2, ensure_ascii=False))
+            return 1 if (args.strict and nrep["status"] == "FAIL") else 0
         rep = contracts.run_motif_contract_test(out_json=args.out, golden_path=args.golden, strict=args.strict)
         print(
             f"Contract audit: {rep['total_styles']} styles "

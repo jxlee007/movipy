@@ -6,7 +6,8 @@ import os
 import subprocess
 import tempfile
 from dataclasses import dataclass, field
-from typing import Callable
+from typing import Any, Callable
+import math
 
 import numpy as np
 from PIL import Image
@@ -127,6 +128,81 @@ def detect_encoder(
     return ["-c:v", enc, "-pix_fmt", "yuv420p"]
 
 
+SUBS_MODES: tuple[str, ...] = ("burn", "srt", "both")
+
+
+def resolve_subs_mode(
+    subs: str = "burn",
+    passes: str | list[str] | tuple[str, ...] | None = None,
+    force_clean: bool = False,
+) -> str:
+    """Resolve effective subtitle mode, auto-forcing clean plate ('srt') for passes/storyboard/slice_grid."""
+    if force_clean or (passes is not None and bool(passes)):
+        return "srt"
+    mode = str(subs or "burn").strip().lower()
+    if mode not in SUBS_MODES:
+        raise ValueError(f"Invalid subs mode {subs!r}; expected one of {SUBS_MODES}")
+    return mode
+
+
+def equal_power_gains(n: int) -> tuple[list[float], list[float]]:
+    """Return equal-power (fade_in, fade_out) cosine/sine gain curves satisfying in^2 + out^2 == 1."""
+    count = max(1, int(n))
+    if count == 1:
+        return [1.0], [0.0]
+    fade_in: list[float] = []
+    fade_out: list[float] = []
+    for i in range(count):
+        theta = (i / (count - 1)) * (math.pi * 0.5)
+        fade_in.append(math.sin(theta))
+        fade_out.append(math.cos(theta))
+    return fade_in, fade_out
+
+
+def apply_equal_power_crossfade(
+    buf: np.ndarray,
+    cut_sample: int,
+    fade_samples: int,
+    lead_samples: int = 0,
+) -> None:
+    """Apply an equal-power sin/cos crossfade across a scene cut boundary without a 3 dB dip."""
+    n = len(buf)
+    if n <= 2 or fade_samples <= 1:
+        return
+    half = fade_samples // 2
+    s0 = max(0, min(n - 2, int(cut_sample - lead_samples - half)))
+    s1 = max(s0 + 2, min(n, s0 + fade_samples))
+    length = s1 - s0
+    if length < 2:
+        return
+    theta = np.linspace(0.0, np.pi * 0.5, length, dtype=np.float32)
+    # Sum of out-going cos and in-coming sin maintains constant energy envelope on ambience
+    g_out = np.cos(theta)[:, None]
+    g_in = np.sin(theta)[:, None]
+    seg_arr = buf[s0:s1]
+    seg_out = seg_arr * g_out
+    seg_in = seg_arr * g_in
+    # Recombine with equal-power weighting across the transition window
+    buf[s0:s1] = np.sqrt(np.clip(seg_out * seg_out + seg_in * seg_in, 0.0, None)) * np.sign(seg_arr)
+
+
+@dataclass
+class StoryMotif:
+    """Recurring visual motif parameter evolving across scenes from Act 1 to Act 3."""
+
+    name: str
+    start: float = 0.0
+    end: float = 1.0
+    description: str = ""
+    values: dict[str, float] | None = None
+
+    def value_at(self, progress: float, shot_id: str | None = None) -> float:
+        if shot_id is not None and self.values and shot_id in self.values:
+            return float(self.values[shot_id])
+        u = max(0.0, min(1.0, float(progress)))
+        return float(self.start + (self.end - self.start) * u)
+
+
 @dataclass
 class Scene:
     name: str
@@ -134,6 +210,15 @@ class Scene:
     draw: Callable[[Canvas, float, float], None] | None = None
     hi: str = ""
     en: str = ""
+    shot_id: str | None = None
+    shot_size: str | None = None
+    incoming_state: str | None = None
+    visual_turn: str | None = None
+    outgoing_state: str | None = None
+    motifs: dict[str, Any] | None = None
+    audio_lead_sec: float = 0.0
+    score: list[tuple] | None = None
+    foley: list[tuple] | None = None
 
 
 @dataclass
@@ -147,6 +232,7 @@ class Film:
     score: list[tuple] = field(default_factory=list)
     foley: list[tuple] = field(default_factory=list)
     scenes: list[Scene] = field(default_factory=list)
+    motifs: dict[str, StoryMotif] = field(default_factory=dict)
     draw_fn: Callable[[Canvas, float, float], None] | None = None
     credit: str = ""
     still_t: float | None = None
@@ -157,9 +243,67 @@ class Film:
         if self.fps is None:
             self.fps = self.preset.fps
 
-    def scene(self, name: str, dur: float, draw: Callable[[Canvas, float, float], None] | None = None, hi: str = "", en: str = "") -> "Film":
-        self.scenes.append(Scene(name=name, dur=dur, draw=draw, hi=hi, en=en))
+    def motif(
+        self,
+        name: str,
+        start: float = 0.0,
+        end: float = 1.0,
+        description: str = "",
+        values: dict[str, float] | None = None,
+    ) -> "Film":
+        self.motifs[name] = StoryMotif(name=name, start=start, end=end, description=description, values=values)
         return self
+
+    def scene(
+        self,
+        name: str,
+        dur: float,
+        draw: Callable[[Canvas, float, float], None] | None = None,
+        hi: str = "",
+        en: str = "",
+        shot_id: str | None = None,
+        shot_size: str | None = None,
+        incoming_state: str | None = None,
+        visual_turn: str | None = None,
+        outgoing_state: str | None = None,
+        motifs: dict[str, Any] | None = None,
+        audio_lead_sec: float = 0.0,
+        score: list[tuple] | None = None,
+        foley: list[tuple] | None = None,
+    ) -> "Film":
+        self.scenes.append(
+            Scene(
+                name=name,
+                dur=dur,
+                draw=draw,
+                hi=hi,
+                en=en,
+                shot_id=shot_id,
+                shot_size=shot_size,
+                incoming_state=incoming_state,
+                visual_turn=visual_turn,
+                outgoing_state=outgoing_state,
+                motifs=motifs,
+                audio_lead_sec=float(audio_lead_sec),
+                score=score,
+                foley=foley,
+            )
+        )
+        return self
+
+    def scene_boundaries(self) -> list[tuple[Scene, float, float, float, float]]:
+        """Return (scene, vis_start, vis_end, audio_start, audio_end) clamping J-cuts on Scene 0 to 0.0."""
+        out: list[tuple[Scene, float, float, float, float]] = []
+        acc = 0.0
+        for idx, sc in enumerate(self.scenes):
+            vis_start = acc
+            vis_end = acc + float(sc.dur)
+            lead = float(sc.audio_lead_sec or 0.0)
+            audio_start = max(0.0, vis_start - lead) if idx == 0 else max(0.0, min(self.dur, vis_start - lead))
+            audio_end = max(audio_start, min(self.dur, vis_end))
+            out.append((sc, vis_start, vis_end, audio_start, audio_end))
+            acc = vis_end
+        return out
 
     def cue(self, t0: float, t1: float, hi: str, en: str, voice: str | None = None) -> "Film":
         self.cues.append({"t0": float(t0), "t1": float(t1), "hi": hi, "en": en, "voice": voice})
@@ -187,7 +331,15 @@ class Film:
                 return c
         return None
 
-    def render_frame(self, c: Canvas, t: float, frame_idx: int = 0, strict: bool = False) -> None:
+    def render_frame(
+        self,
+        c: Canvas,
+        t: float,
+        frame_idx: int = 0,
+        strict: bool = False,
+        subs: str = "burn",
+    ) -> None:
+        eff_subs = resolve_subs_mode(subs)
         c.texts_frame = []
         if self.draw_fn is not None:
             self.draw_fn(c, t, self.dur)
@@ -205,24 +357,33 @@ class Film:
         else:
             render_style_frame(c, self.preset, t, self.dur, frame_idx=frame_idx, strict=strict)
 
-        # Bilingual title plate during opening when using pure preset mode
-        if t <= 5.6 and not self.draw_fn and not self.scenes:
+        # Bilingual title plate during opening when using pure preset mode (suppressed on clean plates)
+        if eff_subs in ("burn", "both") and t <= 5.6 and not self.draw_fn and not self.scenes:
             ui.title_card(c, self.title_hi, self.title_en, t, t0=0.0, t1=5.6, accent=self.preset.accent, bg=self.preset.bg, ink=self.preset.fg)
 
-        cue = self._active_cue(t)
-        if cue is not None:
-            if self.preset.motif == "angular_ninja":
-                ui.skewed_subtitle_plate(c, cue["hi"], cue["en"], bg=self.preset.bg, border="#0B0C10", accent=self.preset.accent)
-            elif self.preset.motif == "twilight_cape":
-                ui.twilight_subtitle_plate(c, cue["hi"], cue["en"], bg=self.preset.bg, accent=self.preset.accent, rim=self.preset.alt)
-            else:
-                ui.draw_caption(c, self.preset.slug, cue["hi"], cue["en"], bg=self.preset.bg, border=self.preset.accent)
+        if eff_subs in ("burn", "both"):
+            cue = self._active_cue(t)
+            if cue is not None:
+                if self.preset.motif == "angular_ninja":
+                    ui.skewed_subtitle_plate(c, cue["hi"], cue["en"], bg=self.preset.bg, border="#0B0C10", accent=self.preset.accent)
+                elif self.preset.motif == "twilight_cape":
+                    ui.twilight_subtitle_plate(c, cue["hi"], cue["en"], bg=self.preset.bg, accent=self.preset.accent, rim=self.preset.alt)
+                else:
+                    ui.draw_caption(c, self.preset.slug, cue["hi"], cue["en"], bg=self.preset.bg, border=self.preset.accent)
         c.sync_to_buf()
 
     def build_audio(self, wav_path: str, tts_mode: str = "none", strict: bool = False) -> None:
         n_samples = max(1, int(self.dur * sfx.SR))
-        if self.score:
-            music = synth.render_score(self.score, dur=self.dur, strict=strict)
+        boundaries = self.scene_boundaries()
+        all_score = list(self.score)
+        for sc, _vs, _ve, aud_start, _ae in boundaries:
+            if sc.score:
+                for ev in sc.score:
+                    shifted_t = max(0.0, aud_start + float(ev[0]))
+                    all_score.append((shifted_t, *ev[1:]))
+
+        if all_score:
+            music = synth.render_score(all_score, dur=self.dur, strict=strict)
         else:
             # Auto-generate subtle thematic motif in the style's sound_role
             role = self.preset.sound_role
@@ -248,6 +409,30 @@ class Film:
             fn = getattr(sfx, kind, None)
             if callable(fn):
                 sfx.add(bed, fn(**kw), at=at, gain=gain, pan=pan)
+
+        # Scene-scoped foley respects J/L-cut audio_lead_sec clamped on Scene 0 to 0.0
+        for sc, _vs, _ve, aud_start, _ae in boundaries:
+            if sc.foley:
+                for item in sc.foley:
+                    kind, rel_at, gain, pan = item[:4]
+                    kw = item[4] if len(item) > 4 else {}
+                    fn = getattr(sfx, kind, None)
+                    if callable(fn):
+                        sfx.add(bed, fn(**kw), at=max(0.0, aud_start + float(rel_at)), gain=gain, pan=pan)
+
+        # Apply equal-power sin/cos crossfades across scene cuts with non-zero J/L-cut lead
+        for idx, (sc, vis_start, _vis_end, aud_start, _ae) in enumerate(boundaries):
+            if idx == 0:
+                continue
+            lead = float(sc.audio_lead_sec or 0.0)
+            if abs(lead) > 1e-4:
+                fade_sec = min(1.0, max(0.08, abs(lead)))
+                apply_equal_power_crossfade(
+                    bed,
+                    cut_sample=int(round(vis_start * sfx.SR)),
+                    fade_samples=int(round(fade_sec * sfx.SR)),
+                    lead_samples=int(round((vis_start - aud_start) * sfx.SR)),
+                )
 
         voice = synthesize_cues(self.cues, dur=self.dur, mode=tts_mode)
         if voice is not None:
@@ -294,12 +479,16 @@ class Film:
         strict: bool = False,
         check_step: float = 0.10,
         exact_check: bool = False,
+        subs: str = "burn",
+        passes: str | list[str] | tuple[str, ...] | None = None,
+        force_clean: bool = False,
     ) -> str:
+        eff_subs = resolve_subs_mode(subs, passes=passes, force_clean=force_clean)
         w, h, fps = (854, 480, 15) if mode == "draft" else (1920, 1080, self.fps or 24)
         out_dir = os.path.dirname(os.path.abspath(out_mp4))
         os.makedirs(out_dir, exist_ok=True)
         srt_path = os.path.splitext(out_mp4)[0] + ".srt"
-        if self.cues:
+        if self.cues and (eff_subs in ("srt", "both") or subs == "burn"):
             srt.write_srt(self.cues, srt_path)
 
         if check_only:
@@ -317,7 +506,7 @@ class Film:
         canvas = Canvas(w, h, buf=buf)
 
         if still_t is not None:
-            self.render_frame(canvas, float(still_t), frame_idx=int(still_t * fps), strict=strict)
+            self.render_frame(canvas, float(still_t), frame_idx=int(still_t * fps), strict=strict, subs=eff_subs)
             still_png = os.path.splitext(out_mp4)[0] + "_still.png"
             Image.fromarray(buf, mode="RGBA").convert("RGB").save(still_png)
             print(still_png)
@@ -362,7 +551,7 @@ class Film:
             try:
                 for i in range(total_frames):
                     t = i / fps
-                    self.render_frame(canvas, t, frame_idx=i, strict=strict)
+                    self.render_frame(canvas, t, frame_idx=i, strict=strict, subs=eff_subs)
                     if i % sample_stride == 0:
                         sampled_frames.append(buf[::8, ::8, :3].copy())
                     if i == mid_idx:
@@ -432,6 +621,7 @@ class Film:
             )
             if canvas.render_flags:
                 report["render_flags"] = sorted(canvas.render_flags)
+            report["subs_mode"] = eff_subs
             qc_dir = os.path.join(out_dir, "qc")
             qc.write_qc_report(report, os.path.join(qc_dir, f"{self.preset.slug}.json"))
             if report["status"] == "FAIL":
@@ -440,7 +630,7 @@ class Film:
                     raise RuntimeError(msg)
                 print(f"WARN {msg}")
 
-        print(f"{out_mp4} ({w}x{h} @ {fps}fps, {self.dur:.1f}s)")
+        print(f"{out_mp4} ({w}x{h} @ {fps}fps, {self.dur:.1f}s, subs={eff_subs})")
         return out_mp4
 
     def cli(self, default_out: str | None = None) -> str:
@@ -449,6 +639,8 @@ class Film:
         g.add_argument("--draft", action="store_true", help="854x480 @ 15fps ultrafast")
         g.add_argument("--hd", action="store_true", help="1920x1080 @ 24fps (default)")
         ap.add_argument("--tts", default="none", choices=("none", "edge", "kokoro"))
+        ap.add_argument("--subs", default="burn", choices=SUBS_MODES, help="burn | srt | both (auto-forces srt when --passes is set)")
+        ap.add_argument("--passes", default=None, help="Optional conditioning passes (e.g. depth,canny); auto-forces clean plate (--subs srt)")
         ap.add_argument("--out", default=default_out or f"out/{self.style}.mp4")
         ap.add_argument("--still", default=None, help="Render single PNG frame at t seconds or 'auto'")
         ap.add_argument("--check", action="store_true", help="Verify Hindi/English reading time & SRT")
@@ -484,6 +676,8 @@ class Film:
             strict=bool(a.strict or (a.check and a.exact)),
             check_step=a.step,
             exact_check=bool(a.exact),
+            subs=a.subs,
+            passes=a.passes,
         )
 
 

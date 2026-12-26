@@ -19,11 +19,13 @@ from .math import (
     vnoise,
 )
 from . import cam, fx, ui
-from .film import Film, Scene
+from .film import Film, Scene, StoryMotif, resolve_subs_mode
 
 __all__ = [
     "Film",
     "Scene",
+    "StoryMotif",
+    "resolve_subs_mode",
     "cam",
     "ui",
     "fx",

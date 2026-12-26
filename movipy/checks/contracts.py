@@ -205,20 +205,177 @@ def run_motif_contract_test(
     return result
 
 
+def _literal_value(node: ast.AST) -> Any:
+    try:
+        return ast.literal_eval(node)
+    except Exception:
+        return None
+
+
+def extract_scenes_ast(film_path: str | Path) -> list[dict[str, Any]]:
+    """Extract Scene(...) / .scene(...) declarations and optional narrative fields from a film script via AST."""
+    p = Path(film_path)
+    if not p.is_file():
+        return []
+    tree = ast.parse(p.read_text(encoding="utf-8"))
+    found: list[dict[str, Any]] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        is_scene_ctor = isinstance(node.func, ast.Name) and node.func.id == "Scene"
+        is_scene_method = isinstance(node.func, ast.Attribute) and node.func.attr == "scene"
+        if not (is_scene_ctor or is_scene_method):
+            continue
+        entry: dict[str, Any] = {
+            "name": None,
+            "dur": None,
+            "hi": "",
+            "en": "",
+            "shot_id": None,
+            "shot_size": None,
+            "incoming_state": None,
+            "visual_turn": None,
+            "outgoing_state": None,
+            "motifs": None,
+            "audio_lead_sec": 0.0,
+        }
+        if len(node.args) >= 1:
+            entry["name"] = _literal_value(node.args[0])
+        if len(node.args) >= 2:
+            entry["dur"] = _literal_value(node.args[1])
+        for kw in node.keywords:
+            if kw.arg in entry:
+                entry[kw.arg] = _literal_value(kw.value)
+        found.append(entry)
+    return found
+
+
+def _norm_state(val: Any) -> str:
+    return " ".join(str(val or "").strip().lower().split())
+
+
+def _is_causal_turn(turn: str) -> bool:
+    t = _norm_state(turn)
+    return any(tok in t for tok in ("therefore", "but", "इसलिए", "लेकिन", "परंतु", "किंतु", "तो "))
+
+
+def audit_narrative_scenes(
+    scenes: list[dict[str, Any]],
+    shot_graph: dict[str, Any] | list[dict[str, Any]] | None = None,
+    strict: bool = False,
+) -> dict[str, Any]:
+    """Validate optional Therefore/But causality, state continuity, and shot_graph.json parity."""
+    warnings_out: list[str] = []
+    errors_out: list[str] = []
+
+    def _flag(msg: str) -> None:
+        if strict:
+            errors_out.append(msg)
+        else:
+            warnings_out.append(msg)
+
+    has_any_narrative = any(
+        sc.get("incoming_state") or sc.get("visual_turn") or sc.get("outgoing_state") or sc.get("motifs")
+        for sc in scenes
+    )
+
+    # Cross-check shot_graph.json / TREATMENT.json shot_id parity
+    missing_in_film: list[str] = []
+    extra_in_film: list[str] = []
+    if shot_graph is not None:
+        shots_list = shot_graph.get("shots", []) if isinstance(shot_graph, dict) else list(shot_graph)
+        json_ids = [str(s.get("shot_id")).strip() for s in shots_list if s.get("shot_id")]
+        film_ids = [str(s.get("shot_id") or s.get("name") or "").strip() for s in scenes if (s.get("shot_id") or s.get("name"))]
+        film_id_set = set(film_ids)
+        json_id_set = set(json_ids)
+        missing_in_film = [sid for sid in json_ids if sid not in film_id_set]
+        extra_in_film = [sid for sid in film_ids if sid and sid not in json_id_set]
+        if missing_in_film:
+            _flag(f"shot_graph shot_id(s) missing in film.py: {missing_in_film}")
+        if not scenes and json_ids:
+            _flag("shot_graph defines shots but film.py declares no Scene entries")
+
+    # Enforce Therefore/But continuity when narrative fields are populated (or shot_graph + strict)
+    if has_any_narrative or (strict and shot_graph is not None):
+        prev_out: str | None = None
+        for idx, sc in enumerate(scenes):
+            label = str(sc.get("shot_id") or sc.get("name") or f"scene_{idx}")
+            inc = sc.get("incoming_state")
+            turn = sc.get("visual_turn")
+            out_s = sc.get("outgoing_state")
+            if not inc or not str(inc).strip():
+                _flag(f"{label}: missing incoming_state")
+            if not turn or not str(turn).strip():
+                _flag(f"{label}: missing visual_turn (Therefore/But)")
+            elif not _is_causal_turn(str(turn)):
+                _flag(f"{label}: visual_turn should express a Therefore/But causal shift ({turn!r})")
+            if not out_s or not str(out_s).strip():
+                _flag(f"{label}: missing outgoing_state")
+            if prev_out is not None and inc and _norm_state(prev_out) != _norm_state(inc):
+                _flag(f"{label}: continuity break (incoming_state {inc!r} != previous outgoing_state {prev_out!r})")
+            prev_out = str(out_s) if out_s is not None else None
+
+    status = "FAIL" if errors_out else ("WARN" if warnings_out else "PASS")
+    return {
+        "status": status,
+        "scene_count": len(scenes),
+        "has_narrative_fields": has_any_narrative,
+        "missing_shot_ids": missing_in_film,
+        "extra_shot_ids": extra_in_film,
+        "warnings": warnings_out,
+        "errors": errors_out,
+    }
+
+
+def audit_narrative_film(
+    film_path: str | Path,
+    shot_graph_path: str | Path | None = None,
+    strict: bool = False,
+) -> dict[str, Any]:
+    """Run AST narrative causality and optional shot_graph.json parity checks on a film.py script."""
+    scenes = extract_scenes_ast(film_path)
+    sg_data: dict[str, Any] | list[dict[str, Any]] | None = None
+    if shot_graph_path is not None:
+        sgp = Path(shot_graph_path)
+        if not sgp.is_file():
+            err = f"shot_graph file not found: {sgp}"
+            return {
+                "status": "FAIL" if strict else "WARN",
+                "film_path": str(film_path),
+                "shot_graph_path": str(shot_graph_path),
+                "scene_count": len(scenes),
+                "warnings": [] if strict else [err],
+                "errors": [err] if strict else [],
+            }
+        sg_data = json.loads(sgp.read_text(encoding="utf-8"))
+    rep = audit_narrative_scenes(scenes, shot_graph=sg_data, strict=strict)
+    rep["film_path"] = str(film_path)
+    rep["shot_graph_path"] = str(shot_graph_path) if shot_graph_path else None
+    return rep
+
+
 if __name__ == "__main__":
     import argparse
 
-    ap = argparse.ArgumentParser(description="Run Movipy motif & instrument contract audit")
+    ap = argparse.ArgumentParser(description="Run Movipy motif, instrument, and narrative contract audits")
     ap.add_argument("--out", default="out/motif_contract.json")
     ap.add_argument("--golden", default=None)
+    ap.add_argument("--film", default=None, help="Optional film.py path for narrative causality check")
+    ap.add_argument("--shot-graph", default=None, help="Optional shot_graph.json / TREATMENT.json to cross-check shot_ids")
     ap.add_argument("--strict", action="store_true")
     a = ap.parse_args()
-    rep = run_motif_contract_test(out_json=a.out, golden_path=a.golden, strict=a.strict)
-    print(
-        f"Contract audit: {rep['total_styles']} styles "
-        f"(dedicated={rep['motif_summary']['dedicated']}, "
-        f"shared={rep['motif_summary']['shared']}, "
-        f"generic_fallback={rep['motif_summary']['generic_fallback']}), "
-        f"voices={rep['voice_summary']['dedicated']}/{rep['total_styles']}, "
-        f"pixel_contract={rep['pixel_contract_status']}"
-    )
+    if a.film:
+        nrep = audit_narrative_film(a.film, shot_graph_path=a.shot_graph, strict=a.strict)
+        print(json.dumps(nrep, indent=2, ensure_ascii=False))
+        if a.strict and nrep["status"] == "FAIL":
+            raise SystemExit("Narrative contract failed: " + "; ".join(nrep["errors"]))
+    else:
+        rep = run_motif_contract_test(out_json=a.out, golden_path=a.golden, strict=a.strict)
+        print(
+            f"Contract audit: {rep['total_styles']} styles "
+            f"(dedicated={rep['motif_summary']['dedicated']}, "
+            f"shared={rep['motif_summary']['shared']}, "
+            f"generic_fallback={rep['motif_summary']['generic_fallback']}), "
+            f"voices={rep['voice_summary']['dedicated']}/{rep['total_styles']}, "
+            f"pixel_contract={rep['pixel_contract_status']}"
+        )

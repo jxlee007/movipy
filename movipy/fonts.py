@@ -1,14 +1,17 @@
-"""Devanagari (Hindi) + Latin font resolution and HarfBuzz/RAQM shaping engine.
+"""Devanagari (Hindi) + Latin font resolution and HarfBuzz shaping engine.
 
 CRITICAL RULE: Never use raw drawString() for Devanagari text, as it breaks
-matras and conjuncts. All Devanagari rendering in this module shapes glyphs
-with HarfBuzz via Pillow's RAQM layout engine (libharfbuzz + libfribidi)
-before compositing into the frame buffer.
+matras and conjuncts. All Devanagari rendering shapes glyphs with HarfBuzz:
+1. Primary: Pillow RAQM layout engine (libharfbuzz + libfribidi) when compiled in.
+2. Fallback: skia.textlayout.ParagraphBuilder (bundled in skia-python>=130.0)
+   for cross-OS shaping (e.g., Windows PyPI Pillow wheels without libraqm DLLs).
+3. Last resort: Pillow BASIC with a one-time RuntimeWarning.
 """
 from __future__ import annotations
 
 import os
 import re
+import warnings
 from collections import OrderedDict
 from functools import lru_cache
 from typing import Tuple
@@ -152,15 +155,43 @@ def resolve_font(role: str = "hi_sans", bold: bool = False) -> str:
     raise FileNotFoundError(f"No suitable OFL font found for role={role!r}")
 
 
-def _layout_engine():
+_WARNED_BASIC = False
+
+
+def _has_raqm() -> bool:
     layout = getattr(ImageFont, "Layout", None)
     if layout is not None and hasattr(layout, "RAQM"):
         try:
             from PIL import features
-            if features.check("raqm"):
-                return layout.RAQM
+            return bool(features.check("raqm"))
         except Exception:
-            pass
+            return False
+    return False
+
+
+def _try_skia_textlayout():
+    try:
+        import skia  # type: ignore
+        if hasattr(skia, "textlayout") and hasattr(skia.textlayout, "ParagraphBuilder"):
+            return skia
+    except Exception:
+        pass
+    return None
+
+
+def shaping_backend() -> str:
+    """Return active Devanagari shaping backend: 'raqm', 'skia', or 'basic'."""
+    if _has_raqm():
+        return "raqm"
+    if _try_skia_textlayout() is not None:
+        return "skia"
+    return "basic"
+
+
+def _layout_engine():
+    layout = getattr(ImageFont, "Layout", None)
+    if _has_raqm() and layout is not None:
+        return layout.RAQM
     return layout.BASIC if layout is not None else 0
 
 
@@ -221,6 +252,92 @@ def measure_text(
     return max(1, int(round(total_w))), max(1, int(round(max_b - min_t)))
 
 
+def _render_skia_paragraph_rgba(
+    text: str,
+    size: int,
+    color: Tuple[int, int, int, int],
+    role: str,
+    bold: bool,
+    shadow: Tuple[int, int, int, int] | None,
+) -> np.ndarray:
+    """Shape mixed Devanagari/Latin text natively via skia.textlayout.ParagraphBuilder."""
+    import math
+
+    skia = _try_skia_textlayout()
+    if skia is None:
+        raise RuntimeError("skia.textlayout is unavailable")
+
+    tl = skia.textlayout
+    provider = tl.TypefaceFontProvider()
+    families: list[str] = []
+    # Register primary + paired script font files so Windows/Linux resolve Devanagari cleanly
+    roles_to_load = [role]
+    if has_devanagari(text) and not role.startswith("hi_"):
+        roles_to_load.insert(0, "hi_serif" if "serif" in role else "hi_sans")
+    elif not role.startswith("en_") and role != "mono":
+        roles_to_load.append("en_serif" if "serif" in role else "en_sans")
+    for r_name in roles_to_load:
+        try:
+            fpath = resolve_font(r_name, bold=bold)
+            tf = skia.Typeface.MakeFromFile(fpath)
+            if tf is not None:
+                fam = tf.getFamilyName()
+                provider.registerTypeface(tf)
+                if fam not in families:
+                    families.append(fam)
+        except Exception:
+            continue
+
+    fc = tl.FontCollection()
+    fc.setAssetFontManager(provider)
+    fc.setDefaultFontManager(skia.FontMgr.RefDefault())
+
+    def _build_para(rgba: Tuple[int, int, int, int]):
+        pstyle = tl.ParagraphStyle()
+        tstyle = tl.TextStyle()
+        tstyle.setFontSize(float(max(8, int(size))))
+        tstyle.setColor(skia.Color(int(rgba[0]), int(rgba[1]), int(rgba[2]), int(rgba[3])))
+        if families:
+            tstyle.setFontFamilies(families)
+        if bold:
+            tstyle.setFontStyle(skia.FontStyle.Bold())
+        builder = tl.ParagraphBuilder.make(pstyle, fc)
+        builder.pushStyle(tstyle)
+        builder.addText(text)
+        builder.pop()
+        para = builder.Build()
+        para.layout(float(max(4096, int(size) * max(8, len(text)) * 2)))
+        tight_w = max(4.0, float(para.maxIntrinsicWidth) + 2.0)
+        para.layout(tight_w)
+        return para
+
+    para = _build_para(color)
+    pad = max(6, int(size * 0.25))
+    sh_off = 2 if shadow is not None else 0
+    tw = max(4, int(math.ceil(para.maxIntrinsicWidth)) + pad * 2 + sh_off)
+    th = max(4, int(math.ceil(para.height)) + pad * 2 + sh_off)
+
+    info = skia.ImageInfo.Make(
+        tw,
+        th,
+        skia.ColorType.kRGBA_8888_ColorType,
+        skia.AlphaType.kUnpremul_AlphaType,
+    )
+    surface = skia.Surface.MakeRaster(info)
+    canvas = surface.getCanvas()
+    canvas.clear(skia.ColorTRANSPARENT)
+    if shadow is not None:
+        p_sh = _build_para(shadow)
+        p_sh.paint(canvas, float(pad + 2), float(pad + 2))
+    para.paint(canvas, float(pad), float(pad))
+    img = surface.makeImageSnapshot()
+    arr = img.toarray(
+        colorType=skia.ColorType.kRGBA_8888_ColorType,
+        alphaType=skia.AlphaType.kUnpremul_AlphaType,
+    )
+    return np.ascontiguousarray(arr, dtype=np.uint8)
+
+
 def render_shaped_rgba(
     text: str,
     size: int = 36,
@@ -229,11 +346,28 @@ def render_shaped_rgba(
     bold: bool = False,
     shadow: Tuple[int, int, int, int] | None = None,
 ) -> np.ndarray:
-    """Shape Hindi/English text via HarfBuzz (RAQM) into a crisp RGBA numpy array."""
+    """Shape Hindi/English text via HarfBuzz (RAQM -> skia.textlayout -> BASIC) into RGBA."""
+    global _WARNED_BASIC
     key = (text, int(size), tuple(color), role, bool(bold), tuple(shadow) if shadow else None)
     if key in _TEXT_LRU:
         _TEXT_LRU.move_to_end(key)
         return _TEXT_LRU[key][0]
+
+    backend = shaping_backend()
+    if backend == "skia":
+        arr = _render_skia_paragraph_rgba(text, int(size), color, role, bool(bold), shadow)
+        _TEXT_LRU[key] = (arr, arr.shape[1], arr.shape[0])
+        if len(_TEXT_LRU) > _MAX_LRU:
+            _TEXT_LRU.popitem(last=False)
+        return arr
+
+    if backend == "basic" and has_devanagari(text) and not _WARNED_BASIC:
+        _WARNED_BASIC = True
+        warnings.warn(
+            "Neither Pillow RAQM nor skia.textlayout is available; Devanagari conjuncts may mis-shape under BASIC layout.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
 
     runs = _script_runs(text, role, size, bold)
     probe = Image.new("RGBA", (8, 8))
