@@ -116,13 +116,18 @@ class TelemetryTests(unittest.TestCase):
             with mock.patch.dict(os.environ, {"MOVIPY_PARALLEL": "1"}):
                 run_a = telemetry.TelemetryRun(Path(td) / "alpha.mp4", style="blueprint", quiet=True)
                 run_b = telemetry.TelemetryRun(Path(td) / "beta.mp4", style="lidar-survey", quiet=True)
-                run_a.set_qc_link(Path(td) / "qc" / "blueprint.json", "PASS", [])
+                run_a.set_qc_link(r"C:\out\qc\blueprint.json", "PASS", [])
                 sp_a, tp_a = run_a.finish("ok")
                 sp_b, tp_b = run_b.finish("ok")
                 self.assertNotEqual(sp_a, sp_b)
                 self.assertNotEqual(tp_a, tp_b)
                 self.assertFalse((Path(td) / "run_summary.md").exists())
-                self.assertIn("qc/blueprint.json", sp_a.read_text(encoding="utf-8"))
+                md_a = sp_a.read_text(encoding="utf-8")
+                self.assertIn("C:/out/qc/blueprint.json", md_a)
+                self.assertNotIn("\\", md_a.split("Trace: `", 1)[1].split("`", 1)[0])
+                ctx = telemetry.set_context(frame=12, t=0.5)
+                self.assertTrue(hasattr(ctx, "__slots__"))
+                self.assertEqual(telemetry.current_context()["frame"], 12)
 
             with mock.patch.dict(os.environ, {"MOVIPY_PARALLEL": "0"}):
                 run_single = telemetry.TelemetryRun(Path(td) / "single.mp4", style="blueprint", quiet=True)

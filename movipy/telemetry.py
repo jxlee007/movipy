@@ -32,21 +32,64 @@ _MAX_SEQ_LEN = 6
 _MAX_LOCALS = 16
 _MAX_STDERR_LINES = 25
 
-_CURRENT_CTX: contextvars.ContextVar[dict[str, Any]] = contextvars.ContextVar(
+class _ContextState:
+    __slots__ = ("phase", "frame", "t", "shot_id", "seed")
+
+    def __init__(
+        self,
+        phase: str | None = None,
+        frame: int | None = None,
+        t: float | None = None,
+        shot_id: str | None = None,
+        seed: int | None = None,
+    ) -> None:
+        self.phase = phase
+        self.frame = frame
+        self.t = t
+        self.shot_id = shot_id
+        self.seed = seed
+
+    def snapshot(self) -> dict[str, Any]:
+        out: dict[str, Any] = {}
+        if self.phase is not None:
+            out["phase"] = self.phase
+        if self.frame is not None:
+            out["frame"] = self.frame
+        if self.t is not None:
+            out["t"] = self.t
+        if self.shot_id is not None:
+            out["shot_id"] = self.shot_id
+        if self.seed is not None:
+            out["seed"] = self.seed
+        return out
+
+
+_CURRENT_CTX: contextvars.ContextVar[_ContextState | None] = contextvars.ContextVar(
     "movipy_telemetry_ctx",
-    default={},
+    default=None,
 )
 
 
-def set_context(**fields: Any) -> contextvars.Token:
-    """Update lightweight contextvars metadata for the active phase/frame/shot."""
-    cur = dict(_CURRENT_CTX.get())
-    cur.update(fields)
-    return _CURRENT_CTX.set(cur)
+def _ensure_ctx() -> _ContextState:
+    st = _CURRENT_CTX.get()
+    if st is None:
+        st = _ContextState()
+        _CURRENT_CTX.set(st)
+    return st
+
+
+def set_context(**fields: Any) -> _ContextState:
+    """Update the in-place slotted context struct without per-frame dict copying."""
+    st = _ensure_ctx()
+    for k, v in fields.items():
+        if hasattr(st, k):
+            setattr(st, k, v)
+    return st
 
 
 def current_context() -> dict[str, Any]:
-    return dict(_CURRENT_CTX.get())
+    st = _CURRENT_CTX.get()
+    return st.snapshot() if st is not None else {}
 
 
 def _safe_scalar(val: Any, depth: int = 0) -> tuple[bool, Any]:
@@ -320,7 +363,7 @@ class TelemetryRun:
         summary_metrics: dict[str, Any] | None = None,
     ) -> None:
         self.qc_ref = {
-            "path": str(qc_path),
+            "path": _norm_path(str(qc_path)),
             "status": str(status),
             "failed_gates": list(failed_gates or []),
             "metrics": dict(summary_metrics or {}),
@@ -333,16 +376,18 @@ class TelemetryRun:
 
     @contextlib.contextmanager
     def phase(self, name: str, **meta: Any) -> Iterator[None]:
-        tok = set_context(phase=name)
+        st_ctx = _ensure_ctx()
+        prev_phase = st_ctx.phase
+        st_ctx.phase = name
         t0 = time.perf_counter()
         err: BaseException | None = None
         try:
             yield
         except BaseException as exc:
             err = exc
-            # Preserve exact phase/frame/t/shot_id/seed before resetting contextvars
+            # Preserve exact phase/frame/t/shot_id/seed before restoring previous phase
             if self._last_crash_exc_id != id(exc):
-                self._last_crash_ctx = current_context()
+                self._last_crash_ctx = st_ctx.snapshot()
                 self._last_crash_exc_id = id(exc)
             raise
         finally:
@@ -355,7 +400,7 @@ class TelemetryRun:
             self.record_event("phase", **entry)
             if not self.quiet:
                 print(f"[movipy] {name}: {st} ({dt_ms:.0f}ms)", file=sys.stderr, flush=True)
-            _CURRENT_CTX.reset(tok)
+            st_ctx.phase = prev_phase
 
     def capture_exception(self, exc: BaseException) -> dict[str, Any]:
         self.status = "fail"
@@ -433,7 +478,7 @@ class TelemetryRun:
             lines.append("```")
 
         lines.append("")
-        lines.append(f"- Trace: `{self.trace_path}`")
+        lines.append(f"- Trace: `{self.trace_path.as_posix()}`")
         return "\n".join(lines) + "\n"
 
     def write(self) -> tuple[Path, Path]:

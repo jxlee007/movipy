@@ -662,6 +662,83 @@ def mist_swell(d: float = 3.3, v: float = 1.0) -> np.ndarray:
     return norm(wash * env) * v
 
 
+def crash(d: float = 1.6, v: float = 1.0) -> np.ndarray:
+    """Metallic cymbal / impact crash burst with inharmonic shimmer."""
+    tt = t_(d)
+    burst = hp(noise(d), 2200) * np.exp(-tt / max(0.05, d * 0.34))
+    body = bp(noise(d), 480, 1900) * np.exp(-tt / max(0.04, d * 0.16))
+    rings = sum(
+        np.sin(2 * np.pi * f * tt) * np.exp(-tt / (0.18 + 0.08 * i))
+        for i, f in enumerate((318.0, 491.0, 742.0, 1185.0))
+    ) * 0.18
+    att = np.minimum(1.0, tt / 0.004)
+    return norm((burst * 0.85 + body * 0.65 + rings) * att) * v
+
+
+def creak(d: float = 0.65, v: float = 1.0) -> np.ndarray:
+    """Stick-slip wooden or metal creak using resonant modulated impulses."""
+    tt = t_(d)
+    rate = 26.0 + 18.0 * np.sin(np.pi * tt / max(1e-4, d))
+    phase = 2 * np.pi * np.cumsum(rate) / SR
+    pulses = np.maximum(0.0, np.sin(phase)) ** 6
+    src = bp(noise(d), 420, 1850) * (0.35 + 1.4 * pulses)
+    tone = np.sin(2 * np.pi * (280.0 + 90.0 * np.sin(2 * np.pi * 2.1 * tt)) * tt) * pulses * 0.35
+    env = np.sin(np.pi * tt / max(1e-4, d)) ** 0.8
+    return norm((src + tone) * env) * v
+
+
+def quindar(d: float = 0.25, f: float = 2525.0, v: float = 1.0) -> np.ndarray:
+    """Mission-control Quindar intro/outro tone (2525 Hz sine beep)."""
+    tt = t_(d)
+    win = np.minimum(1.0, tt / 0.008) * np.minimum(1.0, np.maximum(0.0, (d - tt) / 0.008))
+    return norm(np.sin(2 * np.pi * f * tt) * win) * v
+
+
+def rumble(d: float = 2.0, v: float = 1.0) -> np.ndarray:
+    """Deep sub-bass rumble bed with slow breathing modulation."""
+    tt = t_(d)
+    low = lp(noise(d), 140) * 0.9 + np.sin(2 * np.pi * 46.0 * tt) * 0.28
+    swell = 0.65 + 0.35 * np.sin(2 * np.pi * 0.65 * tt)
+    fade = np.minimum(1.0, tt / min(0.12, d * 0.25)) * np.minimum(1.0, np.maximum(0.0, (d - tt) / min(0.15, d * 0.3)))
+    return norm(low * swell * fade) * v
+
+
+def roar(d: float = 2.0, v: float = 1.0) -> np.ndarray:
+    """Wide engine / rocket / crowd roar built from layered filtered noise."""
+    tt = t_(d)
+    lo_n = lp(noise(d), 260) * 0.85
+    mid_n = bp(noise(d), 260, 1450) * 0.72
+    hi_n = bp(noise(d), 1450, 4200) * 0.25
+    env = np.minimum(1.0, tt / min(0.15, d * 0.3)) * np.minimum(1.0, np.maximum(0.0, (d - tt) / min(0.2, d * 0.35)))
+    return norm((lo_n + mid_n + hi_n) * env) * v
+
+
+def heartbeat(bpm: float = 72.0, v: float = 1.0) -> np.ndarray:
+    """Double-thump lub-dub heartbeat pulse."""
+    period = 60.0 / max(30.0, float(bpm))
+    d = max(0.55, min(1.2, period * 0.85))
+    tt = t_(d)
+    out = np.zeros_like(tt)
+    for t0, f0, f1, amp, tau in ((0.02, 78.0, 42.0, 1.0, 0.055), (0.24, 96.0, 52.0, 0.72, 0.045)):
+        m = tt >= t0
+        loc = np.maximum(0.0, tt - t0)
+        freq = f1 + (f0 - f1) * np.exp(-loc / 0.03)
+        thump = np.sin(2 * np.pi * np.cumsum(freq * m) / SR) * np.exp(-loc / tau) * m
+        out += thump * amp
+    return norm(lp(out, 240)) * v
+
+
+def radio(x: np.ndarray, lo: float = 320.0, hi: float = 3200.0, drive: float = 2.2) -> np.ndarray:
+    """Band-limited VHF radio filter with gentle saturation and light static floor."""
+    arr = np.asarray(x, dtype=np.float32)
+    if arr.size == 0:
+        return arr
+    filt = bp(arr, lo, hi, o=3)
+    sat = np.tanh(filt * float(drive))
+    hiss = bp(noise(len(arr) / SR), lo * 1.4, min(hi, SR * 0.45))[: len(arr)] * 0.018
+    return np.nan_to_num(norm(sat + hiss), nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)
+
+
 def compress(x: np.ndarray, thr: float = 0.25, ratio: float = 3.5, att: float = 0.004, rel: float = 0.08) -> np.ndarray:
     env = np.zeros_like(x)
     a, r = np.exp(-1.0 / (att * SR)), np.exp(-1.0 / (rel * SR))

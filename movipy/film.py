@@ -641,9 +641,16 @@ class Film:
                             if i == mid_idx:
                                 mid_frame = buf[:, :, :3].copy()
                             trun.frame_stats.record(i, t, dt_ms, luma=luma_val)
-                            proc.stdin.write(buf.tobytes())
-                        proc.stdin.close()
+                            try:
+                                proc.stdin.write(buf.tobytes())
+                            except BrokenPipeError:
+                                break
                     finally:
+                        try:
+                            if not proc.stdin.closed:
+                                proc.stdin.close()
+                        except (BrokenPipeError, OSError):
+                            pass
                         rc = proc.wait()
                         stderr_ring.join(timeout=1.0)
                     if rc != 0:

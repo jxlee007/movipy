@@ -232,3 +232,38 @@ def pluck(preset: str, pitch, dur: float | None = None, vel: float = 0.8, **kw) 
     if pk > 0:
         y = y * (0.35 * vel / pk)
     return y.astype(np.float32)
+
+
+def strum(
+    preset: str,
+    pitches,
+    dur: float | None = None,
+    vel: float = 0.8,
+    spread: float = 0.03,
+    up: bool = False,
+    **kw,
+) -> np.ndarray:
+    """Strum a sequence of pitches on a plucked preset with per-string timing spread."""
+    seq = list(pitches)
+    if not seq:
+        return np.zeros(1, dtype=np.float32)
+    if up:
+        seq.reverse()
+    step = max(0, int(round(max(0.0, float(spread)) * SR)))
+    waves: list[np.ndarray] = []
+    max_len = 0
+    for i, p in enumerate(seq):
+        v_i = float(np.clip(vel * (1.0 - 0.05 * (i % 4)), 0.05, 1.0))
+        w = pluck(preset, p, dur=dur, vel=v_i, **kw)
+        waves.append(w)
+        end = i * step + len(w)
+        if end > max_len:
+            max_len = end
+    out = np.zeros(max(1, max_len), dtype=np.float32)
+    for i, w in enumerate(waves):
+        s = i * step
+        out[s : s + len(w)] += w
+    pk = float(np.abs(out).max())
+    if pk > 0.95:
+        out = out * (0.92 / pk)
+    return np.nan_to_num(out, nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)

@@ -12,7 +12,9 @@ build/
 
 # Rendered films, intermediates & media caches
 audit/
-films/
+films/*
+!films/benchmark_lamp/
+!films/benchmark_lamp/**
 out/_*/
 out/*.wav
 out/*.mp3

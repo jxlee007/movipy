@@ -1,0 +1,95 @@
+{
+  "title_hi": "टूटी घड़ी का नक्शा",
+  "title_en": "Blueprint of a Broken Clock",
+  "style": "blueprint",
+  "dur": 36.0,
+  "tts": "none",
+  "motifs": [
+    {
+      "name": "gear_alignment",
+      "start": 0.15,
+      "end": 1.0,
+      "description": "Fraction of concentric gear teeth aligned with the brass meridian axis"
+    },
+    {
+      "name": "ink_tension",
+      "start": 0.25,
+      "end": 0.85,
+      "description": "Crosshair vibration and blueprint grid glow reflecting mechanical urgency"
+    }
+  ],
+  "shots": [
+    {
+      "shot_id": "s01_silence",
+      "shot_size": "WS",
+      "dur": 6.0,
+      "shot_seed": 1001,
+      "audio_lead_sec": 0.0,
+      "incoming_state": "clock tower halted at 11:59",
+      "visual_turn": "But the escapement wheel suddenly slips back one tooth.",
+      "outgoing_state": "drift begins inside main housing",
+      "hi": "रात ग्यारह उनसठ पर, पूरी मीनार की धड़कन थम गई।",
+      "en": "At 11:59 PM, the heartbeat of the entire tower froze."
+    },
+    {
+      "shot_id": "s02_fracture",
+      "shot_size": "CU",
+      "dur": 6.0,
+      "shot_seed": 1002,
+      "audio_lead_sec": 0.6,
+      "incoming_state": "drift begins inside main housing",
+      "visual_turn": "Therefore the blueprint zoom exposes a snapped brass pin.",
+      "outgoing_state": "broken pin isolated on crosshair",
+      "hi": "इसीलिए नक्शे की रेखाओं ने एक टूटी पीतल की कील खोज निकाली।",
+      "en": "Therefore the drafting lines isolated one snapped brass pin."
+    },
+    {
+      "shot_id": "s03_overload",
+      "shot_size": "MS",
+      "dur": 6.0,
+      "shot_seed": 1003,
+      "audio_lead_sec": 0.5,
+      "incoming_state": "broken pin isolated on crosshair",
+      "visual_turn": "But the mainspring coil keeps storing unspent torque.",
+      "outgoing_state": "overloaded spring threatens frame",
+      "hi": "लेकिन मुख्य कमानी अब भी रुकी हुई ऊर्जा से तनती रही।",
+      "en": "But the mainspring kept coiling with unspent torque."
+    },
+    {
+      "shot_id": "s04_bridge",
+      "shot_size": "ECU",
+      "dur": 6.0,
+      "shot_seed": 1004,
+      "audio_lead_sec": 0.6,
+      "incoming_state": "overloaded spring threatens frame",
+      "visual_turn": "Therefore a silver shim drops cleanly into the fractured slot.",
+      "outgoing_state": "bridge locks adjacent gears",
+      "hi": "इसलिए एक पतला चाँदी का टुकड़ा टूटी दरार में उतरता है।",
+      "en": "Therefore a silver shim drops cleanly into the fractured slot."
+    },
+    {
+      "shot_id": "s05_sync",
+      "shot_size": "WS",
+      "dur": 6.0,
+      "shot_seed": 1005,
+      "audio_lead_sec": 0.4,
+      "incoming_state": "bridge locks adjacent gears",
+      "visual_turn": "इसलिए सभी दांत एक साथ धड़कते हुए सही अक्ष पर लौटते हैं।",
+      "outgoing_state": "all rings synchronized on meridian",
+      "hi": "अब हर पहिया एक ही लय और अक्ष में घूमने लगा।",
+      "en": "Every ring now turns along one shared meridian."
+    },
+    {
+      "shot_id": "s06_midnight",
+      "shot_size": "EWS",
+      "dur": 6.0,
+      "shot_seed": 1006,
+      "audio_lead_sec": 0.5,
+      "incoming_state": "all rings synchronized on meridian",
+      "visual_turn": "Therefore midnight strikes and the blueprint settles into calm blue.",
+      "outgoing_state": "tower ticking smoothly past 12:00",
+      "hi": "बारह बजे की गूँज के साथ, नक्शा फिर से शांत नीले रंग में ढल गया।",
+      "en": "Therefore midnight strikes, and the blueprint settles into calm blue."
+    }
+  ]
+}

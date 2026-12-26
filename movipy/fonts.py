@@ -268,7 +268,7 @@ def _render_skia_paragraph_rgba(
         raise RuntimeError("skia.textlayout is unavailable")
 
     tl = skia.textlayout
-    provider = tl.TypefaceFontProvider()
+    provider = tl.TypefaceFontProvider() if hasattr(tl, "TypefaceFontProvider") else None
     families: list[str] = []
     # Register primary + paired script font files so Windows/Linux resolve Devanagari cleanly
     roles_to_load = [role]
@@ -276,21 +276,40 @@ def _render_skia_paragraph_rgba(
         roles_to_load.insert(0, "hi_serif" if "serif" in role else "hi_sans")
     elif not role.startswith("en_") and role != "mono":
         roles_to_load.append("en_serif" if "serif" in role else "en_sans")
-    for r_name in roles_to_load:
-        try:
-            fpath = resolve_font(r_name, bold=bold)
-            tf = skia.Typeface.MakeFromFile(fpath)
-            if tf is not None:
-                fam = tf.getFamilyName()
-                provider.registerTypeface(tf)
-                if fam not in families:
-                    families.append(fam)
-        except Exception:
-            continue
+    if provider is not None:
+        for r_name in roles_to_load:
+            try:
+                fpath = resolve_font(r_name, bold=bold)
+                tf = skia.Typeface.MakeFromFile(fpath)
+                if tf is not None:
+                    fam = tf.getFamilyName()
+                    provider.registerTypeface(tf)
+                    if fam not in families:
+                        families.append(fam)
+            except Exception:
+                continue
 
     fc = tl.FontCollection()
-    fc.setAssetFontManager(provider)
-    fc.setDefaultFontManager(skia.FontMgr.RefDefault())
+    registered_provider = False
+    if provider is not None:
+        for setter_name in ("setAssetFontManager", "setDynamicFontManager", "setTestFontManager"):
+            setter = getattr(fc, setter_name, None)
+            if callable(setter):
+                try:
+                    setter(provider)
+                    registered_provider = True
+                    break
+                except Exception:
+                    continue
+    default_mgr = skia.FontMgr.RefDefault()
+    if hasattr(fc, "setDefaultFontManager"):
+        if not registered_provider and provider is not None and families:
+            try:
+                fc.setDefaultFontManager(provider)
+            except Exception:
+                fc.setDefaultFontManager(default_mgr)
+        else:
+            fc.setDefaultFontManager(default_mgr)
 
     def _build_para(rgba: Tuple[int, int, int, int]):
         pstyle = tl.ParagraphStyle()
