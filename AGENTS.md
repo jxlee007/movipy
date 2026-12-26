@@ -18,6 +18,7 @@ This repository is a 100% pure-Python library of **99 film styles** powered by t
    - **Style Fixed, Story Yours:** Keep `STYLE.md` visual/material invariants; invent original story, structure, camera moves, and audio from the user's topic.
    - **Treatment First:** Draft `TREATMENT.md` in the user's project folder (`films/<name>/`) before opening `DEMO.md`.
    - **Verify & Deliver:** Run `python film.py --check`, preview with `--draft`, then render final `--hd` `.mp4` + `.srt`.
+7. **Telemetry First:** On any crash or QC failure, read the run's `<out_dir>/telemetry/<stem>_summary.md` (or `out/run_summary.md` for single-film runs) before debugging code or inspecting `*_trace.jsonl`.
 
 ## All 99 Styles · सभी 99 शैलियाँ
 - **Edit & Documentary · संपादन और वृत्तचित्र** (8): कैप्शन न्यूज़ Caption News (`caption-news`), 1920s न्यूज़रील 1920s Newsreel (`newsreel`), लाइव काउंटडाउन स्प्लिट-स्क्रीन Live Countdown Split-screen (`countdown`), शहर की सिम्फनी City Symphony (`city-symphony`), विज़ुअल इन्वेस्टिगेशन Visual Investigation (`visual-investigation`), रचनावादी मोंटाज Constructivist Montage (`kino-montage`), स्पोर्ट्स टेलीस्ट्रेटर Sports Telestrator (`telestrator`), टीवी न्यूज़ पैकेज Broadcast News Package (`news-package`)

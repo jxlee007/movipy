@@ -4,7 +4,9 @@ from __future__ import annotations
 import argparse
 import os
 import subprocess
+import sys
 import tempfile
+import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
 import math
@@ -12,7 +14,7 @@ import math
 import numpy as np
 from PIL import Image
 
-from . import gl3d, ui
+from . import gl3d, telemetry, ui
 from .audio import sfx, synth
 from .canvas import Canvas
 from .checks import qc, readcheck, srt
@@ -509,186 +511,256 @@ class Film:
         canvas = Canvas(w, h, buf=buf)
 
         req_passes = gl3d.parse_passes(passes)
+        trun = telemetry.TelemetryRun(out_mp4, style=self.preset.slug, mode=mode)
+        trun.set_meta(
+            subs_mode=eff_subs,
+            passes=",".join(req_passes) if req_passes else None,
+            depth_backend=gl3d.depth_backend(),
+            resolution=f"{w}x{h}",
+            fps=fps,
+            dur=self.dur,
+        )
 
         if still_t is not None:
-            self.render_frame(canvas, float(still_t), frame_idx=int(still_t * fps), strict=strict, subs=eff_subs)
-            still_png = os.path.splitext(out_mp4)[0] + "_still.png"
-            Image.fromarray(buf, mode="RGBA").convert("RGB").save(still_png)
-            if req_passes:
-                import json as _json
+            try:
+                with trun.phase("render_still", t=round(float(still_t), 3)):
+                    telemetry.set_context(frame=int(still_t * fps), t=round(float(still_t), 3), shot_id="still", seed=gl3d.shot_seed_value(42, "still"))
+                    self.render_frame(canvas, float(still_t), frame_idx=int(still_t * fps), strict=strict, subs=eff_subs)
+                    still_png = os.path.splitext(out_mp4)[0] + "_still.png"
+                    Image.fromarray(buf, mode="RGBA").convert("RGB").save(still_png)
+                    if req_passes:
+                        import json as _json
 
-                sid = "still"
-                seed_val = gl3d.shot_seed_value(42, sid)
-                pass_maps = gl3d.render_passes_for_frame(buf, req_passes, shot_seed=seed_val)
-                pass_files: dict[str, str] = {}
-                stem = os.path.splitext(out_mp4)[0]
-                for pname, parr in pass_maps.items():
-                    pfile = f"{stem}_{pname}.png"
-                    Image.fromarray(parr).save(pfile)
-                    pass_files[pname] = pfile
-                manifest = {
-                    "shot_id": sid,
-                    "shot_seed": seed_val,
-                    "subs_mode": eff_subs,
-                    "clean_plate": True,
-                    "depth_backend": gl3d.depth_backend(),
-                    "passes": pass_files,
-                }
-                with open(f"{stem}_passes.json", "w", encoding="utf-8") as mf:
-                    _json.dump(manifest, mf, indent=2)
+                        sid = "still"
+                        seed_val = gl3d.shot_seed_value(42, sid)
+                        pass_maps = gl3d.render_passes_for_frame(buf, req_passes, shot_seed=seed_val)
+                        pass_files: dict[str, str] = {}
+                        stem = os.path.splitext(out_mp4)[0]
+                        for pname, parr in pass_maps.items():
+                            pfile = f"{stem}_{pname}.png"
+                            Image.fromarray(parr).save(pfile)
+                            pass_files[pname] = pfile
+                        manifest = {
+                            "shot_id": sid,
+                            "shot_seed": seed_val,
+                            "subs_mode": eff_subs,
+                            "clean_plate": True,
+                            "depth_backend": gl3d.depth_backend(),
+                            "passes": pass_files,
+                        }
+                        with open(f"{stem}_passes.json", "w", encoding="utf-8") as mf:
+                            _json.dump(manifest, mf, indent=2)
+                if canvas.render_flags:
+                    trun.set_meta(render_flags=sorted(canvas.render_flags))
+                trun.finish(status="ok")
+            except BaseException as exc:
+                trun.capture_exception(exc)
+                trun.finish(status="fail")
+                raise
             print(still_png)
             return still_png
 
         sampled_frames: list[np.ndarray] = []
         pixel_gates: list[dict] = []
-        with tempfile.TemporaryDirectory(prefix="movipy_") as tmpdir:
-            wav_path = os.path.join(tmpdir, "mix.wav")
-            raw_mp4 = os.path.join(tmpdir, "raw.mp4")
-            self.build_audio(wav_path, tts_mode=tts, strict=strict)
-
-            exe = _ffmpeg_exe()
-            enc_args = detect_encoder(mode=mode, dur=self.dur, w=w, h=h, fps=fps)
-            total_frames = max(1, int(round(self.dur * fps)))
-
-            cmd_v = [
-                exe,
-                "-y",
-                "-loglevel",
-                "error",
-                "-f",
-                "rawvideo",
-                "-vcodec",
-                "rawvideo",
-                "-pix_fmt",
-                "rgba",
-                "-s",
-                f"{w}x{h}",
-                "-r",
-                str(fps),
-                "-i",
-                "-",
-                *enc_args,
-                raw_mp4,
-            ]
-            proc = subprocess.Popen(cmd_v, stdin=subprocess.PIPE)
-            assert proc.stdin is not None
-            sample_stride = max(1, fps // 2)
-            mid_idx = total_frames // 2
-            mid_frame: np.ndarray | None = None
-            try:
-                for i in range(total_frames):
-                    t = i / fps
-                    self.render_frame(canvas, t, frame_idx=i, strict=strict, subs=eff_subs)
-                    if i % sample_stride == 0:
-                        sampled_frames.append(buf[::8, ::8, :3].copy())
-                    if i == mid_idx:
-                        mid_frame = buf[:, :, :3].copy()
-                    proc.stdin.write(buf.tobytes())
-                proc.stdin.close()
-            finally:
-                rc = proc.wait()
-            if rc != 0:
-                raise RuntimeError(f"ffmpeg video pipe failed with exit code {rc}")
-
-            # Two-pass or direct loudnorm -14 LUFS mux
-            ln = _measure_loudnorm(exe, wav_path)
-            cmd_mux = [
-                exe,
-                "-y",
-                "-loglevel",
-                "error",
-                "-i",
-                raw_mp4,
-                "-i",
-                wav_path,
-                "-filter_complex",
-                f"[1:a]{ln},aresample=48000[a]",
-                "-map",
-                "0:v",
-                "-map",
-                "[a]",
-                "-c:v",
-                "copy",
-                "-c:a",
-                "aac",
-                "-b:a",
-                "192k",
-                "-movflags",
-                "+faststart",
-                "-shortest",
-                out_mp4,
-            ]
-            r2 = subprocess.run(cmd_mux, capture_output=True, text=True)
-            if r2.returncode != 0:
-                raise RuntimeError(f"ffmpeg mux failed: {r2.stderr}")
-
-            if mid_frame is not None:
-                pixel_gates.append(qc.check_blank_or_nan(mid_frame))
-                pixel_gates.append(
-                    qc.check_palette_drift(
-                        mid_frame,
-                        (self.preset.bg, self.preset.fg, self.preset.accent, self.preset.alt),
-                    )
-                )
-            if sampled_frames:
-                pixel_gates.append(qc.check_dead_frames(sampled_frames, fps=fps / sample_stride))
-
-            report = qc.run_media_qc(
-                out_mp4,
-                slug=self.preset.slug,
-                expected_dur=self.dur,
-                expected_w=w,
-                expected_h=h,
-                expect_audio=True,
-                expect_pix_fmt="yuv420p",
-                fg_hex=self.preset.fg,
-                bg_hex=self.preset.bg,
-                extra_gates=pixel_gates,
-                ffmpeg_exe=exe,
+        scene_spans = [
+            (
+                vs,
+                ve,
+                sc.shot_id or sc.name or f"shot_{idx + 1:02d}",
+                int(sc.seed) if sc.seed is not None else gl3d.shot_seed_value(42, sc.shot_id or sc.name or f"shot_{idx + 1:02d}"),
             )
-            if canvas.render_flags:
-                report["render_flags"] = sorted(canvas.render_flags)
-            report["subs_mode"] = eff_subs
-            if req_passes:
-                import json as _json
+            for idx, (sc, vs, ve, _as, _ae) in enumerate(self.scene_boundaries())
+        ]
+        try:
+            with tempfile.TemporaryDirectory(prefix="movipy_") as tmpdir:
+                wav_path = os.path.join(tmpdir, "mix.wav")
+                raw_mp4 = os.path.join(tmpdir, "raw.mp4")
 
-                passes_dir = os.path.join(out_dir, "passes", self.preset.slug)
-                os.makedirs(passes_dir, exist_ok=True)
-                manifest_shots = []
-                for idx, (sc, vs, ve, _as, _ae) in enumerate(self.scene_boundaries()):
-                    t_mid = min(self.dur - 1e-3, max(0.0, 0.5 * (vs + ve)))
-                    sid = sc.shot_id or sc.name or f"shot_{idx + 1:02d}"
-                    seed_val = int(sc.seed) if sc.seed is not None else gl3d.shot_seed_value(42, sid)
-                    self.render_frame(canvas, t_mid, frame_idx=int(t_mid * fps), strict=strict, subs="srt")
-                    pass_maps = gl3d.render_passes_for_frame(buf, req_passes, shot_seed=seed_val)
-                    saved_paths: dict[str, str] = {}
-                    for pname, parr in pass_maps.items():
-                        dest = os.path.join(passes_dir, f"{sid}_{pname}.png")
-                        Image.fromarray(parr).save(dest)
-                        saved_paths[pname] = dest
-                    manifest_shots.append({"shot_id": sid, "shot_seed": seed_val, "t": round(t_mid, 3), "files": saved_paths})
-                manifest_path = os.path.join(passes_dir, "manifest.json")
-                with open(manifest_path, "w", encoding="utf-8") as mf:
-                    _json.dump(
-                        {
-                            "style": self.preset.slug,
-                            "subs_mode": eff_subs,
-                            "clean_plate": True,
-                            "depth_backend": gl3d.depth_backend(),
-                            "passes": req_passes,
-                            "shots": manifest_shots,
-                        },
-                        mf,
-                        indent=2,
+                with trun.phase("contracts", strict=strict, motif=self.preset.motif, sound_role=self.preset.sound_role):
+                    trun.record_event("contracts", style=self.preset.slug, motif=self.preset.motif, sound_role=self.preset.sound_role, scenes=len(self.scenes))
+
+                with trun.phase("build_audio", tts=tts):
+                    self.build_audio(wav_path, tts_mode=tts, strict=strict)
+
+                with trun.phase("env_probe"):
+                    exe = _ffmpeg_exe()
+                    enc_args = detect_encoder(mode=mode, dur=self.dur, w=w, h=h, fps=fps)
+                    trun.record_event("encoder", exe=exe, args=enc_args[:4])
+
+                total_frames = max(1, int(round(self.dur * fps)))
+                cmd_v = [
+                    exe,
+                    "-y",
+                    "-loglevel",
+                    "error",
+                    "-f",
+                    "rawvideo",
+                    "-vcodec",
+                    "rawvideo",
+                    "-pix_fmt",
+                    "rgba",
+                    "-s",
+                    f"{w}x{h}",
+                    "-r",
+                    str(fps),
+                    "-i",
+                    "-",
+                    *enc_args,
+                    raw_mp4,
+                ]
+                stderr_ring = telemetry.TailRingBuffer(maxlen=25)
+                sample_stride = max(1, fps // 2)
+                mid_idx = total_frames // 2
+                mid_frame: np.ndarray | None = None
+                span_idx = 0
+                n_spans = len(scene_spans)
+
+                with trun.phase("render_loop", total_frames=total_frames):
+                    proc = subprocess.Popen(cmd_v, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+                    assert proc.stdin is not None
+                    if proc.stderr is not None:
+                        stderr_ring.start_reader(proc.stderr)
+                    try:
+                        for i in range(total_frames):
+                            t = i / fps
+                            while span_idx + 1 < n_spans and t >= scene_spans[span_idx][1]:
+                                span_idx += 1
+                            if n_spans:
+                                _vs, _ve, cur_sid, cur_seed = scene_spans[span_idx]
+                            else:
+                                cur_sid, cur_seed = None, None
+                            telemetry.set_context(frame=i, t=round(t, 3), shot_id=cur_sid, seed=cur_seed)
+                            f_t0 = time.perf_counter()
+                            self.render_frame(canvas, t, frame_idx=i, strict=strict, subs=eff_subs)
+                            dt_ms = (time.perf_counter() - f_t0) * 1000.0
+                            luma_val: float | None = None
+                            if i % sample_stride == 0:
+                                sub = buf[::8, ::8, :3]
+                                sampled_frames.append(sub.copy())
+                                luma_val = float(sub[::4, ::4, :].mean())
+                            if i == mid_idx:
+                                mid_frame = buf[:, :, :3].copy()
+                            trun.frame_stats.record(i, t, dt_ms, luma=luma_val)
+                            proc.stdin.write(buf.tobytes())
+                        proc.stdin.close()
+                    finally:
+                        rc = proc.wait()
+                        stderr_ring.join(timeout=1.0)
+                    if rc != 0:
+                        tail = stderr_ring.lines()
+                        trun.set_ffmpeg_tail(tail)
+                        raise RuntimeError(f"ffmpeg video pipe failed with exit code {rc}: " + " | ".join(tail[-5:]))
+
+                # Two-pass or direct loudnorm -14 LUFS mux
+                with trun.phase("mux"):
+                    ln = _measure_loudnorm(exe, wav_path)
+                    cmd_mux = [
+                        exe,
+                        "-y",
+                        "-loglevel",
+                        "error",
+                        "-i",
+                        raw_mp4,
+                        "-i",
+                        wav_path,
+                        "-filter_complex",
+                        f"[1:a]{ln},aresample=48000[a]",
+                        "-map",
+                        "0:v",
+                        "-map",
+                        "[a]",
+                        "-c:v",
+                        "copy",
+                        "-c:a",
+                        "aac",
+                        "-b:a",
+                        "192k",
+                        "-movflags",
+                        "+faststart",
+                        "-shortest",
+                        out_mp4,
+                    ]
+                    r2 = subprocess.run(cmd_mux, capture_output=True, text=True)
+                    if r2.returncode != 0:
+                        tail = telemetry.tail_lines(r2.stderr)
+                        trun.set_ffmpeg_tail(tail)
+                        raise RuntimeError("ffmpeg mux failed: " + "\n".join(tail))
+
+                if mid_frame is not None:
+                    pixel_gates.append(qc.check_blank_or_nan(mid_frame))
+                    pixel_gates.append(
+                        qc.check_palette_drift(
+                            mid_frame,
+                            (self.preset.bg, self.preset.fg, self.preset.accent, self.preset.alt),
+                        )
                     )
-                report["passes_manifest"] = manifest_path
-            qc_dir = os.path.join(out_dir, "qc")
-            qc.write_qc_report(report, os.path.join(qc_dir, f"{self.preset.slug}.json"))
-            if report["status"] == "FAIL":
-                msg = f"QC failed for {self.preset.slug}: {report['failed_gates']}"
-                if strict:
-                    raise RuntimeError(msg)
-                print(f"WARN {msg}")
+                if sampled_frames:
+                    pixel_gates.append(qc.check_dead_frames(sampled_frames, fps=fps / sample_stride))
+
+                with trun.phase("run_media_qc"):
+                    report = qc.run_media_qc(
+                        out_mp4,
+                        slug=self.preset.slug,
+                        expected_dur=self.dur,
+                        expected_w=w,
+                        expected_h=h,
+                        expect_audio=True,
+                        expect_pix_fmt="yuv420p",
+                        fg_hex=self.preset.fg,
+                        bg_hex=self.preset.bg,
+                        extra_gates=pixel_gates,
+                        ffmpeg_exe=exe,
+                    )
+                    if canvas.render_flags:
+                        report["render_flags"] = sorted(canvas.render_flags)
+                        trun.set_meta(render_flags=report["render_flags"])
+                    report["subs_mode"] = eff_subs
+                    if req_passes:
+                        import json as _json
+
+                        passes_dir = os.path.join(out_dir, "passes", self.preset.slug)
+                        os.makedirs(passes_dir, exist_ok=True)
+                        manifest_shots = []
+                        for idx, (sc, vs, ve, _as, _ae) in enumerate(self.scene_boundaries()):
+                            t_mid = min(self.dur - 1e-3, max(0.0, 0.5 * (vs + ve)))
+                            sid = sc.shot_id or sc.name or f"shot_{idx + 1:02d}"
+                            seed_val = int(sc.seed) if sc.seed is not None else gl3d.shot_seed_value(42, sid)
+                            self.render_frame(canvas, t_mid, frame_idx=int(t_mid * fps), strict=strict, subs="srt")
+                            pass_maps = gl3d.render_passes_for_frame(buf, req_passes, shot_seed=seed_val)
+                            saved_paths: dict[str, str] = {}
+                            for pname, parr in pass_maps.items():
+                                dest = os.path.join(passes_dir, f"{sid}_{pname}.png")
+                                Image.fromarray(parr).save(dest)
+                                saved_paths[pname] = dest
+                            manifest_shots.append({"shot_id": sid, "shot_seed": seed_val, "t": round(t_mid, 3), "files": saved_paths})
+                        manifest_path = os.path.join(passes_dir, "manifest.json")
+                        with open(manifest_path, "w", encoding="utf-8") as mf:
+                            _json.dump(
+                                {
+                                    "style": self.preset.slug,
+                                    "subs_mode": eff_subs,
+                                    "clean_plate": True,
+                                    "depth_backend": gl3d.depth_backend(),
+                                    "passes": req_passes,
+                                    "shots": manifest_shots,
+                                },
+                                mf,
+                                indent=2,
+                            )
+                        report["passes_manifest"] = manifest_path
+                    qc_path = os.path.join(out_dir, "qc", f"{self.preset.slug}.json")
+                    qc.write_qc_report(report, qc_path)
+                    trun.set_qc_link(qc_path, report["status"], report.get("failed_gates"))
+                    if report["status"] == "FAIL":
+                        msg = f"QC failed for {self.preset.slug}: {report['failed_gates']}"
+                        if strict:
+                            raise RuntimeError(msg)
+                        print(f"WARN {msg}", file=sys.stderr)
+            trun.finish(status="fail" if report["status"] == "FAIL" else "ok")
+        except BaseException as exc:
+            trun.capture_exception(exc)
+            trun.finish(status="fail")
+            raise
 
         print(f"{out_mp4} ({w}x{h} @ {fps}fps, {self.dur:.1f}s, subs={eff_subs})")
         return out_mp4

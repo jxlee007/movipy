@@ -57,14 +57,16 @@ def _cmd_preview(slug: str, mode: str = "draft", still: float | None = None, tts
 def _render_one_demo(args: tuple[str, str, str, bool, bool, float]) -> tuple[str, bool, str]:
     slug, script, out_mp4, mode, check_only, frame_sec = args
     flag = "--draft" if mode == "draft" else "--hd"
+    env = dict(os.environ)
+    env["MOVIPY_PARALLEL"] = "1"
     cmd = [sys.executable, script, flag, "--out", out_mp4]
     if check_only:
         cmd.append("--check")
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, text=True, env=env)
     if r.returncode != 0:
         return slug, False, (r.stderr or r.stdout or "failed").strip()[-300:]
     if not check_only:
-        r2 = subprocess.run([sys.executable, script, flag, "--still", "auto", "--out", out_mp4], capture_output=True, text=True)
+        r2 = subprocess.run([sys.executable, script, flag, "--still", "auto", "--out", out_mp4], capture_output=True, text=True, env=env)
         if r2.returncode != 0:
             return slug, False, (r2.stderr or r2.stdout or "still failed").strip()[-300:]
     return slug, True, ""
