@@ -327,5 +327,78 @@ class SkiaFallbackTests(unittest.TestCase):
         self.assertIn("RuntimeWarning", src)
 
 
+def _extract_gl3d_pure_helpers():
+    import ast
+    import hashlib
+
+    src = (ROOT / "movipy" / "gl3d.py").read_text(encoding="utf-8")
+    tree = ast.parse(src, filename="movipy/gl3d.py")
+    wanted_funcs = {"parse_passes", "shot_seed_value"}
+    wanted_assigns = {"PASS_NAMES"}
+    body = []
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name in wanted_funcs:
+            body.append(node)
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id in wanted_assigns:
+            body.append(node)
+    mod = ast.Module(body=body, type_ignores=[])
+    ns = {"hashlib": hashlib}
+    exec(compile(mod, "movipy/gl3d.py", "exec"), ns)
+    return ns
+
+
+class BenchmarkAndGl3dTests(unittest.TestCase):
+    def test_benchmark_short_passes_strict_contract_and_uses_dedicated_style(self) -> None:
+        import json
+
+        film_py = ROOT / "films" / "benchmark_lamp" / "film.py"
+        sg_json = ROOT / "films" / "benchmark_lamp" / "shot_graph.json"
+        self.assertTrue(film_py.is_file())
+        self.assertTrue(sg_json.is_file())
+        sg = json.loads(sg_json.read_text(encoding="utf-8"))
+        self.assertEqual(sg["style"], "blueprint")
+        self.assertEqual(sg["dur"], 36.0)
+        cov = contracts.audit_coverage()
+        self.assertEqual(cov["styles"]["blueprint"]["motif_status"], "dedicated")
+        nrep = contracts.audit_narrative_film(film_py, shot_graph_path=sg_json, strict=True)
+        self.assertEqual(nrep["status"], "PASS", nrep)
+        self.assertEqual(nrep["missing_shot_ids"], [])
+
+    def test_gl3d_passes_and_deterministic_shot_seed(self) -> None:
+        ns = _extract_gl3d_pure_helpers()
+        parse_passes = ns["parse_passes"]
+        shot_seed = ns["shot_seed_value"]
+        self.assertEqual(parse_passes("rgb,depth,edge"), ["rgb", "depth", "edge"])
+        self.assertEqual(parse_passes("depth, depth, edge"), ["depth", "edge"])
+        self.assertEqual(parse_passes(None), [])
+        with self.assertRaises(ValueError):
+            parse_passes("rgb,bogus")
+        s1 = shot_seed(42, "s01_silence")
+        s1_again = shot_seed(42, "s01_silence")
+        s2 = shot_seed(42, "s02_fracture")
+        self.assertEqual(s1, s1_again)
+        self.assertNotEqual(s1, s2)
+        self.assertGreaterEqual(s1, 0)
+
+    def test_gl3d_has_zbuffer_and_moderngl_fbo_and_48k_rounding(self) -> None:
+        import ast
+
+        gl_src = (ROOT / "movipy" / "gl3d.py").read_text(encoding="utf-8")
+        tree = ast.parse(gl_src, filename="movipy/gl3d.py")
+        classes = {n.name for n in tree.body if isinstance(n, ast.ClassDef)}
+        funcs = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
+        self.assertTrue({"DepthBuffer", "ModernGLDepthRenderer"} <= classes)
+        self.assertTrue({"depth_backend", "sobel_edges", "estimate_depth_from_rgb", "render_passes_for_frame"} <= funcs)
+        film_src = (ROOT / "movipy" / "film.py").read_text(encoding="utf-8")
+        self.assertIn("int(round(self.dur * sfx.SR))", film_src)
+        self.assertIn("passes_manifest", film_src)
+
+    def test_smoke_script_parses_cleanly(self) -> None:
+        import ast
+
+        src = (ROOT / "scripts" / "smoke_p0.py").read_text(encoding="utf-8")
+        ast.parse(src, filename="scripts/smoke_p0.py")
+
+
 if __name__ == "__main__":
     unittest.main()

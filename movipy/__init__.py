@@ -18,7 +18,7 @@ from .math import (
     track,
     vnoise,
 )
-from . import cam, fx, ui
+from . import cam, fx, gl3d, ui
 from .film import Film, Scene, StoryMotif, resolve_subs_mode
 
 __all__ = [
@@ -27,6 +27,7 @@ __all__ = [
     "StoryMotif",
     "resolve_subs_mode",
     "cam",
+    "gl3d",
     "ui",
     "fx",
     "PI",

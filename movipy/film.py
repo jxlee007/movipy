@@ -12,7 +12,7 @@ import math
 import numpy as np
 from PIL import Image
 
-from . import ui
+from . import gl3d, ui
 from .audio import sfx, synth
 from .canvas import Canvas
 from .checks import qc, readcheck, srt
@@ -219,6 +219,7 @@ class Scene:
     audio_lead_sec: float = 0.0
     score: list[tuple] | None = None
     foley: list[tuple] | None = None
+    seed: int | None = None
 
 
 @dataclass
@@ -270,6 +271,7 @@ class Film:
         audio_lead_sec: float = 0.0,
         score: list[tuple] | None = None,
         foley: list[tuple] | None = None,
+        seed: int | None = None,
     ) -> "Film":
         self.scenes.append(
             Scene(
@@ -287,6 +289,7 @@ class Film:
                 audio_lead_sec=float(audio_lead_sec),
                 score=score,
                 foley=foley,
+                seed=seed,
             )
         )
         return self
@@ -373,7 +376,7 @@ class Film:
         c.sync_to_buf()
 
     def build_audio(self, wav_path: str, tts_mode: str = "none", strict: bool = False) -> None:
-        n_samples = max(1, int(self.dur * sfx.SR))
+        n_samples = max(1, int(round(self.dur * sfx.SR)))
         boundaries = self.scene_boundaries()
         all_score = list(self.score)
         for sc, _vs, _ve, aud_start, _ae in boundaries:
@@ -505,10 +508,34 @@ class Film:
         buf = np.zeros((h, w, 4), dtype=np.uint8)
         canvas = Canvas(w, h, buf=buf)
 
+        req_passes = gl3d.parse_passes(passes)
+
         if still_t is not None:
             self.render_frame(canvas, float(still_t), frame_idx=int(still_t * fps), strict=strict, subs=eff_subs)
             still_png = os.path.splitext(out_mp4)[0] + "_still.png"
             Image.fromarray(buf, mode="RGBA").convert("RGB").save(still_png)
+            if req_passes:
+                import json as _json
+
+                sid = "still"
+                seed_val = gl3d.shot_seed_value(42, sid)
+                pass_maps = gl3d.render_passes_for_frame(buf, req_passes, shot_seed=seed_val)
+                pass_files: dict[str, str] = {}
+                stem = os.path.splitext(out_mp4)[0]
+                for pname, parr in pass_maps.items():
+                    pfile = f"{stem}_{pname}.png"
+                    Image.fromarray(parr).save(pfile)
+                    pass_files[pname] = pfile
+                manifest = {
+                    "shot_id": sid,
+                    "shot_seed": seed_val,
+                    "subs_mode": eff_subs,
+                    "clean_plate": True,
+                    "depth_backend": gl3d.depth_backend(),
+                    "passes": pass_files,
+                }
+                with open(f"{stem}_passes.json", "w", encoding="utf-8") as mf:
+                    _json.dump(manifest, mf, indent=2)
             print(still_png)
             return still_png
 
@@ -622,6 +649,39 @@ class Film:
             if canvas.render_flags:
                 report["render_flags"] = sorted(canvas.render_flags)
             report["subs_mode"] = eff_subs
+            if req_passes:
+                import json as _json
+
+                passes_dir = os.path.join(out_dir, "passes", self.preset.slug)
+                os.makedirs(passes_dir, exist_ok=True)
+                manifest_shots = []
+                for idx, (sc, vs, ve, _as, _ae) in enumerate(self.scene_boundaries()):
+                    t_mid = min(self.dur - 1e-3, max(0.0, 0.5 * (vs + ve)))
+                    sid = sc.shot_id or sc.name or f"shot_{idx + 1:02d}"
+                    seed_val = int(sc.seed) if sc.seed is not None else gl3d.shot_seed_value(42, sid)
+                    self.render_frame(canvas, t_mid, frame_idx=int(t_mid * fps), strict=strict, subs="srt")
+                    pass_maps = gl3d.render_passes_for_frame(buf, req_passes, shot_seed=seed_val)
+                    saved_paths: dict[str, str] = {}
+                    for pname, parr in pass_maps.items():
+                        dest = os.path.join(passes_dir, f"{sid}_{pname}.png")
+                        Image.fromarray(parr).save(dest)
+                        saved_paths[pname] = dest
+                    manifest_shots.append({"shot_id": sid, "shot_seed": seed_val, "t": round(t_mid, 3), "files": saved_paths})
+                manifest_path = os.path.join(passes_dir, "manifest.json")
+                with open(manifest_path, "w", encoding="utf-8") as mf:
+                    _json.dump(
+                        {
+                            "style": self.preset.slug,
+                            "subs_mode": eff_subs,
+                            "clean_plate": True,
+                            "depth_backend": gl3d.depth_backend(),
+                            "passes": req_passes,
+                            "shots": manifest_shots,
+                        },
+                        mf,
+                        indent=2,
+                    )
+                report["passes_manifest"] = manifest_path
             qc_dir = os.path.join(out_dir, "qc")
             qc.write_qc_report(report, os.path.join(qc_dir, f"{self.preset.slug}.json"))
             if report["status"] == "FAIL":
