@@ -252,6 +252,38 @@ def measure_text(
     return max(1, int(round(total_w))), max(1, int(round(max_b - min_t)))
 
 
+_SKIA_UNICODE_INIT = False
+_SKIA_UNICODE_OBJ: object | None = None
+
+
+def _get_skia_unicode(skia_mod):
+    """Lazily initialize and cache a reusable skia.Unicode instance for ParagraphBuilder."""
+    global _SKIA_UNICODE_INIT, _SKIA_UNICODE_OBJ
+    if _SKIA_UNICODE_INIT:
+        return _SKIA_UNICODE_OBJ
+    _SKIA_UNICODE_INIT = True
+    uni_cls = getattr(skia_mod, "Unicode", None)
+    if uni_cls is not None:
+        for attr in ("ICU_Make", "Make"):
+            fn = getattr(uni_cls, attr, None)
+            if callable(fn):
+                try:
+                    _SKIA_UNICODE_OBJ = fn()
+                    return _SKIA_UNICODE_OBJ
+                except Exception:
+                    continue
+    unicodes_cls = getattr(skia_mod, "Unicodes", None)
+    if unicodes_cls is not None:
+        icu = getattr(unicodes_cls, "ICU", None)
+        make_fn = getattr(icu, "Make", None) if icu is not None else None
+        if callable(make_fn):
+            try:
+                _SKIA_UNICODE_OBJ = make_fn()
+            except Exception:
+                pass
+    return _SKIA_UNICODE_OBJ
+
+
 def _render_skia_paragraph_rgba(
     text: str,
     size: int,
@@ -320,21 +352,37 @@ def _render_skia_paragraph_rgba(
             tstyle.setFontFamilies(families)
         if bold:
             tstyle.setFontStyle(skia.FontStyle.Bold())
-        builder = tl.ParagraphBuilder.make(pstyle, fc)
+        sk_unicode = _get_skia_unicode(skia)
+        if sk_unicode is not None:
+            try:
+                builder = tl.ParagraphBuilder.make(pstyle, fc, sk_unicode)
+            except TypeError:
+                builder = tl.ParagraphBuilder.make(pstyle, fc)
+        else:
+            builder = tl.ParagraphBuilder.make(pstyle, fc)
         builder.pushStyle(tstyle)
         builder.addText(text)
         builder.pop()
         para = builder.Build()
         para.layout(float(max(4096, int(size) * max(8, len(text)) * 2)))
-        tight_w = max(4.0, float(para.maxIntrinsicWidth) + 2.0)
+        max_iw = getattr(para, "MaxIntrinsicWidth", None)
+        if max_iw is None:
+            max_iw = para.maxIntrinsicWidth
+        tight_w = max(4.0, float(max_iw) + 2.0)
         para.layout(tight_w)
         return para
 
     para = _build_para(color)
     pad = max(6, int(size * 0.25))
     sh_off = 2 if shadow is not None else 0
-    tw = max(4, int(math.ceil(para.maxIntrinsicWidth)) + pad * 2 + sh_off)
-    th = max(4, int(math.ceil(para.height)) + pad * 2 + sh_off)
+    max_iw = getattr(para, "MaxIntrinsicWidth", None)
+    if max_iw is None:
+        max_iw = para.maxIntrinsicWidth
+    para_h = getattr(para, "Height", None)
+    if para_h is None:
+        para_h = para.height
+    tw = max(4, int(math.ceil(float(max_iw))) + pad * 2 + sh_off)
+    th = max(4, int(math.ceil(float(para_h))) + pad * 2 + sh_off)
 
     info = skia.ImageInfo.Make(
         tw,
